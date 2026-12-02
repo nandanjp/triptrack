@@ -1,5 +1,5 @@
-# Registers this service with the shared Argo CD instance that ../dramadive
-# installs. This repo does not install or configure Argo CD itself.
+# Registers this service with the homelab's shared Argo CD instance. This repo
+# does not install or configure Argo CD itself.
 # Applied once by hand; everything after flows through git.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

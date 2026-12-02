@@ -74,7 +74,8 @@ expenses, shares and settlements. Authentication and trip-level authorisation.
   that might be absorbed later, and only when the photo step proves it is needed.
 - **Real-time collaboration.** Deferred in `DOMAIN.md`; last-write-wins until it is not
   acceptable, which it may never stop being at this scale.
-- **Argo CD configuration.** Shared and owned by `../dramadive`. This repo contributes
+- **Argo CD configuration.** Shared by every app on the homelab and owned by none of
+  their repos (the one that installed it was deleted on 2026-12-02). This repo contributes
   exactly one cluster object: its own `Application`.
 
 The tempting absorption is **settlement**. It is the subdomain that can swallow the
@@ -185,7 +186,7 @@ consumer:
 
 - `triptrack.nandan-hl.dev` — hostnames are cluster-global and the Cloudflare wildcard
   matches a single label, so this name is claimed cluster-wide.
-- The shared Argo CD instance in `argocd`, owned by `../dramadive`. Applying an
+- The shared Argo CD instance in `argocd`, which no repo owns any more. Applying an
   `argocd-cm` from here breaks other applications silently.
 
 ## Accepted risks

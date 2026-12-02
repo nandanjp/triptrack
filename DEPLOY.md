@@ -100,7 +100,7 @@ start.** Rotating `session-secret` also signs every user out (ADR-0005).
 
 ### 4. Register the application
 
-Argo CD is **shared and installed by `../dramadive`**. This repo contributes exactly one
+Argo CD is **shared with the other homelab apps and not installed from here**. This repo contributes exactly one
 cluster object. Never apply an `argocd-cm` or `argocd-cmd-params-cm` from here — that
 drops `helm.valuesFileSchemes` and silently breaks the other applications on the
 cluster.
