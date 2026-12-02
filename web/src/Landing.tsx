@@ -1,4 +1,4 @@
-import { ArrowRight, BedDouble, CalendarDays, Check, Coins, Link2, MapPin, PenLine, Plane, Receipt, Ticket, TrainFront, Users, Utensils, type LucideIcon } from "lucide-react";
+import { ArrowRight, BedDouble, CalendarDays, Check, Coins, Link2, MapPin, PenLine, Receipt, Ship, Ticket, TrainFront, Users, Utensils, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { navigate } from "./routing.ts";
 import { cn } from "@/lib/utils.ts";
@@ -37,16 +37,16 @@ function Stop({ x, y, color, label, delay }: { x: number; y: number; color: TagC
 
 function RouteMap() {
   return (
-    <svg viewBox="0 0 640 420" role="img" aria-label="A route drawn from home to Seoul and on to Busan" className="block h-auto w-full overflow-visible">
+    <svg viewBox="0 0 640 420" role="img" aria-label="A route drawn down the Nile from Aswan through Luxor to Cairo" className="block h-auto w-full overflow-visible">
       {/* Land, as three soft shapes in the theme's tints. */}
       <path d="M20 250 C 40 180, 150 170, 190 230 S 150 380, 70 360 S 4 310, 20 250Z" fill="var(--tag-green-bg)" />
       <path d="M250 190 C 300 120, 420 150, 410 240 S 320 330, 268 290 S 220 240, 250 190Z" fill="var(--tag-yellow-bg)" />
       <path d="M490 110 C 540 60, 630 100, 620 180 S 540 250, 500 210 S 460 150, 490 110Z" fill="var(--tag-blue-bg)" />
       <path d={ROUTE} pathLength={1} fill="none" stroke="var(--accent)" strokeWidth={3} strokeLinecap="round" strokeDasharray="1" className="animate-draw" style={after(300)} />
       <path d={ROUTE} fill="none" stroke="var(--surface)" strokeWidth={3} strokeDasharray="2 12" strokeLinecap="round" opacity={0.55} />
-      <Stop x={64} y={318} color="green" label="Home" delay={250} />
-      <Stop x={330} y={236} color="orange" label="Seoul" delay={900} />
-      <Stop x={580} y={168} color="blue" label="Busan" delay={1500} />
+      <Stop x={64} y={318} color="green" label="Aswan" delay={250} />
+      <Stop x={330} y={236} color="orange" label="Luxor" delay={900} />
+      <Stop x={580} y={168} color="blue" label="Cairo" delay={1500} />
       {/* The plane follows the same line the stroke was drawn along. */}
       <g className="motion-reduce:hidden">
         <g transform="translate(-12 -12)">
@@ -72,11 +72,16 @@ function Scrap({ className, style, children }: { className?: string; style?: CSS
 /* ── The scenes: one small picture of the app for each chapter. They are drawn
       with the app's own pieces, and each assembles itself when it comes up. ──── */
 
+// The example is a well-known road trip: five travellers crossing Egypt, with an
+// appointment in Cairo at the end of it.
 const PEOPLE: { name: string; color: TagColor }[] = [
-  { name: "You", color: "blue" },
-  { name: "Priya", color: "pink" },
-  { name: "Marcus", color: "green" },
+  { name: "Jotaro", color: "purple" },
+  { name: "Joseph", color: "yellow" },
+  { name: "Avdol", color: "red" },
+  { name: "Kakyoin", color: "green" },
+  { name: "Polnareff", color: "gray" },
 ];
+const TRIP = "The road to DIO";
 
 function Avatar({ name, color, className, style }: { name: string; color: TagColor; className?: string; style?: CSSProperties }) {
   return (
@@ -97,13 +102,13 @@ function NameScene() {
     <div>
       <p className="text-caption font-medium text-ink-tertiary">New trip</p>
       <p className="mt-2 flex text-h1 text-accent-text">
-        <span className="animate-type overflow-hidden whitespace-nowrap">Seoul and Busan</span>
+        <span className="animate-type overflow-hidden whitespace-nowrap">{TRIP}</span>
         <span className="ml-0.5 w-0.5 animate-pulse self-stretch bg-accent" />
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {[
-          [CalendarDays, "1 Mar to 8 Mar", "blue"],
-          [Coins, "Home currency CAD", "green"],
+          [CalendarDays, "16 Jan to 27 Jan", "blue"],
+          [Coins, "Home currency JPY", "green"],
         ].map(([Icon, label, color], i) => {
           const I = Icon as LucideIcon;
           return (
@@ -115,7 +120,7 @@ function NameScene() {
         })}
       </div>
       <p className="mt-5 animate-rise font-hand text-xl text-ink-secondary" style={after(1700)}>
-        no dates yet? it still gets an itinerary
+        fifty days in, one city to go
       </p>
     </div>
   );
@@ -127,14 +132,14 @@ function PeopleScene() {
       <p className="text-caption font-medium text-ink-tertiary">Who's coming</p>
       <ul className="mt-2">
         {PEOPLE.map((p, i) => (
-          <Row key={p.name} delay={i * 220}>
-            <Avatar {...p} className="animate-pop" style={after(i * 220)} />
+          <Row key={p.name} delay={i * 160} className="py-1">
+            <Avatar {...p} className="animate-pop" style={after(i * 160)} />
             <span className="min-w-0 flex-1 font-medium">{p.name}</span>
-            {i === 0 ? <Badge color="blue">owner</Badge> : i === 1 ? <Badge color="green">joined</Badge> : <span className="text-caption text-ink-tertiary">no account needed</span>}
+            {i === 0 ? <Badge color="blue">owner</Badge> : i < 4 ? <Badge color="green">joined</Badge> : <span className="text-caption text-ink-tertiary">no account needed</span>}
           </Row>
         ))}
       </ul>
-      <div className="mt-3 flex animate-rise items-center gap-2 rounded-control bg-tint-hover px-2.5 py-2 text-sm" style={after(800)}>
+      <div className="mt-3 flex animate-rise items-center gap-2 rounded-control bg-tint-hover px-2.5 py-2 text-sm" style={after(950)}>
         <Link2 className="size-4 shrink-0 text-accent-text" />
         <span className="min-w-0 flex-1 truncate text-ink-secondary">triptrack.app/invite/k3Vx…</span>
         <Badge color="gray">7 days</Badge>
@@ -144,9 +149,9 @@ function PeopleScene() {
 }
 
 const DAYS: { day: string; where: string; entries: [string, string, LucideIcon][] }[] = [
-  { day: "Mon 1 Mar", where: "Seoul", entries: [["15:30", "Land, AREX into the city", Plane], ["19:00", "Gwangjang Market dinner", Utensils]] },
-  { day: "Tue 2 Mar", where: "Seoul", entries: [["10:00", "Gyeongbokgung and Bukchon", MapPin]] },
-  { day: "Thu 4 Mar", where: "Busan", entries: [["09:30", "KTX to Busan", TrainFront]] },
+  { day: "Sat 16 Jan", where: "Aswan", entries: [["10:00", "Ferry across the Nile", Ship], ["19:00", "Dinner on the Corniche", Utensils]] },
+  { day: "Mon 18 Jan", where: "Luxor", entries: [["09:00", "Valley of the Kings", MapPin]] },
+  { day: "Thu 21 Jan", where: "Cairo", entries: [["21:00", "Find the mansion", MapPin]] },
 ];
 
 function DaysScene({ lived = false }: { lived?: boolean }) {
@@ -189,7 +194,7 @@ function DaysScene({ lived = false }: { lived?: boolean }) {
       ))}
       {lived && (
         <li className="mt-2 animate-rise font-hand text-xl text-ink-secondary" style={after(1600)}>
-          three down, the hike got rained off
+          three down, one mansion to go
         </li>
       )}
     </ol>
@@ -197,9 +202,9 @@ function DaysScene({ lived = false }: { lived?: boolean }) {
 }
 
 const BOOKINGS: [LucideIcon, TagColor, string, string, string][] = [
-  [BedDouble, "purple", "Hanok stay in Bukchon", "1 Mar to 4 Mar · 3 nights", "HK-48213"],
-  [TrainFront, "blue", "KTX Seoul to Busan", "4 Mar · 09:30 to 12:10", "KTX-7781"],
-  [Ticket, "pink", "Nanta show", "2 Mar · 20:00", "2 seats"],
+  [BedDouble, "purple", "Hotel on the Nile, Aswan", "16 Jan to 18 Jan · 2 nights", "SPW-1989"],
+  [TrainFront, "blue", "Sleeper train, Luxor to Cairo", "20 Jan · 21:15 to 06:40", "ORA-0321"],
+  [Ticket, "pink", "Karnak by night", "18 Jan · 19:30", "5 seats"],
 ];
 
 function BookingsScene() {
@@ -223,9 +228,9 @@ function BookingsScene() {
 }
 
 const SPENT: [string, string, string, number][] = [
-  ["Hanok stay, three nights", "You paid", "$540.00", 1],
-  ["KTX tickets", "Marcus paid", "$178.50", 0.33],
-  ["Market dinner", "Priya paid", "₩48,000", 0.2],
+  ["Hotel, two nights", "Joseph paid", "$600.00", 1],
+  ["Sleeper train", "Joseph paid", "$250.00", 0.42],
+  ["Dinner on the Corniche", "Polnareff paid", "E£1,500", 0.2],
 ];
 
 function MoneyScene() {
@@ -245,15 +250,15 @@ function MoneyScene() {
         ))}
       </ul>
       <div className="mt-3 animate-rise rounded-surface bg-surface-sunken p-3" style={after(900)}>
-        <p className="text-caption text-ink-tertiary">Two payments clear it</p>
+        <p className="text-caption text-ink-tertiary">In dollars, four payments of $170 clear it</p>
         {[
-          ["Priya", "pink", "$239.50"],
-          ["Marcus", "green", "$61.00"],
+          ["Jotaro", "purple", "$170.00"],
+          ["Kakyoin", "green", "$170.00"],
         ].map(([name, color, amount], i) => (
           <p key={name} className="mt-2 flex animate-rise items-center gap-2 text-sm" style={after(1100 + i * 200)}>
             <Avatar name={name!} color={color as TagColor} className="size-6 text-caption" />
             <ArrowRight className="size-3.5 text-ink-tertiary" />
-            <Avatar name="You" color="blue" className="size-6 text-caption" />
+            <Avatar name="Joseph" color="yellow" className="size-6 text-caption" />
             <span className="numeric min-w-0 flex-1 font-medium whitespace-nowrap text-tag-green-ink">{amount}</span>
             <Badge color="gray" className="max-[24rem]:hidden">
               mark paid
@@ -276,10 +281,10 @@ function ShareScene() {
         </span>
       </div>
       <div className="mt-3 animate-rise rounded-surface bg-surface p-3 shadow-sm" style={after(350)}>
-        <p className="text-body font-semibold">Seoul and Busan</p>
-        <p className="numeric text-caption text-ink-secondary">1 Mar to 8 Mar · Seoul, Busan</p>
+        <p className="text-body font-semibold">{TRIP}</p>
+        <p className="numeric text-caption text-ink-secondary">16 Jan to 27 Jan · Aswan, Luxor, Cairo</p>
         <ul className="mt-2 text-sm">
-          {["Gwangjang Market dinner", "Gyeongbokgung and Bukchon", "KTX to Busan"].map((t, i) => (
+          {["Ferry across the Nile", "Valley of the Kings", "Find the mansion"].map((t, i) => (
             <Row key={t} delay={600 + i * 120}>
               <span className="size-1.5 shrink-0 rounded-full bg-accent" />
               <span className="truncate">{t}</span>
@@ -318,9 +323,9 @@ function Stage({ index }: { index: number }) {
             <i key={c} className="size-2.5 rounded-full" style={{ backgroundColor: `var(--tag-${c}-ink)` }} />
           ))}
         </span>
-        <span className="min-w-0 flex-1 truncate text-center text-caption text-ink-tertiary">Seoul and Busan · {chapter.title.toLowerCase()}</span>
+        <span className="min-w-0 flex-1 truncate text-center text-caption text-ink-tertiary">{TRIP} · {chapter.title.toLowerCase()}</span>
         <span className="flex -space-x-1.5">
-          {PEOPLE.slice(0, index === 0 ? 1 : 3).map((p) => (
+          {PEOPLE.slice(0, index === 0 ? 1 : 5).map((p) => (
             <Avatar key={p.name} {...p} className="size-5 text-[0.625rem]" />
           ))}
         </span>
@@ -433,14 +438,14 @@ export function Landing() {
             <Scrap className="top-[4%] left-[2%] max-sm:-top-[8%]" style={after(1300)}>
               <span className="flex items-center gap-2">
                 <TrainFront className="size-4 text-tag-blue-ink" />
-                <span className="numeric font-medium">KTX 09:30</span>
+                <span className="numeric font-medium">Sleeper 21:15</span>
               </span>
             </Scrap>
             <Scrap className="right-[2%] bottom-[6%] max-sm:-bottom-[6%]" style={after(1700)}>
               <span className="flex items-center gap-2">
                 <Receipt className="size-4 text-tag-orange-ink" />
-                <span className="numeric font-medium">₩48,000</span>
-                <span className="text-ink-tertiary">÷ 3</span>
+                <span className="numeric font-medium">E£1,500</span>
+                <span className="text-ink-tertiary">÷ 5</span>
               </span>
             </Scrap>
             <Scrap className="bottom-[2%] left-[18%] max-sm:hidden" style={after(2000)}>
@@ -450,7 +455,7 @@ export function Landing() {
                     <Avatar key={p.name} {...p} className="size-6 text-caption" />
                   ))}
                 </span>
-                <span className="font-medium">3 going</span>
+                <span className="font-medium">5 going</span>
               </span>
             </Scrap>
           </div>
@@ -460,7 +465,7 @@ export function Landing() {
           <div className="max-w-[40rem]">
             <p className="text-caption font-semibold tracking-wider text-accent-text uppercase">One trip, start to finish</p>
             <h2 id="story-title" className="mt-2 text-[clamp(1.75rem,4vw,2.5rem)] leading-tight font-bold tracking-[-0.025em] text-balance">
-              Follow Seoul and Busan from a name to a settled bill
+              Follow five travellers across Egypt, from a name to a settled bill
             </h2>
           </div>
 

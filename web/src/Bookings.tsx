@@ -1,27 +1,22 @@
 import { useEffect, useState } from "react";
-import { BedDouble, CalendarCheck, Plane, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, BedDouble, CalendarCheck, Plane, Plus, Ticket, Trash2 } from "lucide-react";
 import { api, type Booking, type BookingKind, type NewBooking } from "./api.ts";
 import { cn } from "@/lib/utils.ts";
 import { Badge } from "@/ui/badge.tsx";
+import { IconTile } from "@/components/icon-tile.tsx";
+import type { TagColor } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog.tsx";
+import { StepDialog } from "@/ui/step-dialog.tsx";
+import { finePointer } from "@/lib/pointer.ts";
 import { Field } from "@/components/field.tsx";
 import { Input } from "@/ui/input.tsx";
-import { OptionSelect } from "@/components/option-select.tsx";
 import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
-const KINDS: { value: BookingKind; label: string; plural: string; icon: typeof Plane }[] = [
-  { value: "lodging", label: "Stay", plural: "Stays", icon: BedDouble },
-  { value: "transit", label: "Travel", plural: "Travel", icon: Plane },
-  { value: "event", label: "Booked ahead", plural: "Booked ahead", icon: CalendarCheck },
+const KINDS: { value: BookingKind; label: string; plural: string; icon: typeof Plane; color: TagColor }[] = [
+  { value: "lodging", label: "Stay", plural: "Stays", icon: BedDouble, color: "purple" },
+  { value: "transit", label: "Travel", plural: "Travel", icon: Plane, color: "blue" },
+  { value: "event", label: "Booked ahead", plural: "Booked ahead", icon: CalendarCheck, color: "pink" },
 ];
 
 const stamp = (iso: string): string =>
@@ -50,6 +45,8 @@ const nightsBooked = (booking: Booking): number | null => {
   return count < 1 ? null : count;
 };
 
+const STEPS = ["Kind", "Details"] as const;
+
 const emptyDraft: NewBooking = { kind: "lodging", title: "", startsAt: "" };
 
 export function Bookings({
@@ -66,6 +63,7 @@ export function Bookings({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<NewBooking>(emptyDraft);
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(0);
 
   const load = () => {
     api
@@ -90,15 +88,23 @@ export function Bookings({
   if (bookings === null) return <ListPlaceholder />;
 
   const lodging = draft.kind === "lodging";
+  const chosen = KINDS.find((kind) => kind.value === draft.kind) ?? KINDS[0]!;
 
   return (
-    <div className="grid gap-7">
+    <div className="grid animate-rise-in gap-7">
       <Panel>
         <PanelHeader
           title="Bookings"
           description="Stays, travel and anything booked ahead. Assign them to days on the Days tab — what you paid for and what you used are allowed to differ."
           action={
-            <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setStep(0);
+                setOpen(true);
+              }}
+            >
               <Plus />
               Add booking
             </Button>
@@ -106,7 +112,7 @@ export function Bookings({
         />
 
         {bookings.length === 0 ? (
-          <Empty>
+          <Empty icon={Ticket} color="purple">
             Nothing booked yet. Add a flight or a first night somewhere, and it will show up
             against the days you assign it to.
           </Empty>
@@ -115,7 +121,7 @@ export function Bookings({
             {KINDS.filter((kind) => bookings.some((b) => b.kind === kind.value)).map((kind) => (
               <section key={kind.value}>
                 <h3 className="flex items-center gap-2 px-4 pt-3 pb-1 text-sm font-medium text-ink-secondary">
-                  <kind.icon className="size-3.5 text-ink-tertiary" />
+                  <kind.icon className="size-3.5" style={{ color: `var(--tag-${kind.color}-ink)` }} />
                   {kind.plural}
                 </h3>
 
@@ -130,8 +136,9 @@ export function Bookings({
                       return (
                         <li
                           key={booking.id}
-                          className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-tint-hover"
+                          className="group flex animate-rise-in flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-tint-hover"
                         >
+                          <IconTile icon={kind.icon} color={kind.color} className={cn(booking.status === "cancelled" && "opacity-40 saturate-0")} />
                           <span className="min-w-0 flex-1">
                             <span
                               className={cn(
@@ -150,7 +157,7 @@ export function Bookings({
                               <span>{when(booking)}</span>
                               {booking.provider !== null && <span>{booking.provider}</span>}
                               {booking.confirmationCode !== null && (
-                                <span className="font-mono text-caption">{booking.confirmationCode}</span>
+                                <span className="rounded-[0.1875rem] bg-tint-hover px-1.5 py-px font-mono text-caption text-ink">{booking.confirmationCode}</span>
                               )}
                             </span>
                             {partlyUsed && (
@@ -193,107 +200,113 @@ export function Bookings({
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add booking</DialogTitle>
-          </DialogHeader>
-        <DialogBody className="grid gap-4">
-        <form
-          id="new-booking"
-          className="grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setBusy(true);
-            void act(async () => {
-              await api.addBooking(tripId, {
-                ...draft,
-                startsAt: new Date(draft.startsAt).toISOString(),
-                endsAt:
-                  draft.endsAt == null || draft.endsAt === "" ? null : new Date(draft.endsAt).toISOString(),
-              });
-              setDraft({ ...emptyDraft, kind: draft.kind });
-              setOpen(false);
-            }).finally(() => setBusy(false));
-          }}
-        >
-          <Field label="Kind">
-            <OptionSelect
-              value={draft.kind}
-              onValueChange={(value) => setDraft({ ...draft, kind: value as BookingKind })}
-              options={KINDS.map((kind) => ({ value: kind.value, label: kind.label }))}
-            />
-          </Field>
-
-          <Field label="What it is">
-            <Input
-              value={draft.title}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-              placeholder={lodging ? "Seoul apartment" : "Toronto to Seoul"}
-              required
-              autoFocus
-            />
-          </Field>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={lodging ? "Check in" : "Departs"}>
-              <Input
-                type="datetime-local"
-                value={draft.startsAt}
-                onChange={(e) => setDraft({ ...draft, startsAt: e.target.value })}
-                required
-              />
-            </Field>
-            <Field label={lodging ? "Check out" : "Arrives"}>
-              <Input
-                type="datetime-local"
-                value={draft.endsAt ?? ""}
-                onChange={(e) => setDraft({ ...draft, endsAt: e.target.value === "" ? null : e.target.value })}
-              />
-            </Field>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Booked with">
-              <Input
-                value={draft.provider ?? ""}
-                onChange={(e) => setDraft({ ...draft, provider: e.target.value === "" ? null : e.target.value })}
-                placeholder="Airbnb"
-              />
-            </Field>
-            <Field label="Confirmation">
-              <Input
-                value={draft.confirmationCode ?? ""}
-                onChange={(e) =>
-                  setDraft({ ...draft, confirmationCode: e.target.value === "" ? null : e.target.value })
-                }
-                className="font-mono text-sm"
-              />
-            </Field>
-          </div>
-
-            <p className="text-sm text-ink-secondary">
-              What it cost goes on the Money tab, so a refund can be recorded against it later.
-            </p>
-          </form>
-
-          </DialogBody>
-
-          <DialogFooter>
+      <StepDialog
+        open={open}
+        onOpenChange={setOpen}
+        steps={STEPS}
+        step={step}
+        title={step === 0 ? "What did you book?" : `Add ${chosen.label.toLowerCase()}`}
+        description={step === 0 ? "Pick one, and the form asks the right questions." : "What it cost goes on the Money tab, so a refund can be recorded against it later."}
+        className="h-[min(31rem,90dvh)] max-w-xl"
+        footer={
+          <>
+            {step === 1 && (
+              <Button variant="ghost" onClick={() => setStep(0)}>
+                <ArrowLeft />
+                Back
+              </Button>
+            )}
+            <span className="flex-1" />
             <Button variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              form="new-booking"
-              disabled={busy || draft.title.trim() === "" || draft.startsAt === ""}
-            >
-              {busy ? "Working" : "Add booking"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            {step === 1 && (
+              <Button variant="primary" type="submit" form="new-booking" disabled={busy || draft.title.trim() === "" || draft.startsAt === ""}>
+                {busy ? "Working" : "Add booking"}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {step === 0 ? (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {KINDS.map((kind, i) => (
+              <button
+                key={kind.value}
+                type="button"
+                onClick={() => {
+                  setDraft({ ...draft, kind: kind.value });
+                  setStep(1);
+                }}
+                className="group flex animate-rise-in items-center gap-3 rounded-surface p-3 text-left font-medium shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background-color,transform] duration-150 ease-out-notion hover:bg-tint-hover active:scale-[0.98] sm:flex-col sm:items-start sm:py-5"
+                style={{ animationDelay: `${i * 50}ms`, animationFillMode: "both" }}
+              >
+                <IconTile icon={kind.icon} color={kind.color} size="lg" className="transition-transform duration-200 ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
+                {kind.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <form
+            id="new-booking"
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setBusy(true);
+              void act(async () => {
+                await api.addBooking(tripId, {
+                  ...draft,
+                  startsAt: new Date(draft.startsAt).toISOString(),
+                  endsAt: draft.endsAt == null || draft.endsAt === "" ? null : new Date(draft.endsAt).toISOString(),
+                });
+                setDraft({ ...emptyDraft, kind: draft.kind });
+                setOpen(false);
+              }).finally(() => setBusy(false));
+            }}
+          >
+            <Field label="What it is">
+              <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder={lodging ? "Seoul apartment" : "Toronto to Seoul"} required autoFocus={finePointer()} />
+            </Field>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={lodging ? "Check in" : "Departs"}>
+                <Input
+                  type="datetime-local"
+                  value={draft.startsAt}
+                  onChange={(e) => setDraft({ ...draft, startsAt: e.target.value })}
+                  required
+                />
+              </Field>
+              <Field label={lodging ? "Check out" : "Arrives"}>
+                <Input
+                  type="datetime-local"
+                  value={draft.endsAt ?? ""}
+                  onChange={(e) => setDraft({ ...draft, endsAt: e.target.value === "" ? null : e.target.value })}
+                />
+              </Field>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Booked with">
+                <Input
+                  value={draft.provider ?? ""}
+                  onChange={(e) => setDraft({ ...draft, provider: e.target.value === "" ? null : e.target.value })}
+                  placeholder="Airbnb"
+                />
+              </Field>
+              <Field label="Confirmation">
+                <Input
+                  value={draft.confirmationCode ?? ""}
+                  onChange={(e) =>
+                    setDraft({ ...draft, confirmationCode: e.target.value === "" ? null : e.target.value })
+                  }
+                  className="font-mono text-sm"
+                />
+              </Field>
+            </div>
+          </form>
+        )}
+      </StepDialog>
     </div>
   );
 }

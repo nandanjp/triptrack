@@ -1,8 +1,11 @@
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Map, Plus } from "lucide-react";
 import type { TripSummary } from "./api.ts";
 import { navigate } from "./routing.ts";
 import { Button } from "@/ui/button.tsx";
 import { Badge } from "@/ui/badge.tsx";
+import { tripColor } from "@/lib/trip-color.ts";
+import { IconTile } from "@/components/icon-tile.tsx";
+import { RouteArt } from "@/components/route-art.tsx";
 
 const longDate = (iso: string): string =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
@@ -25,6 +28,20 @@ const nights = (trip: TripSummary): string | null => {
   return count <= 0 ? null : `${count} ${count === 1 ? "night" : "nights"}`;
 };
 
+const DAY = 86_400_000;
+
+/** Where a dated trip stands against today: coming, under way, or behind you. */
+const countdown = (trip: TripSummary): { label: string; color: "green" | "blue" | "gray" } | null => {
+  if (trip.startDate === null) return null;
+  const today = new Date(new Date().toDateString()).getTime();
+  const starts = new Date(`${trip.startDate}T00:00:00`).getTime();
+  const ends = new Date(`${trip.endDate ?? trip.startDate}T00:00:00`).getTime();
+  if (today > ends) return { label: "been", color: "gray" };
+  if (today >= starts) return { label: "on now", color: "green" };
+  const days = Math.round((starts - today) / DAY);
+  return { label: days === 1 ? "tomorrow" : `in ${days} days`, color: "blue" };
+};
+
 export function TripsHome({
   trips,
   onNewTrip,
@@ -35,6 +52,7 @@ export function TripsHome({
   if (trips.length === 0) {
     return (
       <div className="max-w-prose">
+        <RouteArt color="blue" className="mb-8 h-20 w-80 max-w-full" />
         <h1 className="text-title text-accent-text">Start a trip</h1>
         <p className="mt-2 text-ink-secondary">
           Name somewhere you are going, then build it up day by day. The plan becomes the record
@@ -54,13 +72,14 @@ export function TripsHome({
       <p className="mt-1 text-ink-secondary">Soonest first. Past trips follow, then the undated ones.</p>
 
       <ul className="mt-7 grid gap-px overflow-hidden rounded-surface border border-hairline bg-border">
-        {trips.map((trip) => (
-          <li key={trip.id}>
+        {trips.map((trip, i) => (
+          <li key={trip.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 40}ms`, animationFillMode: "both" }}>
             <button
               type="button"
               onClick={() => navigate(`/trips/${trip.id}`)}
               className="group flex w-full items-center gap-4 bg-surface-raised px-4 py-3.5 text-left transition-colors hover:bg-tint-hover"
             >
+              <IconTile icon={Map} color={tripColor(trip.id)} className="transition-transform duration-200 ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{trip.name}</span>
                 <span className="numeric mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">
@@ -69,6 +88,7 @@ export function TripsHome({
                 </span>
               </span>
 
+              {countdown(trip) !== null && <Badge color={countdown(trip)!.color}>{countdown(trip)!.label}</Badge>}
               {trip.status !== "planning" && <Badge color="gray">{trip.status}</Badge>}
               {trip.role === "owner" && <Badge color="blue">owner</Badge>}
 

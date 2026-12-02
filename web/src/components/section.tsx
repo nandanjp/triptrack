@@ -1,5 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
+import { IconTile } from "@/components/icon-tile.tsx";
+import type { TagColor } from "@/ui/badge.tsx";
 import { Card } from "@/ui/card.tsx";
 
 /**
@@ -23,10 +26,12 @@ export function PanelHeader({ title, description, action }: { title: string; des
 
 export const PanelBody = ({ className, ...props }: ComponentProps<"div">) => <div className={cn("px-4 py-3", className)} {...props} />;
 
-/** An empty screen is an invitation to act, so it names the action. */
-export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/** An empty screen is an invitation to act, so it names the action. Given an icon,
+ *  it also shows what will live here, bobbing gently so the page is not dead. */
+export function Empty({ children, action, icon, color = "gray" }: { children: ReactNode; action?: ReactNode; icon?: LucideIcon; color?: TagColor }) {
   return (
-    <div className="grid justify-items-start gap-3 px-4 py-8">
+    <div className="grid animate-rise-in justify-items-start gap-3 px-4 py-8">
+      {icon !== undefined && <IconTile icon={icon} color={color} size="lg" className="animate-bob" />}
       <p className="max-w-prose font-hand text-xl text-ink-secondary">{children}</p>
       {action}
     </div>

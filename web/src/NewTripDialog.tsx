@@ -1,23 +1,26 @@
 import { useState } from "react";
+import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import { api, type TripSummary } from "./api.ts";
+import { Avatar } from "@/components/avatar.tsx";
 import { Field } from "@/components/field.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
+import { finePointer } from "@/lib/pointer.ts";
 import { Button } from "@/ui/button.tsx";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog.tsx";
 import { Input } from "@/ui/input.tsx";
+import { StepDialog } from "@/ui/step-dialog.tsx";
 
 const CURRENCIES = ["CAD", "USD", "EUR", "GBP", "KRW", "JPY"].map((code) => ({
   value: code,
   label: code,
 }));
+
+const STEPS = ["Name", "Dates", "People"] as const;
+const TITLES = ["Where are you going?", "When is it?", "Who's coming?"];
+const NOTES = [
+  "A name is all a trip needs to exist.",
+  "Optional. A trip you are only dreaming about still gets an itinerary.",
+  "Add them by name. Nobody needs an account, and you can do this later.",
+];
 
 export function NewTripDialog({
   open,
@@ -28,15 +31,23 @@ export function NewTripDialog({
   onOpenChange: (open: boolean) => void;
   onCreated: (trip: TripSummary) => void;
 }) {
+  const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [homeCurrency, setHomeCurrency] = useState("CAD");
+  const [people, setPeople] = useState<string[]>([]);
+  const [person, setPerson] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const addPerson = () => {
+    const next = person.trim();
+    if (next !== "" && !people.includes(next)) setPeople([...people, next]);
+    setPerson("");
+  };
+
+  const create = async () => {
     setError(null);
     setBusy(true);
     try {
@@ -46,9 +57,12 @@ export function NewTripDialog({
         endDate: endDate === "" ? null : endDate,
         homeCurrency,
       });
+      for (const displayName of people) await api.addParticipant(trip.id, displayName);
+      setStep(0);
       setName("");
       setStartDate("");
       setEndDate("");
+      setPeople([]);
       onCreated(trip);
       onOpenChange(false);
     } catch (e: unknown) {
@@ -58,60 +72,97 @@ export function NewTripDialog({
     }
   };
 
+  // One form for every step, so Enter always means "go on".
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (step < STEPS.length - 1) setStep(step + 1);
+    // A name still in the field is added, not thrown away by creating the trip.
+    else if (person.trim() !== "") addPerson();
+    else void create();
+  };
+
+  const last = step === STEPS.length - 1;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>New trip</DialogTitle>
-          <DialogDescription>
-            Dates are optional — a trip you are only dreaming about still gets an itinerary.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="grid gap-4">
-
-        <form id="new-trip" onSubmit={submit} className="grid gap-4">
-          <Field label="Name">
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              autoFocus
-              placeholder="Korea"
-            />
-          </Field>
-
-          {/* min-w-0 on each field, or the date inputs' intrinsic width
-              refuses to shrink and pushes out of the dialog. */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Starts">
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </Field>
-            <Field label="Ends">
-              <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-            </Field>
-          </div>
-
-          <Field
-            label="Home currency"
-            hint="What you think in. Spending abroad is still recorded in its own currency."
-          >
-            <OptionSelect value={homeCurrency} onValueChange={setHomeCurrency} options={CURRENCIES} />
-          </Field>
-
-          {error !== null && <p className="text-sm text-danger">{error}</p>}
-        </form>
-
-        </DialogBody>
-
-        <DialogFooter>
+    <StepDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      steps={STEPS}
+      step={step}
+      title={TITLES[step]}
+      description={NOTES[step]}
+      className="h-[min(27rem,90dvh)] max-w-xl"
+      footer={
+        <>
+          {step > 0 && (
+            <Button variant="ghost" onClick={() => setStep(step - 1)}>
+              <ArrowLeft />
+              Back
+            </Button>
+          )}
+          <span className="flex-1" />
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button variant="primary" type="submit" form="new-trip" disabled={busy || name.trim() === ""}>
-            {busy ? "Working" : "Create trip"}
+            {last ? (busy ? "Working" : "Create trip") : "Next"}
+            {!last && <ArrowRight />}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <form id="new-trip" onSubmit={submit} className="grid gap-4">
+        {step === 0 && (
+          <>
+            <Field label="Name">
+              <Input value={name} onChange={(e) => setName(e.target.value)} required autoFocus={finePointer()} placeholder="Korea" className="h-11 text-lg" />
+            </Field>
+            <Field label="Home currency" hint="What you think in. Spending abroad is still recorded in its own currency.">
+              <OptionSelect value={homeCurrency} onValueChange={setHomeCurrency} options={CURRENCIES} />
+            </Field>
+          </>
+        )}
+
+        {step === 1 && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Starts">
+              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} autoFocus={finePointer()} />
+            </Field>
+            <Field label="Ends">
+              <Input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+            </Field>
+          </div>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="flex items-center gap-2">
+              <Input value={person} onChange={(e) => setPerson(e.target.value)} placeholder="A name" autoFocus={finePointer()} aria-label="Someone coming" />
+              <Button type="button" onClick={addPerson} disabled={person.trim() === ""}>
+                <Plus />
+                Add
+              </Button>
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              <li className="flex h-9 items-center gap-2 rounded-full bg-tint-hover pr-3 pl-1 text-sm font-medium">
+                <Avatar name="You" color="blue" />
+                You
+              </li>
+              {people.map((p) => (
+                <li key={p} className="flex h-9 animate-pop items-center gap-2 rounded-full bg-tint-hover pr-1 pl-1 text-sm font-medium">
+                  <Avatar name={p} />
+                  {p}
+                  <Button type="button" variant="ghost" size="icon-sm" className="rounded-full" aria-label={`Remove ${p}`} onClick={() => setPeople(people.filter((x) => x !== p))}>
+                    <X />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {error !== null && <p className="text-sm text-danger">{error}</p>}
+      </form>
+    </StepDialog>
   );
 }
