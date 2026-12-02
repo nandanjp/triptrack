@@ -1,30 +1,22 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog.tsx";
+import { DialogOverlay } from "@/ui/dialog.tsx";
 
 /**
- * The sidebar on a phone. shadcn's Dialog primitive, anchored to the edge
- * rather than centred, so there is one overlay implementation rather than two.
+ * The sidebar on a phone: a panel that slides in from the left edge. It shares the
+ * dialog's scrim and focus handling but not its box, which is centred or rises
+ * from the bottom.
  */
-export function Sheet({
-  open,
-  onOpenChange,
-  title,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  children: ReactNode;
-}) {
+export function Sheet({ open, onOpenChange, title, children }: { open: boolean; onOpenChange: (open: boolean) => void; title: string; children: ReactNode }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="top-0 left-0 h-dvh w-72 max-w-none translate-x-0 translate-y-0 gap-0 rounded-none border-y-0 border-l-0 p-0 sm:max-w-none md:hidden"
-      >
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        {children}
-      </DialogContent>
-    </Dialog>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogOverlay className="md:hidden" />
+        <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shadow-dialog outline-none data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in md:hidden">
+          <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

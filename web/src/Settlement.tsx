@@ -58,13 +58,13 @@ export function Settlement({
           action={
             isOwner &&
             (settled ? (
-              <Button variant="outline" size="sm" onClick={() => act(() => api.reopenTrip(tripId))}>
+              <Button variant="secondary" size="sm" onClick={() => act(() => api.reopenTrip(tripId))}>
                 <Undo2 />
                 Reopen
               </Button>
             ) : (
               <Button
-                variant="default"
+                variant="primary"
                 size="sm"
                 disabled={view.outstanding}
                 title={view.outstanding ? "Record the remaining payments first" : undefined}
@@ -78,7 +78,7 @@ export function Settlement({
         />
 
         {settled && (
-          <PanelBody className="flex items-center gap-2 border-b border-border text-sm text-positive">
+          <PanelBody className="flex items-center gap-2 border-b border-hairline text-sm text-tag-green-ink">
             <Check className="size-4" />
             Settled on{" "}
             {new Date(view.settledAt ?? "").toLocaleDateString("en-GB", {
@@ -95,24 +95,24 @@ export function Settlement({
             balances and the shortest set of payments that clears them show up here.
           </Empty>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-hairline">
             {view.perCurrency.map((group) => (
               <section key={group.currency} className="px-4 py-3">
                 {view.perCurrency.length > 1 && (
-                  <h3 className="numeric mb-2 text-sm font-medium text-muted-foreground">{group.currency}</h3>
+                  <h3 className="numeric mb-2 text-sm font-medium text-ink-secondary">{group.currency}</h3>
                 )}
 
                 {group.inconsistency !== null && (
                   // Impossible by construction, so silence would be worse than
                   // an alarming message.
-                  <p className="mb-2 rounded-md bg-destructive/10 px-2.5 py-1.5 text-sm text-destructive">
+                  <p className="mb-2 rounded-control bg-danger/10 px-2.5 py-1.5 text-sm text-danger">
                     These balances do not add up ({group.inconsistency}). Something is wrong with
                     the recorded spending.
                   </p>
                 )}
 
                 {group.balances.length === 0 ? (
-                  <p className="flex items-center gap-2 text-sm text-positive">
+                  <p className="flex items-center gap-2 text-sm text-tag-green-ink">
                     <Check className="size-4" />
                     Everyone is square.
                   </p>
@@ -121,14 +121,14 @@ export function Settlement({
                     <ul className="grid gap-1">
                       {group.balances.map((balance) => (
                         <li key={balance.participantId} className="flex items-baseline gap-2 text-sm">
-                          <span className="min-w-0 flex-1 truncate text-foreground">
+                          <span className="min-w-0 flex-1 truncate text-ink">
                             {nameFor(balance.participantId)}
                           </span>
                           <span
                             className={
                               balance.netMinor > 0
-                                ? "numeric text-positive"
-                                : "numeric text-caution"
+                                ? "numeric text-tag-green-ink"
+                                : "numeric text-tag-orange-ink"
                             }
                           >
                             {balance.netMinor > 0
@@ -140,8 +140,8 @@ export function Settlement({
                     </ul>
 
                     {group.plan.length > 0 && (
-                      <div className="mt-3 rounded-md border border-border bg-accent p-2.5">
-                        <p className="mb-1.5 text-sm text-muted-foreground">
+                      <div className="mt-3 rounded-control border border-hairline bg-surface-sunken p-2.5">
+                        <p className="mb-1.5 text-sm text-ink-secondary">
                           {group.plan.length === 1
                             ? "One payment clears this:"
                             : `${group.plan.length} payments clear this:`}
@@ -153,19 +153,19 @@ export function Settlement({
                               className="flex flex-wrap items-center gap-2 text-sm"
                             >
                               <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                                <span className="truncate text-foreground">
+                                <span className="truncate text-ink">
                                   {nameFor(transfer.fromParticipantId)}
                                 </span>
-                                <ArrowRight className="size-3.5 shrink-0 text-subtle" />
-                                <span className="truncate text-foreground">
+                                <ArrowRight className="size-3.5 shrink-0 text-ink-tertiary" />
+                                <span className="truncate text-ink">
                                   {nameFor(transfer.toParticipantId)}
                                 </span>
-                                <span className="numeric shrink-0 font-medium text-foreground">
+                                <span className="numeric shrink-0 font-medium text-ink">
                                   {formatMinor(transfer.amountMinor, group.currency)}
                                 </span>
                               </span>
                               {!settled && (
-                                <Button variant="outline"
+                                <Button variant="secondary"
                                   size="sm"
                                   onClick={() =>
                                     act(() =>
@@ -190,30 +190,30 @@ export function Settlement({
       </Panel>
 
       {view.recorded.length > 0 && (
-        <details className="rounded-lg border border-border bg-card">
-          <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground select-none">
+        <details className="rounded-surface border border-hairline bg-surface-raised">
+          <summary className="cursor-pointer px-4 py-2.5 text-sm text-ink-secondary select-none">
             {view.recorded.length} payment{view.recorded.length === 1 ? "" : "s"} recorded
           </summary>
-          <ul className="divide-y divide-border border-t border-border">
+          <ul className="divide-y divide-hairline border-t border-hairline">
             {view.recorded.map((payment) => (
               <li
                 key={payment.id}
                 className="group flex flex-wrap items-center gap-x-3 px-4 py-2 text-sm"
               >
-                <span className="numeric text-muted-foreground">{payment.settledOn}</span>
+                <span className="numeric text-ink-secondary">{payment.settledOn}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span className="truncate text-foreground">{nameFor(payment.fromParticipantId)}</span>
-                  <ArrowRight className="size-3.5 shrink-0 text-subtle" />
-                  <span className="truncate text-foreground">{nameFor(payment.toParticipantId)}</span>
+                  <span className="truncate text-ink">{nameFor(payment.fromParticipantId)}</span>
+                  <ArrowRight className="size-3.5 shrink-0 text-ink-tertiary" />
+                  <span className="truncate text-ink">{nameFor(payment.toParticipantId)}</span>
                 </span>
-                <span className="numeric text-foreground">
+                <span className="numeric text-ink">
                   {formatMinor(payment.amountMinor, payment.currency)}
                 </span>
                 {!settled && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+                    className="opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
                     onClick={() => act(() => api.unrecordPayment(tripId, payment.id))}
                   >
                     Undo
@@ -225,7 +225,7 @@ export function Settlement({
         </details>
       )}
 
-      {error !== null && <p className="text-sm text-destructive">{error}</p>}
+      {error !== null && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

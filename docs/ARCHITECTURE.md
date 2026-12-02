@@ -52,11 +52,13 @@ API ship as one artifact and cannot version-skew against each other. Both sides 
 the same TypeScript types directly — no codegen, no generated client. There is no
 separate frontend deployment.
 
-The interface is Tailwind v4 with components owned in `web/src/ui`, written in shadcn's
-idiom over Radix primitives. Colour and type are custom properties mapped onto Tailwind's
-scale, so light and dark are two palettes rather than an inversion and application code
-carries no `dark:` prefixes. Fonts are self-hosted, which keeps every request on the
-render path inside the cluster. See ADR-0010.
+The interface is Tailwind v4 with the shared Notion kit copied into `web/src/ui`
+(ADR-0012): Radix primitives styled from one stylesheet of tokens, the same one
+`endgame` and `vault` run. One ink at several alphas does the greys, light and dark are
+two palettes rather than an inversion, and a chosen colour theme washes every surface.
+Application code carries no `dark:` prefixes. Text is the system font stack; the one
+webfont, a handwriting face for notes, is self-hosted, which keeps every request on the
+render path inside the cluster.
 
 ## Boundaries
 
@@ -267,5 +269,6 @@ here.
 | 0007 | Bulk day moves pass through non-colliding values |
 | 0008 | An expense edit that moves money must restate the split |
 | 0009 | Derived balances, greedy simplification, lock rather than version |
-| 0010 | Tailwind with shadcn components and a token layer |
+| 0010 | Tailwind with shadcn components and a token layer (superseded by 0012) |
 | 0011 | Public share links carry the itinerary and nothing transactional |
+| 0012 | The shared Notion kit, copied in |

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Menu as MenuIcon } from "lucide-react";
+import { Menu as MenuIcon, Plus } from "lucide-react";
 import { api, type Account, type TripSummary } from "./api.ts";
 import { AuthScreen } from "./AuthScreen.tsx";
 import { InvitePage } from "./InvitePage.tsx";
@@ -9,15 +9,21 @@ import { Sidebar } from "./Sidebar.tsx";
 import { TripDetail } from "./TripDetail.tsx";
 import { TripsHome } from "./TripsHome.tsx";
 import { navigate, usePath } from "./routing.ts";
-import { Button } from "@/ui/button.tsx";
+import { cn } from "@/lib/utils.ts";
 import { Sheet } from "@/components/sheet.tsx";
+import { ThemeToggle } from "@/components/theme-toggle.tsx";
+import { Button } from "@/ui/button.tsx";
+import { Tooltip } from "@/ui/tooltip.tsx";
 
 export function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [checked, setChecked] = useState(false);
   const [trips, setTrips] = useState<TripSummary[]>([]);
   const [newTripOpen, setNewTripOpen] = useState(false);
-  const [navOpen, setNavOpen] = useState(false);
+  // The sidebar is a column on a wide screen and a drawer on a phone, so "is it
+  // showing" has two answers.
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const path = usePath();
 
   const loadTrips = useCallback(() => {
@@ -38,6 +44,17 @@ export function App() {
       .catch(() => setAccount(null))
       .finally(() => setChecked(true));
   }, [loadTrips]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        setSidebarOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const shareToken = path.startsWith("/s/") ? path.slice("/s/".length) : null;
   const inviteToken = path.startsWith("/invite/") ? path.slice("/invite/".length) : null;
@@ -77,39 +94,68 @@ export function App() {
     });
   };
 
-  const sidebar = (
-    <Sidebar
-      account={account}
-      trips={trips}
-      currentTripId={tripId}
-      onNewTrip={() => setNewTripOpen(true)}
-      onSignOut={signOut}
-      onNavigate={() => setNavOpen(false)}
-    />
+  const current = trips.find((trip) => trip.id === tripId);
+  const sidebar = (onClose: () => void, onNavigate?: () => void) => (
+    <Sidebar account={account} trips={trips} currentTripId={tripId} onNewTrip={() => setNewTripOpen(true)} onSignOut={signOut} onNavigate={onNavigate} onClose={onClose} />
   );
 
   return (
-    <div className="md:grid md:min-h-dvh md:grid-cols-[16rem_1fr]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-border md:block">{sidebar}</aside>
+    <div className="flex h-dvh">
+      {/* Wide screens: a column that collapses to nothing. */}
+      <div className={cn("hidden shrink-0 overflow-hidden transition-[width] duration-150 ease-out-notion md:block", sidebarOpen ? "w-60" : "w-0")} inert={!sidebarOpen}>
+        <div className="h-full w-60">{sidebar(() => setSidebarOpen(false))}</div>
+      </div>
 
-      <Sheet open={navOpen} onOpenChange={setNavOpen} title="Trips">
-        {sidebar}
+      <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} title="Trips">
+        {sidebar(
+          () => setDrawerOpen(false),
+          () => setDrawerOpen(false),
+        )}
       </Sheet>
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/85 px-3 py-2 backdrop-blur md:hidden">
-          <Button variant="ghost" size="icon" aria-label="Trips" onClick={() => setNavOpen(true)}>
-            <MenuIcon />
-          </Button>
-          <span className="font-serif text-base text-foreground">TripTrack</span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-11 shrink-0 items-center gap-1 px-3">
+          <Tooltip content="Open sidebar" shortcut="⌘\" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Open sidebar"
+              // One button, two meanings: the drawer on a phone, the column otherwise.
+              onClick={() => (window.matchMedia("(min-width: 768px)").matches ? setSidebarOpen(true) : setDrawerOpen(true))}
+              className={cn("text-ink-secondary", sidebarOpen && "md:hidden")}
+            >
+              <MenuIcon />
+            </Button>
+          </Tooltip>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center text-sm">
+            {tripId === null ? (
+              <span className="truncate px-1.5 py-0.5 text-ink-secondary">Trips</span>
+            ) : (
+              <>
+                <button type="button" onClick={() => navigate("/")} className="truncate rounded-control px-1.5 py-0.5 transition-colors duration-100 hover:bg-tint-hover">
+                  Trips
+                </button>
+                <span className="px-0.5 text-ink-tertiary">/</span>
+                <span className="truncate px-1.5 py-0.5 text-ink-secondary">{current?.name ?? "Trip"}</span>
+              </>
+            )}
+          </nav>
+          <div className="ml-auto flex items-center gap-1 text-ink-secondary">
+            <ThemeToggle />
+            <Button variant="primary" size="sm" onClick={() => setNewTripOpen(true)}>
+              <Plus />
+              <span className="max-[380px]:sr-only">New trip</span>
+            </Button>
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-4xl px-4 py-6 md:px-8 md:py-10">
-          {tripId !== null ? (
-            <TripDetail tripId={tripId} onTripChanged={loadTrips} />
-          ) : (
-            <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />
-          )}
+        {/* A container, so a page can size itself to the room it really has: the
+            window less the sidebar, whether that is open or not. */}
+        <main className="@container min-h-0 flex-1 overflow-y-auto">
+          {/* Keyed by route: each page rises in as it is opened. */}
+          <div key={tripId ?? "home"} className="mx-auto w-full max-w-[1020px] animate-rise-in px-5 pt-10 pb-24 sm:px-10 md:pt-14">
+            {tripId !== null ? <TripDetail tripId={tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
+          </div>
         </main>
       </div>
 

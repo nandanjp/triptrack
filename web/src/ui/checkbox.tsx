@@ -1,29 +1,31 @@
-import * as React from "react"
-import { cn } from "cn"
-import { CheckIcon } from "lucide-react"
-import { Checkbox as CheckboxPrimitive } from "radix-ui"
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils.ts";
 
-function Checkbox({
+/* Notion's to-do box: a 16px square with a strong hairline that fills with accent
+   when ticked. */
+export function Checkbox({
+  checked,
+  onCheckedChange,
   className,
-  ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  className?: string;
+}) {
   return (
-    <CheckboxPrimitive.Root
-      data-slot="checkbox"
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs transition-shadow outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary",
-        className
+        // shrink-0: beside a long label in a flex row it would otherwise be squeezed narrow.
+        "flex size-4 shrink-0 items-center justify-center rounded-[3px] transition-colors duration-100",
+        checked ? "bg-accent text-accent-ink hover:bg-accent-hover" : "inset-shadow-field hover:bg-tint-hover",
+        className,
       )}
-      {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none"
-      >
-        <CheckIcon className="size-3.5" />
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
-  )
+      {checked && <Check className="size-3" strokeWidth={3} />}
+    </button>
+  );
 }
-
-export { Checkbox }

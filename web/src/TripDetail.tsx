@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, Link2, MoreHorizontal } from "lucide-react";
+import { CalendarDays, ChevronLeft, Link2, MoreHorizontal, Ticket, Users, Wallet } from "lucide-react";
 import { api, type TripDetail as Trip } from "./api.ts";
 import { Bookings } from "./Bookings.tsx";
 import { Expenses } from "./Expenses.tsx";
@@ -34,6 +34,7 @@ export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripCh
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const [shareOpen, setShareOpen] = useState(false);
+  const [tab, setTab] = useState("days");
 
   const load = useCallback(() => {
     api
@@ -47,9 +48,9 @@ export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripCh
   if (error !== null && trip === null) {
     return (
       <div className="max-w-prose">
-        <h1 className="font-serif text-2xl text-foreground">This trip is not available</h1>
-        <p className="mt-2 text-muted-foreground">{error}</p>
-        <Button variant="outline" className="mt-5" onClick={() => navigate("/")}>
+        <h1 className="text-h1 text-ink">This trip is not available</h1>
+        <p className="mt-2 text-ink-secondary">{error}</p>
+        <Button variant="secondary" className="mt-5" onClick={() => navigate("/")}>
           <ChevronLeft />
           All trips
         </Button>
@@ -71,14 +72,14 @@ export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripCh
     <div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-serif text-3xl break-words text-foreground">{trip.name}</h1>
-          <p className="numeric mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+          <h1 className="text-title text-balance break-words text-accent-text">{trip.name}</h1>
+          <p className="numeric mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-secondary">
             <span>{dates}</span>
             <span>{trip.homeCurrency}</span>
-            {trip.status !== "planning" && <Badge variant="secondary">{trip.status}</Badge>}
+            {trip.status !== "planning" && <Badge color="gray">{trip.status}</Badge>}
             {trip.share !== null && (
-              <Badge variant="outline" className="gap-1">
-                <Link2 className="size-3" />
+              <Badge color="blue">
+                <Link2 />
                 shared
               </Badge>
             )}
@@ -99,7 +100,7 @@ export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripCh
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                variant="destructive"
+                danger
                 onSelect={() => {
                   void api.deleteTrip(trip.id).then(() => {
                     onTripChanged();
@@ -122,24 +123,24 @@ export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripCh
         onChange={bump}
       />
 
-      <Tabs defaultValue="days" className="mt-7">
-        <TabsList variant="line" className="w-full justify-start border-b">
-          <TabsTrigger
-            value="days"
-            className="flex-none border-b-2 border-transparent data-[state=active]:border-b-primary"
-          >Days</TabsTrigger>
-          <TabsTrigger
-            value="bookings"
-            className="flex-none border-b-2 border-transparent data-[state=active]:border-b-primary"
-          >Bookings</TabsTrigger>
-          <TabsTrigger
-            value="money"
-            className="flex-none border-b-2 border-transparent data-[state=active]:border-b-primary"
-          >Money</TabsTrigger>
-          <TabsTrigger
-            value="people"
-            className="flex-none border-b-2 border-transparent data-[state=active]:border-b-primary"
-          >People</TabsTrigger>
+      <Tabs value={tab} onValueChange={setTab} className="mt-7">
+        <TabsList>
+          <TabsTrigger value="days">
+            <CalendarDays />
+            Days
+          </TabsTrigger>
+          <TabsTrigger value="bookings">
+            <Ticket />
+            Bookings
+          </TabsTrigger>
+          <TabsTrigger value="money">
+            <Wallet />
+            Money
+          </TabsTrigger>
+          <TabsTrigger value="people">
+            <Users />
+            People
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent className="pt-6" value="days">

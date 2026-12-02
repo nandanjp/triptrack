@@ -6,6 +6,7 @@ import {
   Check,
   Circle,
   CornerDownRight,
+  MoreHorizontal,
   Plane,
   Plus,
   Trash2,
@@ -19,13 +20,14 @@ import {
   type ItineraryLocation,
   type Participant,
 } from "./api.ts";
-import { cn } from "cn";
+import { cn } from "@/lib/utils.ts";
 import { Badge } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -117,17 +119,17 @@ export function Itinerary({
           {locations.map((area) => (
             <span
               key={area.id}
-              className="group inline-flex items-center gap-2 rounded-md border border-border bg-accent py-1 pr-1 pl-2.5 text-sm"
+              className="group inline-flex items-center gap-2 rounded-control border border-hairline bg-surface-sunken py-1 pr-1 pl-2.5 text-sm"
             >
-              <span className="text-foreground">{area.name}</span>
-              <span className="numeric text-xs text-muted-foreground">
+              <span className="text-ink">{area.name}</span>
+              <span className="numeric text-caption text-ink-secondary">
                 {area.dayCount} {area.dayCount === 1 ? "day" : "days"}
               </span>
               {area.dayCount === 0 && (
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-5 opacity-0 group-hover:opacity-100"
+                  className="size-5 opacity-0 max-md:opacity-100 group-hover:opacity-100"
                   aria-label={`Remove ${area.name}`}
                   onClick={() => act(() => api.removeLocation(tripId, area.id))}
                 >
@@ -162,11 +164,11 @@ export function Itinerary({
 
       <section>
         <header className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-lg font-medium text-foreground">Day by day</h2>
+          <h2 className="text-lg font-medium text-ink">Day by day</h2>
           {days.length > 0 && (
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Trip moved?</span>
-              <div className="flex overflow-hidden rounded-md border border-border">
+              <span className="text-ink-secondary">Trip moved?</span>
+              <div className="flex overflow-hidden rounded-control border border-hairline">
                 {[
                   { label: "−1w", by: -7 },
                   { label: "−1d", by: -1 },
@@ -177,7 +179,7 @@ export function Itinerary({
                     key={shift.label}
                     type="button"
                     onClick={() => act(() => api.shiftDays(tripId, shift.by))}
-                    className="numeric border-r border-border px-2 py-1 text-xs text-muted-foreground transition-colors last:border-r-0 hover:bg-accent hover:text-foreground"
+                    className="numeric border-r border-hairline px-2 py-1 text-caption text-ink-secondary transition-colors last:border-r-0 hover:bg-tint-hover hover:text-ink"
                   >
                     {shift.label}
                   </button>
@@ -191,7 +193,7 @@ export function Itinerary({
           <Panel>
             <Empty
               action={
-                <Button variant="default" onClick={() => act(() => api.addDay(tripId, { date: null }))}>
+                <Button variant="primary" onClick={() => act(() => api.addDay(tripId, { date: null }))}>
                   <CalendarPlus />
                   Add the first day
                 </Button>
@@ -214,22 +216,22 @@ export function Itinerary({
                     <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-border" aria-hidden />
                   )}
 
-                  <span className="numeric z-10 grid size-8 place-items-center self-start rounded-full border border-border bg-card text-sm text-muted-foreground">
+                  <span className="numeric z-10 grid size-8 place-items-center self-start rounded-full border border-hairline bg-surface-raised text-sm text-ink-secondary">
                     {day.dayNumber}
                   </span>
 
                   <div className="min-w-0 pt-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <h3 className="numeric font-medium text-foreground">
+                      <h3 className="numeric font-medium text-ink">
                         {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
                       </h3>
                       <div className="flex items-center gap-1">
                         {day.locations.length > 0 && (
-                          <span className="text-sm text-muted-foreground">
+                          <span className="text-sm text-ink-secondary">
                             {day.locations.map((l) => l.name).join(" → ")}
                           </span>
                         )}
-                        <div className="flex opacity-0 transition-opacity group-hover/day:opacity-100 focus-within:opacity-100">
+                        <div className="flex opacity-0 max-md:opacity-100 transition-opacity group-hover/day:opacity-100 focus-within:opacity-100">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -262,13 +264,13 @@ export function Itinerary({
                         <DropdownMenuTrigger asChild>
                           <button
                             type="button"
-                            className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            className="flex items-center gap-1.5 rounded-control px-1 py-0.5 text-ink-secondary transition-colors hover:bg-tint-hover hover:text-ink"
                           >
-                            <BedDouble className="size-3.5 shrink-0 text-subtle" />
+                            <BedDouble className="size-3.5 shrink-0 text-ink-tertiary" />
                             {day.lodging === null ? (
-                              <span className="text-subtle">Add where you sleep</span>
+                              <span className="text-ink-tertiary">Add where you sleep</span>
                             ) : (
-                              <span className="text-foreground">
+                              <span className="text-ink">
                                 {day.lodging.title}
                                 {day.lodging.status !== "booked" && ` (${day.lodging.status})`}
                               </span>
@@ -300,19 +302,19 @@ export function Itinerary({
                             <button
                               type="button"
                               className={cn(
-                                "flex items-center gap-1.5 rounded-md px-1 py-0.5 text-muted-foreground transition-opacity transition-colors hover:bg-accent hover:text-foreground",
+                                "flex items-center gap-1.5 rounded-control px-1 py-0.5 text-ink-secondary transition-opacity transition-colors hover:bg-tint-hover hover:text-ink",
                                 // Absent entirely on a day with no travel —
                                 // which is most of them — rather than leaving a
                                 // stray icon behind. Still reachable by keyboard.
                                 day.bookings.length === 0 &&
-                                  "opacity-0 group-hover/day:opacity-100 focus-visible:opacity-100",
+                                  "opacity-0 max-md:opacity-100 group-hover/day:opacity-100 focus-visible:opacity-100",
                               )}
                             >
-                              <Plane className="size-3.5 shrink-0 text-subtle" />
+                              <Plane className="size-3.5 shrink-0 text-ink-tertiary" />
                               {day.bookings.length === 0 ? (
-                                <span className="text-subtle">Add travel</span>
+                                <span className="text-ink-tertiary">Add travel</span>
                               ) : (
-                                <span className="text-foreground">
+                                <span className="text-ink">
                                   {day.bookings.map((b) => b.title).join(", ")}
                                 </span>
                               )}
@@ -433,7 +435,7 @@ export function Itinerary({
               className="numeric h-8 w-40 text-sm"
               aria-label="Date for the new day"
             />
-            <Button variant="outline" type="submit" size="sm">
+            <Button variant="secondary" type="submit" size="sm">
               <Plus />
               Add day
             </Button>
@@ -441,7 +443,7 @@ export function Itinerary({
         )}
       </section>
 
-      {error !== null && <p className="text-sm text-destructive">{error}</p>}
+      {error !== null && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }
@@ -465,37 +467,55 @@ function EntryRow({
   const partial = entry.attendees.length > 0 && entry.attendees.length < participantCount;
 
   return (
-    <li className="group/entry flex items-baseline gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-accent">
+    <li className="group/entry flex items-baseline gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-tint-hover">
       <Icon
         className={cn(
           "mt-0.5 size-3.5 shrink-0",
-          entry.status === "done" ? "text-primary" : "text-subtle",
+          entry.status === "done" ? "text-accent-text" : "text-ink-tertiary",
         )}
         strokeWidth={entry.status === "done" ? 3 : 2}
       />
 
-      <span className="numeric w-11 shrink-0 text-sm text-muted-foreground">
+      <span className="numeric w-11 shrink-0 text-sm text-ink-secondary">
         {entry.startsAt?.slice(0, 5) ?? ""}
       </span>
 
       <span className="min-w-0 flex-1">
-        <span className={cn("text-foreground", struck && "text-subtle line-through")}>{entry.title}</span>
+        <span className={cn("text-ink", struck && "text-ink-tertiary line-through")}>{entry.title}</span>
         {entry.placeName !== null && (
-          <span className="ml-2 text-sm text-muted-foreground">{entry.placeName}</span>
+          <span className="ml-2 text-sm text-ink-secondary">{entry.placeName}</span>
         )}
         {partial && (
-          <span className="ml-2 text-sm text-muted-foreground">
+          <span className="ml-2 text-sm text-ink-secondary">
             {entry.attendees.map((a) => a.displayName).join(", ")}
           </span>
         )}
         {entry.replacedByEntryId !== null && (
-          <Badge variant="outline" className="ml-2 text-caution">
+          <Badge color="orange" className="ml-2">
             replaced
           </Badge>
         )}
       </span>
 
-      <span className="flex shrink-0 opacity-0 transition-opacity group-hover/entry:opacity-100 focus-within:opacity-100">
+      {/* With a mouse the actions appear on the row. A finger cannot hover, and held
+          in reserve they took a third of a phone's width from the title, so there
+          they live behind one button. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${entry.title}`} className="shrink-0 self-center text-ink-tertiary md:hidden">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {entry.status !== "done" && <DropdownMenuItem onSelect={onDone}>Done</DropdownMenuItem>}
+          {entry.status === "planned" && <DropdownMenuItem onSelect={onSkip}>Skip</DropdownMenuItem>}
+          <DropdownMenuItem danger onSelect={onDelete}>
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <span className="hidden shrink-0 opacity-0 transition-opacity group-hover/entry:opacity-100 focus-within:opacity-100 md:flex">
         {entry.status !== "done" && (
           <Button variant="ghost" size="sm" onClick={onDone}>
             Done

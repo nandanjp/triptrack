@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Ban, Check, Circle, CornerDownRight } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils.ts";
 import { api, type SharedEntry, type SharedTrip as Shared } from "./api.ts";
 import { Deferred } from "@/components/loading.tsx";
 import { Badge } from "@/ui/badge.tsx";
-import { Skeleton } from "@/ui/skeleton.tsx";
+import { Bone as Skeleton } from "@/components/placeholders.tsx";
 
 const STATUS_ICON = {
   planned: Circle,
@@ -46,8 +46,8 @@ export function SharedTrip({ token }: { token: string }) {
     return (
       <main className="mx-auto grid min-h-dvh max-w-prose place-items-center px-4">
         <div>
-          <h1 className="font-serif text-2xl">This itinerary is not available</h1>
-          <p className="mt-2 text-muted-foreground">
+          <h1 className="text-h1">This itinerary is not available</h1>
+          <p className="mt-2 text-ink-secondary">
             The link may have been turned off, or it was never quite right. Ask whoever sent it
             for a new one.
           </p>
@@ -80,8 +80,8 @@ export function SharedTrip({ token }: { token: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 md:px-8">
       <header>
-        <h1 className="font-serif text-3xl break-words">{trip.name}</h1>
-        <p className="numeric mt-1 flex flex-wrap items-center gap-x-4 text-muted-foreground">
+        <h1 className="text-title break-words">{trip.name}</h1>
+        <p className="numeric mt-1 flex flex-wrap items-center gap-x-4 text-ink-secondary">
           {dates !== null && <span>{dates}</span>}
           {trip.areas.map((area) => (
             <span key={area.name}>{area.name}</span>
@@ -90,7 +90,7 @@ export function SharedTrip({ token }: { token: string }) {
       </header>
 
       {trip.days.length === 0 ? (
-        <p className="mt-8 text-muted-foreground">Nothing planned yet.</p>
+        <p className="mt-8 text-ink-secondary">Nothing planned yet.</p>
       ) : (
         <ol className="mt-9 grid">
           {trip.days.map((day, index) => (
@@ -102,7 +102,7 @@ export function SharedTrip({ token }: { token: string }) {
                 <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-border" aria-hidden />
               )}
 
-              <span className="numeric z-10 grid size-8 place-items-center self-start rounded-full border bg-card text-sm text-muted-foreground">
+              <span className="numeric z-10 grid size-8 place-items-center self-start rounded-full border bg-surface-raised text-sm text-ink-secondary">
                 {day.dayNumber}
               </span>
 
@@ -112,18 +112,18 @@ export function SharedTrip({ token }: { token: string }) {
                     {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
                   </h2>
                   {day.locations.length > 0 && (
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-sm text-ink-secondary">
                       {day.locations.join(" → ")}
                     </span>
                   )}
                 </div>
 
                 {day.notes !== null && day.notes !== "" && (
-                  <p className="mt-1 max-w-prose text-sm text-muted-foreground">{day.notes}</p>
+                  <p className="mt-1 max-w-prose text-sm text-ink-secondary">{day.notes}</p>
                 )}
 
                 {day.entries.length === 0 ? (
-                  <p className="mt-2 text-sm text-subtle">Nothing planned</p>
+                  <p className="mt-2 text-sm text-ink-tertiary">Nothing planned</p>
                 ) : (
                   <ul className="mt-2.5 grid gap-1">
                     {day.entries.map((entry, i) => (
@@ -137,8 +137,8 @@ export function SharedTrip({ token }: { token: string }) {
         </ol>
       )}
 
-      <footer className="mt-6 border-t pt-5 text-sm text-muted-foreground">
-        Shared from <span className="font-serif text-foreground">TripTrack</span>. This is a
+      <footer className="mt-6 border-t pt-5 text-sm text-ink-secondary">
+        Shared from <span className="font-semibold text-ink">triptrack</span>. This is a
         read-only copy of the itinerary — costs and who is going are not part of it.
       </footer>
     </main>
@@ -154,20 +154,20 @@ function SharedEntryRow({ entry }: { entry: SharedEntry }) {
       <Icon
         className={cn(
           "mt-0.5 size-3.5 shrink-0",
-          entry.status === "done" ? "text-primary" : "text-subtle",
+          entry.status === "done" ? "text-accent-text" : "text-ink-tertiary",
         )}
         strokeWidth={entry.status === "done" ? 3 : 2}
       />
-      <span className="numeric w-11 shrink-0 text-sm text-muted-foreground">
+      <span className="numeric w-11 shrink-0 text-sm text-ink-secondary">
         {entry.startsAt?.slice(0, 5) ?? ""}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn(struck && "text-subtle line-through")}>{entry.title}</span>
+        <span className={cn(struck && "text-ink-tertiary line-through")}>{entry.title}</span>
         {entry.placeName !== null && (
-          <span className="ml-2 text-sm text-muted-foreground">{entry.placeName}</span>
+          <span className="ml-2 text-sm text-ink-secondary">{entry.placeName}</span>
         )}
         {entry.replaced && (
-          <Badge variant="outline" className="ml-2 text-caution">
+          <Badge color="orange" className="ml-2">
             replaced
           </Badge>
         )}

@@ -5,6 +5,7 @@ import { OptionSelect } from "@/components/option-select.tsx";
 import { Button } from "@/ui/button.tsx";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -66,6 +67,7 @@ export function NewTripDialog({
             Dates are optional — a trip you are only dreaming about still gets an itinerary.
           </DialogDescription>
         </DialogHeader>
+        <DialogBody className="grid gap-4">
 
         <form id="new-trip" onSubmit={submit} className="grid gap-4">
           <Field label="Name">
@@ -96,14 +98,16 @@ export function NewTripDialog({
             <OptionSelect value={homeCurrency} onValueChange={setHomeCurrency} options={CURRENCIES} />
           </Field>
 
-          {error !== null && <p className="text-sm text-destructive">{error}</p>}
+          {error !== null && <p className="text-sm text-danger">{error}</p>}
         </form>
 
+        </DialogBody>
+
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" form="new-trip" disabled={busy || name.trim() === ""}>
+          <Button variant="primary" type="submit" form="new-trip" disabled={busy || name.trim() === ""}>
             {busy ? "Working" : "Create trip"}
           </Button>
         </DialogFooter>

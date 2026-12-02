@@ -1,5 +1,8 @@
+import type { ComponentProps } from "react";
+import { cn } from "@/lib/utils.ts";
 import { Deferred } from "./loading.tsx";
-import { Skeleton } from "@/ui/skeleton.tsx";
+
+export const Bone = ({ className, ...props }: ComponentProps<"div">) => <div className={cn("animate-pulse rounded-control bg-tint-active", className)} {...props} />;
 
 /**
  * Wrapped in Deferred, so a load that finishes quickly — which is most of them
@@ -10,7 +13,7 @@ export const ListPlaceholder = ({ rows = 3 }: { rows?: number }) => (
   <Deferred>
     <div className="grid gap-2" aria-busy="true" aria-live="polite">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-10 w-full" />
+        <Bone key={i} className="h-10 w-full" />
       ))}
     </div>
   </Deferred>
@@ -20,13 +23,13 @@ export const PagePlaceholder = () => (
   <Deferred>
     <div className="grid gap-6" aria-busy="true" aria-live="polite">
       <div className="grid gap-2">
-        <Skeleton className="h-9 w-56" />
-        <Skeleton className="h-4 w-72" />
+        <Bone className="h-11 w-64" />
+        <Bone className="h-4 w-72" />
       </div>
-      <Skeleton className="h-9 w-full max-w-sm" />
+      <Bone className="h-9 w-full max-w-sm" />
       <div className="grid gap-2">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <Bone className="h-24 w-full" />
+        <Bone className="h-24 w-full" />
       </div>
     </div>
   </Deferred>

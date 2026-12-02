@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { cn } from "cn";
-import { Label } from "@/ui/label.tsx";
+import { cn } from "@/lib/utils.ts";
+import { Label } from "@/ui/input.tsx";
 
 /**
  * Label above control, hint or error below. Sentence case, never all caps — a
@@ -10,28 +10,12 @@ import { Label } from "@/ui/label.tsx";
  * intrinsic minimum, and grid and flex children default to `min-width: auto`,
  * so without this a two-column row of dates punches out of its dialog.
  */
-export function Field({
-  label,
-  hint,
-  error,
-  children,
-  className,
-}: {
-  label?: string;
-  hint?: string;
-  error?: string | null;
-  children: ReactNode;
-  className?: string;
-}) {
+export function Field({ label, hint, error, children, className }: { label?: string; hint?: string; error?: string | null; children: ReactNode; className?: string }) {
   return (
-    <div className={cn("grid min-w-0 gap-2", className)}>
+    <div className={cn("min-w-0", className)}>
       {label !== undefined && <Label>{label}</Label>}
       {children}
-      {error != null ? (
-        <p className="text-sm text-destructive">{error}</p>
-      ) : (
-        hint !== undefined && <p className="text-sm text-muted-foreground">{hint}</p>
-      )}
+      {error != null ? <p className="mt-1.5 text-caption text-danger">{error}</p> : hint !== undefined && <p className="mt-1.5 text-caption text-ink-tertiary">{hint}</p>}
     </div>
   );
 }

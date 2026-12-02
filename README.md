@@ -31,6 +31,9 @@ watched working.
 - [x] **7 — Settlement.** Derived per-participant balances, a simplified settlement
       plan, recorded settlements, and the lock that makes expenses immutable once
       settled. Kept behind its own module boundary — this is the scope risk.
+- [x] **7a — Shared design language.** The interface moves onto the Notion kit that
+      `endgame` and `vault` use, so the three apps look like one product (ADR-0012).
+      Presentation only.
 - [ ] **8 — Photos.** Resolves the deferred storage decision (Garage versus a PVC),
       then upload and attachment to days and entries.
 
