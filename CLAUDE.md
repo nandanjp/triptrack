@@ -64,10 +64,11 @@ code.
 - Traefik behind a Cloudflare Tunnel wildcard. `*.nandan-hl.dev` matches **one**
   label only, so hostnames must stay single-level. Hostnames are cluster-global
   even though Ingress objects are namespaced — avoid generic names.
-- **Argo CD is shared and not owned by this repo.** It is installed and configured
-  by `../dramadive`. Never apply an `argocd-cm` or `argocd-cmd-params-cm` from
-  here; that drops `helm.valuesFileSchemes` and silently breaks other apps. Argo CD
-  changes belong in dramadive.
+- **Argo CD is shared and not owned by this repo.** Every app on the homelab
+  registers with the one instance. The repo that installed it (`dramadive`) was
+  deleted on 2026-12-02, so its configuration now lives only in the cluster. Never
+  apply an `argocd-cm` or `argocd-cmd-params-cm` from here; that drops
+  `helm.valuesFileSchemes` and silently breaks other apps.
 - Images: Docker Hub `nandanjp/triptrack`, tagged `sha-<short>`. CI pins the tag into
   the chart; that commit is the deploy trigger. Never pin a floating tag.
 - Secrets are created out of band with `kubectl create secret`, never committed.
