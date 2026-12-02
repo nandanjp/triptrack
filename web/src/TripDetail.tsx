@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronLeft, Link2, MoreHorizontal, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Ticket, Users, Wallet } from "lucide-react";
 import { api, type TripDetail as Trip } from "./api.ts";
 import { Bookings } from "./Bookings.tsx";
 import { Expenses } from "./Expenses.tsx";
@@ -10,6 +10,9 @@ import { ShareDialog } from "./ShareDialog.tsx";
 import { navigate } from "./routing.ts";
 import { Button } from "@/ui/button.tsx";
 import { Badge } from "@/ui/badge.tsx";
+import { tripColor } from "@/lib/trip-color.ts";
+import { AvatarStack } from "@/components/avatar.tsx";
+import { RouteArt } from "@/components/route-art.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,7 +30,7 @@ const longDate = (iso: string): string =>
     year: "numeric",
   });
 
-export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripChanged: () => void }) {
+export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; fresh: boolean; onTripChanged: () => void }) {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Bumped when a change in one tab alters what another one shows. */
@@ -68,14 +71,28 @@ export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripCh
         ? longDate(trip.startDate)
         : `${longDate(trip.startDate)} – ${longDate(trip.endDate)}`;
 
+  const color = tripColor(trip.id);
+
   return (
     <div>
+      {/* The cover: the trip's colour as a soft band, with a route across it. */}
+      <div aria-hidden className="relative -mt-4 mb-5 h-24 overflow-hidden rounded-overlay" style={{ background: `linear-gradient(100deg, var(--tag-${color}-bg), transparent 85%)` }}>
+        <RouteArt color={color} className="absolute top-2 right-4 h-20 w-80 max-w-[70%]" />
+      </div>
+
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-title text-balance break-words text-accent-text">{trip.name}</h1>
-          <p className="numeric mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-secondary">
-            <span>{dates}</span>
-            <span>{trip.homeCurrency}</span>
+          <p className="numeric mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-secondary">
+            <span className="flex items-center gap-1.5">
+              <CalendarDays className="size-4 text-tag-blue-ink" />
+              {dates}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Coins className="size-4 text-tag-green-ink" />
+              {trip.homeCurrency}
+            </span>
+            <AvatarStack names={trip.participants.map((p) => p.displayName)} size="sm" />
             {trip.status !== "planning" && <Badge color="gray">{trip.status}</Badge>}
             {trip.share !== null && (
               <Badge color="blue">
@@ -147,6 +164,8 @@ export function TripDetail({ tripId, onTripChanged }: { tripId: string; onTripCh
           <Itinerary
             tripId={trip.id}
             participants={trip.participants}
+            startDate={trip.startDate}
+            guide={fresh}
             version={version}
             onChange={bump}
           />

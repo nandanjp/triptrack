@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BedDouble,
   Ban,
-  CalendarPlus,
+  CalendarDays,
   Check,
-  Circle,
   CornerDownRight,
+  MapPin,
   MoreHorizontal,
   Plane,
   Plus,
+  Sparkles,
   Trash2,
 } from "lucide-react";
+import { FirstDayDialog } from "./FirstDayDialog.tsx";
 import {
   api,
   type Booking,
@@ -21,7 +23,9 @@ import {
   type Participant,
 } from "./api.ts";
 import { cn } from "@/lib/utils.ts";
-import { Badge } from "@/ui/badge.tsx";
+import { Badge, tagColorFor } from "@/ui/badge.tsx";
+import { IconTile } from "@/components/icon-tile.tsx";
+import { ENTRY_KINDS, KindPicker } from "@/components/kind-picker.tsx";
 import { Button } from "@/ui/button.tsx";
 import {
   DropdownMenu,
@@ -36,16 +40,17 @@ import {
 import { Input } from "@/ui/input.tsx";
 import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
-import { OptionSelect } from "@/components/option-select.tsx";
 
-const KIND_LABEL: Record<EntryKind, string> = { activity: "Activity", meal: "Meal", place: "Place" };
+const tint = (name: string) => {
+  const color = tagColorFor(name);
+  return { backgroundColor: `var(--tag-${color}-bg)`, color: `var(--tag-${color}-ink)` };
+};
 
-const STATUS_ICON = {
-  planned: Circle,
-  done: Check,
-  skipped: CornerDownRight,
-  cancelled: Ban,
-} as const;
+/** Today, as the same `YYYY-MM-DD` a day's date is stored in. */
+const today = (): string => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
 
 const weekday = (iso: string): string =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
@@ -63,11 +68,16 @@ const NOWHERE = "__nowhere__";
 export function Itinerary({
   tripId,
   participants,
+  startDate,
+  guide,
   version,
   onChange,
 }: {
   tripId: string;
   participants: Participant[];
+  startDate: string | null;
+  /** Open the first-day walkthrough unasked: this trip was made a moment ago. */
+  guide: boolean;
   version: number;
   onChange: () => void;
 }) {
@@ -78,6 +88,15 @@ export function Itinerary({
   const [newArea, setNewArea] = useState("");
   const [newDayDate, setNewDayDate] = useState("");
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [firstDay, setFirstDay] = useState(false);
+
+  // Once, when a just-made trip turns out to be empty, which it always is.
+  const guided = useRef(false);
+  useEffect(() => {
+    if (!guide || guided.current || days === null) return;
+    guided.current = true;
+    if (days.length === 0) setFirstDay(true);
+  }, [guide, days]);
 
   const load = () => {
     Promise.all([api.days(tripId), api.locations(tripId), api.bookings(tripId)])
@@ -108,8 +127,12 @@ export function Itinerary({
 
   if (days === null) return <ListPlaceholder rows={4} />;
 
+  const now = today();
+  const done = days.reduce((n, d) => n + d.entries.filter((e) => e.status === "done").length, 0);
+  const planned = days.reduce((n, d) => n + d.entries.filter((e) => e.status === "planned" || e.status === "done").length, 0);
+
   return (
-    <div className="grid gap-7">
+    <div className="grid animate-rise-in gap-7">
       <Panel>
         <PanelHeader
           title="Where"
@@ -119,10 +142,12 @@ export function Itinerary({
           {locations.map((area) => (
             <span
               key={area.id}
-              className="group inline-flex h-7 items-center gap-2 rounded-control bg-surface-sunken px-2.5 text-sm shadow-[inset_0_0_0_1px_var(--hairline)]"
+              className="group inline-flex h-7 animate-pop items-center gap-1.5 rounded-control px-2.5 text-sm font-medium"
+              style={tint(area.name)}
             >
-              <span className="text-ink">{area.name}</span>
-              <span className="numeric text-caption text-ink-secondary">
+              <MapPin className="size-3.5 shrink-0" />
+              <span>{area.name}</span>
+              <span className="numeric text-caption font-normal opacity-75">
                 {area.dayCount} {area.dayCount === 1 ? "day" : "days"}
               </span>
               {area.dayCount === 0 && (
@@ -165,7 +190,20 @@ export function Itinerary({
 
       <section>
         <header className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-lg font-medium text-ink">Day by day</h2>
+          <div className="flex min-w-0 items-center gap-3">
+            <h2 className="text-lg font-medium text-ink">Day by day</h2>
+            {planned > 0 && (
+              // How much of the plan has happened, once any of it has been planned.
+              <span className="flex items-center gap-2 text-caption text-ink-secondary">
+                <span className="h-1.5 w-20 overflow-hidden rounded-full bg-tint-active">
+                  <span className="block h-full rounded-full bg-accent transition-[width] duration-500 ease-out-notion" style={{ width: `${(done / planned) * 100}%` }} />
+                </span>
+                <span className="numeric">
+                  {done} of {planned} done
+                </span>
+              </span>
+            )}
+          </div>
           {days.length > 0 && (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-ink-secondary">Trip moved?</span>
@@ -193,11 +231,18 @@ export function Itinerary({
         {days.length === 0 ? (
           <Panel>
             <Empty
+              icon={CalendarDays}
+              color="orange"
               action={
-                <Button variant="primary" onClick={() => act(() => api.addDay(tripId, { date: null }))}>
-                  <CalendarPlus />
-                  Add the first day
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="primary" onClick={() => setFirstDay(true)}>
+                    <Sparkles />
+                    Plan day one
+                  </Button>
+                  <Button variant="ghost" onClick={() => act(() => api.addDay(tripId, { date: null }))}>
+                    Just add an empty day
+                  </Button>
+                </div>
               }
             >
               Days are the backbone of a trip. Add one for each day you will be away — a date is
@@ -211,27 +256,31 @@ export function Itinerary({
               const last = index === days.length - 1;
 
               return (
-                <li key={day.id} className="group/day relative grid grid-cols-[2rem_1fr] gap-x-4 pb-7">
+                <li key={day.id} className="group/day relative grid animate-rise-in grid-cols-[2rem_1fr] gap-x-4 pb-7">
                   {/* The spine: a continuous rule that stops at the last day. */}
                   {!last && (
                     <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-border" aria-hidden />
                   )}
 
-                  <span className="numeric z-10 grid size-8 place-items-center self-start rounded-full border border-hairline bg-surface-raised text-sm text-ink-secondary">
+                  {/* The day's number, in the colour of where it is spent. Today is ringed. */}
+                  <span
+                    className={cn(
+                      "numeric z-10 grid size-8 place-items-center self-start rounded-full text-sm font-medium",
+                      day.locations.length === 0 && "bg-surface text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]",
+                      day.date === now && "outline-2 outline-offset-2 outline-accent",
+                    )}
+                    style={day.locations[0] === undefined ? undefined : tint(day.locations[0].name)}
+                  >
                     {day.dayNumber}
                   </span>
 
                   <div className="min-w-0 pt-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <h3 className="numeric font-medium text-ink">
+                      <h3 className="numeric flex items-center gap-2 font-medium text-ink">
                         {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
+                        {day.date === now && <Badge color="blue">today</Badge>}
                       </h3>
                       <div className="flex items-center gap-1">
-                        {day.locations.length > 0 && (
-                          <span className="text-sm text-ink-secondary">
-                            {day.locations.map((l) => l.name).join(" → ")}
-                          </span>
-                        )}
                         <div className="flex opacity-0 max-md:opacity-100 transition-opacity group-hover/day:opacity-100 focus-within:opacity-100">
                           <Button
                             variant="ghost"
@@ -261,13 +310,50 @@ export function Itinerary({
                       now the answer in plain text, with the control behind it.
                     */}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                      {locations.length > 0 && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button type="button" className="flex items-center gap-1.5 rounded-control px-1 py-0.5 text-ink-secondary transition-colors hover:bg-tint-hover hover:text-ink">
+                              <MapPin className="size-3.5 shrink-0 text-tag-green-ink" />
+                              {day.locations.length === 0 ? (
+                                <span className="text-ink-tertiary">Add where you are</span>
+                              ) : (
+                                <span className="flex flex-wrap gap-1">
+                                  {day.locations.map((l) => (
+                                    <span key={l.id} className="animate-pop rounded-[0.1875rem] px-1.5 text-caption font-medium" style={tint(l.name)}>
+                                      {l.name}
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuLabel>Where you are today</DropdownMenuLabel>
+                            {locations.map((l) => {
+                              const on = day.locations.some((d) => d.id === l.id);
+                              const ids = day.locations.map((d) => d.id);
+                              return (
+                                <DropdownMenuCheckboxItem
+                                  key={l.id}
+                                  checked={on}
+                                  onCheckedChange={() => act(() => api.patchDay(tripId, day.id, { locationIds: on ? ids.filter((id) => id !== l.id) : [...ids, l.id] }))}
+                                >
+                                  {l.name}
+                                </DropdownMenuCheckboxItem>
+                              );
+                            })}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <button
                             type="button"
                             className="flex items-center gap-1.5 rounded-control px-1 py-0.5 text-ink-secondary transition-colors hover:bg-tint-hover hover:text-ink"
                           >
-                            <BedDouble className="size-3.5 shrink-0 text-ink-tertiary" />
+                            <BedDouble className="size-3.5 shrink-0 text-tag-purple-ink" />
                             {day.lodging === null ? (
                               <span className="text-ink-tertiary">Add where you sleep</span>
                             ) : (
@@ -311,7 +397,7 @@ export function Itinerary({
                                   "opacity-0 max-md:opacity-100 group-hover/day:opacity-100 focus-visible:opacity-100",
                               )}
                             >
-                              <Plane className="size-3.5 shrink-0 text-ink-tertiary" />
+                              <Plane className="size-3.5 shrink-0 text-tag-blue-ink" />
                               {day.bookings.length === 0 ? (
                                 <span className="text-ink-tertiary">Add travel</span>
                               ) : (
@@ -377,19 +463,7 @@ export function Itinerary({
                         });
                       }}
                     >
-                      <OptionSelect
-                        aria-label="Kind"
-                        size="sm"
-                        className="w-auto"
-                        value={draft.kind}
-                        onValueChange={(value) =>
-                          setDrafts((prev) => ({ ...prev, [day.id]: { ...draft, kind: value as EntryKind } }))
-                        }
-                        options={(Object.keys(KIND_LABEL) as EntryKind[]).map((k) => ({
-                          value: k,
-                          label: KIND_LABEL[k],
-                        }))}
-                      />
+                      <KindPicker value={draft.kind} onChange={(kind) => setDrafts((prev) => ({ ...prev, [day.id]: { ...draft, kind } }))} />
                       <Input
                         type="time"
                         value={draft.startsAt}
@@ -445,6 +519,18 @@ export function Itinerary({
       </section>
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
+
+      <FirstDayDialog
+        tripId={tripId}
+        startDate={startDate}
+        locations={locations}
+        open={firstDay}
+        onOpenChange={setFirstDay}
+        onDone={() => {
+          load();
+          onChange();
+        }}
+      />
     </div>
   );
 }
@@ -462,27 +548,40 @@ function EntryRow({
   onSkip: () => void;
   onDelete: () => void;
 }) {
-  const Icon = STATUS_ICON[entry.status];
+  const kind = ENTRY_KINDS[entry.kind];
   const struck = entry.status === "skipped" || entry.status === "cancelled";
   /** Only worth naming people when the group split up for this. */
   const partial = entry.attendees.length > 0 && entry.attendees.length < participantCount;
 
   return (
-    <li className="group/entry flex min-h-9 items-center gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-tint-hover">
-      <Icon
-        className={cn(
-          "size-3.5 shrink-0",
-          entry.status === "done" ? "text-accent-text" : "text-ink-tertiary",
-        )}
-        strokeWidth={entry.status === "done" ? 3 : 2}
-      />
+    <li className="group/entry flex min-h-9 animate-rise-in items-center gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-tint-hover">
+      {/* The tick: an empty circle to press while it is still to come, filled once
+          it has happened. */}
+      {entry.status === "planned" ? (
+        <button
+          type="button"
+          aria-label={`Mark ${entry.title} done`}
+          onClick={onDone}
+          className="group/tick flex size-4.5 shrink-0 items-center justify-center rounded-full text-transparent shadow-[inset_0_0_0_1.5px_var(--hairline-strong)] transition-[color,box-shadow,transform] duration-150 hover:text-accent-text hover:shadow-[inset_0_0_0_1.5px_var(--accent)] active:scale-90"
+        >
+          <Check className="size-3" strokeWidth={3} />
+        </button>
+      ) : entry.status === "done" ? (
+        <span key="done" className="flex size-4.5 shrink-0 animate-pop items-center justify-center rounded-full bg-accent text-accent-ink">
+          <Check className="size-3" strokeWidth={3.5} />
+        </span>
+      ) : (
+        <span className="flex size-4.5 shrink-0 items-center justify-center text-ink-tertiary">
+          {entry.status === "skipped" ? <CornerDownRight className="size-3.5" /> : <Ban className="size-3.5" />}
+        </span>
+      )}
 
-      <span className="numeric w-11 shrink-0 text-sm text-ink-secondary">
-        {entry.startsAt?.slice(0, 5) ?? ""}
-      </span>
+      <IconTile icon={kind.icon} color={kind.color} size="sm" className={cn("transition-[opacity,filter] duration-200", entry.status !== "planned" && "opacity-60", struck && "saturate-0")} />
+
+      {entry.startsAt !== null && <span className="numeric shrink-0 text-sm text-ink-secondary">{entry.startsAt.slice(0, 5)}</span>}
 
       <span className="min-w-0 flex-1">
-        <span className={cn("text-ink", struck && "text-ink-tertiary line-through")}>{entry.title}</span>
+        <span className={cn("text-ink transition-colors duration-200", struck && "text-ink-tertiary line-through", entry.status === "done" && "text-ink-secondary")}>{entry.title}</span>
         {entry.placeName !== null && (
           <span className="ml-2 text-sm text-ink-secondary">{entry.placeName}</span>
         )}

@@ -21,6 +21,8 @@ export function App() {
   const [checked, setChecked] = useState(false);
   const [trips, setTrips] = useState<TripSummary[]>([]);
   const [newTripOpen, setNewTripOpen] = useState(false);
+  /** The trip made a moment ago in this window: it opens on the first-day walkthrough. */
+  const [fresh, setFresh] = useState<string | null>(null);
   // The sidebar is a column on a wide screen and a drawer on a phone, so "is it
   // showing" has two answers.
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -159,7 +161,7 @@ export function App() {
         <main className="@container min-h-0 flex-1 overflow-y-auto">
           {/* Keyed by route: each page rises in as it is opened. */}
           <div key={tripId ?? "home"} className="mx-auto w-full max-w-[63.75rem] animate-rise-in px-5 pt-10 pb-24 sm:px-10 md:pt-14">
-            {tripId !== null ? <TripDetail tripId={tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
+            {tripId !== null ? <TripDetail tripId={tripId} fresh={fresh === tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
           </div>
         </main>
       </div>
@@ -168,6 +170,7 @@ export function App() {
         open={newTripOpen}
         onOpenChange={setNewTripOpen}
         onCreated={(trip) => {
+          setFresh(trip.id);
           loadTrips();
           navigate(`/trips/${trip.id}`);
         }}

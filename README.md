@@ -36,6 +36,8 @@ watched working.
       Presentation only.
 - [x] **7b — Front page.** A public page at `/` that tells one trip from a name to a
       settled bill as it scrolls (ADR-0013). Sign-in moves to `/login`.
+- [x] **7c — A planner with some life.** Stepped dialogs, a first-day walkthrough for
+      a new trip, and colour, icons and arrival animations throughout (ADR-0014).
 - [ ] **8 — Photos.** Resolves the deferred storage decision (Garage versus a PVC),
       then upload and attachment to days and entries.
 

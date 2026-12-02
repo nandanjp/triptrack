@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { EyeOff, Plus, Trash2 } from "lucide-react";
+import { EyeOff, Plus, Receipt, Trash2, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { formatMinor, parseAmount } from "../../src/expenses/money.ts";
 import { api, type CurrencyTotal, type Expense, type ExpenseSummary, type Participant } from "./api.ts";
-import { Badge } from "@/ui/badge.tsx";
+import { Avatar } from "@/components/avatar.tsx";
+import { IconTile } from "@/components/icon-tile.tsx";
+import { Badge, type TagColor } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
 import { LabeledCheckbox } from "@/components/labeled-checkbox.tsx";
 import {
@@ -22,9 +24,11 @@ import { ListPlaceholder } from "@/components/placeholders.tsx";
 const CURRENCIES = ["CAD", "USD", "EUR", "GBP", "KRW", "JPY"];
 
 /** One figure per currency. Converting would let a rate change the past. */
-function Total({ label, totals, note }: { label: string; totals: CurrencyTotal[]; note: string }) {
+function Total({ label, totals, note, icon, color }: { label: string; totals: CurrencyTotal[]; note: string; icon: LucideIcon; color: TagColor }) {
   return (
-    <div className="min-w-0 flex-1 px-4 py-3">
+    <div className="flex min-w-0 flex-1 gap-3 px-4 py-3">
+      <IconTile icon={icon} color={color} />
+      <div className="min-w-0 flex-1">
       <p className="text-sm text-ink-secondary">{label}</p>
       <p className="numeric mt-0.5 flex flex-wrap items-baseline gap-x-3 text-xl text-ink">
         {totals.length === 0 ? <span className="text-ink-tertiary">Nothing yet</span> : null}
@@ -33,6 +37,7 @@ function Total({ label, totals, note }: { label: string; totals: CurrencyTotal[]
         ))}
       </p>
       <p className="mt-0.5 text-sm text-ink-tertiary">{note}</p>
+      </div>
     </div>
   );
 }
@@ -101,15 +106,17 @@ export function Expenses({
   if (expenses === null || summary === null) return <ListPlaceholder rows={4} />;
 
   return (
-    <div className="grid gap-7">
+    <div className="grid animate-rise-in gap-7">
       {/* flex-row explicitly: shadcn's Card is flex-col, and twMerge keeps both. */}
       <Panel className="flex flex-row flex-wrap divide-x divide-hairline">
         <Total
+          icon={Wallet}
+          color="green"
           label="The trip"
           totals={summary.shared}
           note="Everything shared, in the currency it was spent."
         />
-        <Total label="You" totals={summary.mine} note="Your share, plus your private spending." />
+        <Total icon={UserRound} color="blue" label="You" totals={summary.mine} note="Your share, plus your private spending." />
       </Panel>
 
       <Panel>
@@ -125,7 +132,7 @@ export function Expenses({
         />
 
         {expenses.length === 0 ? (
-          <Empty>
+          <Empty icon={Receipt} color="green">
             Nothing recorded yet. Add what you spend as you go and the split works itself out at
             the end.
           </Empty>
@@ -134,8 +141,9 @@ export function Expenses({
             {expenses.map((expense) => (
               <li
                 key={expense.id}
-                className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-tint-hover"
+                className="group flex animate-rise-in flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-tint-hover"
               >
+                <Avatar name={expense.paidByName} size="lg" />
                 <span className="min-w-0 flex-1">
                   <span className="text-ink">{expense.description}</span>
                   {expense.isPrivate && (

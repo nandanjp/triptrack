@@ -2,24 +2,13 @@ import { ChevronsLeft, LogOut, Map, Plus } from "lucide-react";
 import { type Account, type TripSummary } from "./api.ts";
 import { navigate } from "./routing.ts";
 import { cn } from "@/lib/utils.ts";
+import { tripColor } from "@/lib/trip-color.ts";
 import { ColourPicker } from "@/components/colour-picker.tsx";
 import { Button } from "@/ui/button.tsx";
 import { Tooltip } from "@/ui/tooltip.tsx";
 
 /** Short form, because the sidebar is narrow: "12 Apr" beats "2027-04-12". */
 const shortDate = (iso: string): string => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-
-// Each trip keeps one of the nine tag colours for its icon, picked from its id, so
-// the list has some colour and a trip is recognisable by more than its name.
-const ICON_COLORS = [
-  "text-tag-gray-ink", "text-tag-brown-ink", "text-tag-orange-ink", "text-tag-yellow-ink", "text-tag-green-ink",
-  "text-tag-blue-ink", "text-tag-purple-ink", "text-tag-pink-ink", "text-tag-red-ink",
-];
-function iconColor(id: string): string {
-  let hash = 0;
-  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  return ICON_COLORS[Math.abs(hash) % ICON_COLORS.length]!;
-}
 
 const ROW = "flex h-7.5 w-full items-center gap-1.5 rounded-control px-2 text-left text-sm font-medium transition-colors duration-100";
 
@@ -89,7 +78,7 @@ export function Sidebar({
                 <li key={trip.id}>
                   <button type="button" aria-current={active ? "page" : undefined} onClick={() => go(`/trips/${trip.id}`)} className={cn(ROW, active ? "bg-accent-tint text-accent-text" : "text-ink-secondary hover:bg-tint-hover")}>
                     <span className="flex size-5 shrink-0 items-center justify-center">
-                      <Map className={cn("size-4", iconColor(trip.id))} />
+                      <Map className="size-4" style={{ color: `var(--tag-${tripColor(trip.id)}-ink)` }} />
                     </span>
                     <span className="min-w-0 flex-1 truncate">{trip.name}</span>
                     {trip.startDate !== null && <span className="numeric shrink-0 text-caption font-normal text-ink-tertiary">{shortDate(trip.startDate)}</span>}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Lock, Undo2 } from "lucide-react";
+import { ArrowRight, Check, Lock, Scale, Undo2 } from "lucide-react";
 import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type SettlementView } from "./api.ts";
+import { Avatar } from "@/components/avatar.tsx";
 import { Button } from "@/ui/button.tsx";
 import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
@@ -46,7 +47,7 @@ export function Settlement({
   const settled = view.settledAt !== null;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid animate-rise-in gap-4">
       <Panel>
         <PanelHeader
           title="Settling up"
@@ -90,7 +91,7 @@ export function Settlement({
         )}
 
         {view.perCurrency.length === 0 ? (
-          <Empty>
+          <Empty icon={Scale} color="yellow">
             Nothing shared yet. Once there are expenses with more than one person on them, the
             balances and the shortest set of payments that clears them show up here.
           </Empty>
@@ -120,7 +121,8 @@ export function Settlement({
                   <>
                     <ul className="grid gap-1">
                       {group.balances.map((balance) => (
-                        <li key={balance.participantId} className="flex items-baseline gap-2 text-sm">
+                        <li key={balance.participantId} className="flex animate-rise-in items-center gap-2 text-sm">
+                          <Avatar name={nameFor(balance.participantId)} />
                           <span className="min-w-0 flex-1 truncate text-ink">
                             {nameFor(balance.participantId)}
                           </span>
@@ -153,10 +155,12 @@ export function Settlement({
                               className="flex flex-wrap items-center gap-2 text-sm"
                             >
                               <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                                <Avatar name={nameFor(transfer.fromParticipantId)} size="sm" />
                                 <span className="truncate text-ink">
                                   {nameFor(transfer.fromParticipantId)}
                                 </span>
                                 <ArrowRight className="size-3.5 shrink-0 text-ink-tertiary" />
+                                <Avatar name={nameFor(transfer.toParticipantId)} size="sm" />
                                 <span className="truncate text-ink">
                                   {nameFor(transfer.toParticipantId)}
                                 </span>

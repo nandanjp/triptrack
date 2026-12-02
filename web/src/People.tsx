@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Copy, Link2, Pencil, Trash2, UserPlus } from "lucide-react";
 import { api, type Participant } from "./api.ts";
+import { Avatar } from "@/components/avatar.tsx";
 import { Badge } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
 import { Input } from "@/ui/input.tsx";
@@ -57,7 +58,7 @@ export function People({
 
         <ul className="divide-y divide-hairline">
           {participants.map((person) => (
-            <li key={person.id} className="group px-4 py-3">
+            <li key={person.id} className="group animate-rise-in px-4 py-3">
               <div className="flex flex-wrap items-center gap-3">
                 {renaming?.id === person.id ? (
                   <form
@@ -86,6 +87,7 @@ export function People({
                   </form>
                 ) : (
                   <>
+                    <Avatar name={person.displayName} size="lg" />
                     <span className="min-w-0 flex-1">
                       <span className="font-medium text-ink">{person.displayName}</span>
                       {person.id === myParticipantId && (

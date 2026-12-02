@@ -274,3 +274,4 @@ here.
 | 0011 | Public share links carry the itinerary and nothing transactional |
 | 0012 | The shared Notion kit, copied in |
 | 0013 | A public front page that tells one trip from start to finish |
+| 0014 | A first-day walkthrough, stepped dialogs, and one colour language |
