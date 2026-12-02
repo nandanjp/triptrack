@@ -301,10 +301,13 @@
     --text-caption: 0.75rem;
     --text-caption--line-height: 1.4;
 
-    /* ── Radii: small and restrained. Notion never goes pill. ─────── */
-    --radius-control: 4px;
-    --radius-surface: 8px;
-    --radius-overlay: 10px;
+    /* ── Radii: small and restrained. Notion never goes pill. In rem, like
+          every other size here, so the whole interface scales with the reader's
+          text size. Only hairlines, rings and the focus outline stay in px:
+          they are meant to be one device pixel, not a proportion. ────────── */
+    --radius-control: 0.25rem;
+    --radius-surface: 0.5rem;
+    --radius-overlay: 0.625rem;
 
     /* ── Content measure: a hard reading column regardless of
           viewport. Long lines are the #1 killer of "clean". ───────── */
@@ -398,7 +401,7 @@
 
 /* The bottom of a till receipt: a row of small teeth cut out of the box. */
 @utility torn-edge {
-    --tooth: 8px;
+    --tooth: 0.5rem;
     mask:
         linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
         conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
@@ -430,7 +433,7 @@
 @keyframes step-in {
     from {
         opacity: 0;
-        transform: translateX(calc(var(--from, 1) * 28px));
+        transform: translateX(calc(var(--from, 1) * 1.75rem));
     }
     to {
         opacity: 1;
@@ -462,7 +465,7 @@
 @keyframes scale-in {
     from {
         opacity: 0;
-        transform: translateY(10px) scale(0.96);
+        transform: translateY(0.625rem) scale(0.96);
     }
     to {
         opacity: 1;
@@ -477,14 +480,14 @@
     }
     to {
         opacity: 0;
-        transform: translateY(6px) scale(0.97);
+        transform: translateY(0.375rem) scale(0.97);
     }
 }
 
 @keyframes toast-in {
     from {
         opacity: 0;
-        transform: translateY(12px) scale(0.98);
+        transform: translateY(0.75rem) scale(0.98);
     }
     to {
         opacity: 1;
@@ -495,7 +498,7 @@
 @keyframes slide-in {
     from {
         opacity: 0;
-        transform: scale(0.97) translateY(-2px);
+        transform: scale(0.97) translateY(-0.125rem);
     }
     to {
         opacity: 1;
@@ -524,7 +527,7 @@
 @keyframes rise-in {
     from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(0.375rem);
     }
     to {
         opacity: 1;

@@ -44,7 +44,7 @@ export function ColourPicker() {
         <button
           type="button"
           aria-label={`Colour theme: ${label(accent)}`}
-          className="flex h-[30px] w-full items-center gap-2 rounded-control px-2 text-sm font-medium text-ink-secondary transition-colors duration-100 hover:bg-tint-hover data-[state=open]:bg-tint-hover"
+          className="flex h-7.5 w-full items-center gap-2 rounded-control px-2 text-sm font-medium text-ink-secondary transition-colors duration-100 hover:bg-tint-hover data-[state=open]:bg-tint-hover"
         >
           <span className="flex size-5 items-center justify-center">
             <Swatch accent={accent} />

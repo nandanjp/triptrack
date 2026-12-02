@@ -21,7 +21,7 @@ function iconColor(id: string): string {
   return ICON_COLORS[Math.abs(hash) % ICON_COLORS.length]!;
 }
 
-const ROW = "flex h-[30px] w-full items-center gap-1.5 rounded-control px-2 text-left text-sm font-medium transition-colors duration-100";
+const ROW = "flex h-7.5 w-full items-center gap-1.5 rounded-control px-2 text-left text-sm font-medium transition-colors duration-100";
 
 export function Sidebar({
   account,
@@ -49,7 +49,7 @@ export function Sidebar({
     <nav aria-label="Trips" className="group/sidebar flex h-full w-full flex-col bg-surface-sunken shadow-[inset_-1px_0_0_var(--hairline)]">
       <div className="flex h-11 shrink-0 items-center gap-2 pr-2 pl-3">
         <button type="button" onClick={() => go("/")} className="flex min-w-0 flex-1 items-center gap-2 rounded-control text-left">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-accent-tint text-caption font-semibold text-accent-text">T</span>
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-control bg-accent-tint text-caption font-semibold text-accent-text">T</span>
           <span className="truncate text-sm font-semibold">triptrack</span>
         </button>
         {onClose && (
@@ -72,7 +72,7 @@ export function Sidebar({
                 onNewTrip();
                 onNavigate?.();
               }}
-              className="flex size-5 items-center justify-center rounded-[3px] text-ink-tertiary opacity-0 transition-opacity duration-100 group-hover/section:opacity-100 hover:bg-tint-active hover:text-ink focus-visible:opacity-100 max-md:opacity-100"
+              className="flex size-5 items-center justify-center rounded-[0.1875rem] text-ink-tertiary opacity-0 transition-opacity duration-100 group-hover/section:opacity-100 hover:bg-tint-active hover:text-ink focus-visible:opacity-100 max-md:opacity-100"
             >
               <Plus className="size-3.5" />
             </button>

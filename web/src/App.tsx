@@ -144,7 +144,7 @@ export function App() {
             <ThemeToggle />
             <Button variant="primary" size="sm" onClick={() => setNewTripOpen(true)}>
               <Plus />
-              <span className="max-[380px]:sr-only">New trip</span>
+              <span className="max-[23.75rem]:sr-only">New trip</span>
             </Button>
           </div>
         </header>
@@ -153,7 +153,7 @@ export function App() {
             window less the sidebar, whether that is open or not. */}
         <main className="@container min-h-0 flex-1 overflow-y-auto">
           {/* Keyed by route: each page rises in as it is opened. */}
-          <div key={tripId ?? "home"} className="mx-auto w-full max-w-[1020px] animate-rise-in px-5 pt-10 pb-24 sm:px-10 md:pt-14">
+          <div key={tripId ?? "home"} className="mx-auto w-full max-w-[63.75rem] animate-rise-in px-5 pt-10 pb-24 sm:px-10 md:pt-14">
             {tripId !== null ? <TripDetail tripId={tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
           </div>
         </main>

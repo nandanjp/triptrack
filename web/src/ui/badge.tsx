@@ -28,7 +28,7 @@ export const TAG_COLORS = [
 export type TagColor = (typeof TAG_COLORS)[number];
 
 const badgeVariants = cva(
-    "inline-flex items-center gap-1 rounded-[3px] font-medium whitespace-nowrap [&_svg]:size-3 [&_svg]:shrink-0",
+    "inline-flex items-center gap-1 rounded-[0.1875rem] font-medium whitespace-nowrap [&_svg]:size-3 [&_svg]:shrink-0",
     {
         variants: {
             color: {
@@ -43,7 +43,7 @@ const badgeVariants = cva(
                 red: "bg-tag-red-bg text-tag-red-ink",
             },
             size: {
-                sm: "h-[18px] px-1.5 text-[11px]",
+                sm: "h-4.5 px-1.5 text-[0.6875rem]",
                 md: "h-5 px-2 text-caption",
             },
         },

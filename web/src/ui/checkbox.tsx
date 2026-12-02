@@ -20,7 +20,7 @@ export function Checkbox({
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         // shrink-0: beside a long label in a flex row it would otherwise be squeezed narrow.
-        "flex size-4 shrink-0 items-center justify-center rounded-[3px] transition-colors duration-100",
+        "flex size-4 shrink-0 items-center justify-center rounded-[0.1875rem] transition-colors duration-100",
         checked ? "bg-accent text-accent-ink hover:bg-accent-hover" : "inset-shadow-field hover:bg-tint-hover",
         className,
       )}
