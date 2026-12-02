@@ -3,6 +3,7 @@ import { Menu as MenuIcon, Plus } from "lucide-react";
 import { api, type Account, type TripSummary } from "./api.ts";
 import { AuthScreen } from "./AuthScreen.tsx";
 import { InvitePage } from "./InvitePage.tsx";
+import { Landing } from "./Landing.tsx";
 import { NewTripDialog } from "./NewTripDialog.tsx";
 import { SharedTrip } from "./SharedTrip.tsx";
 import { Sidebar } from "./Sidebar.tsx";
@@ -76,11 +77,15 @@ export function App() {
   }
 
   if (account === null) {
+    // Signed out, the root is the front page; anywhere else was a link into the
+    // app, and what it needs is the sign-in page.
+    if (path === "/") return <Landing />;
     return (
       <AuthScreen
         onSignedIn={(me) => {
           setAccount(me);
           loadTrips();
+          navigate("/");
         }}
       />
     );

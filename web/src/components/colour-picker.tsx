@@ -10,7 +10,7 @@ const label = (accent: Accent) => accent.charAt(0).toUpperCase() + accent.slice(
 // colour of its own, so its dot is a plain one with a ring.
 function Swatch({ accent }: { accent: Accent }) {
   if (accent === "paper") return <span className="size-3 shrink-0 rounded-full bg-tag-gray-bg shadow-[inset_0_0_0_1px_var(--hairline-strong)]" />;
-  return <span data-accent={accent} className="size-3 shrink-0 rounded-full bg-surface-sunken" />;
+  return <span data-accent={accent} className="size-3 shrink-0 rounded-full bg-accent" />;
 }
 
 /* The colour theme: which colour titles, markers and controls take, and the wash it
