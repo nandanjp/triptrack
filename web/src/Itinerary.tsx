@@ -468,10 +468,10 @@ function EntryRow({
   const partial = entry.attendees.length > 0 && entry.attendees.length < participantCount;
 
   return (
-    <li className="group/entry flex items-baseline gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-tint-hover">
+    <li className="group/entry flex min-h-9 items-center gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-tint-hover">
       <Icon
         className={cn(
-          "mt-0.5 size-3.5 shrink-0",
+          "size-3.5 shrink-0",
           entry.status === "done" ? "text-accent-text" : "text-ink-tertiary",
         )}
         strokeWidth={entry.status === "done" ? 3 : 2}

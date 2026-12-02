@@ -34,6 +34,8 @@ watched working.
 - [x] **7a — Shared design language.** The interface moves onto the Notion kit that
       `endgame` and `vault` use, so the three apps look like one product (ADR-0012).
       Presentation only.
+- [x] **7b — Front page.** A public page at `/` that tells one trip from a name to a
+      settled bill as it scrolls (ADR-0013). Sign-in moves to `/login`.
 - [ ] **8 — Photos.** Resolves the deferred storage decision (Garage versus a PVC),
       then upload and attachment to days and entries.
 
