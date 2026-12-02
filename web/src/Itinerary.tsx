@@ -119,7 +119,7 @@ export function Itinerary({
           {locations.map((area) => (
             <span
               key={area.id}
-              className="group inline-flex items-center gap-2 rounded-control border border-hairline bg-surface-sunken py-1 pr-1 pl-2.5 text-sm"
+              className="group inline-flex h-7 items-center gap-2 rounded-control bg-surface-sunken px-2.5 text-sm shadow-[inset_0_0_0_1px_var(--hairline)]"
             >
               <span className="text-ink">{area.name}</span>
               <span className="numeric text-caption text-ink-secondary">
@@ -129,7 +129,8 @@ export function Itinerary({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-5 opacity-0 max-md:opacity-100 group-hover:opacity-100"
+                  // Pulled into the chip's own padding, so a chip with nothing to remove is even on both sides.
+                  className="-mr-1.5 size-5 opacity-0 max-md:opacity-100 group-hover:opacity-100"
                   aria-label={`Remove ${area.name}`}
                   onClick={() => act(() => api.removeLocation(tripId, area.id))}
                 >
@@ -395,7 +396,7 @@ export function Itinerary({
                         onChange={(e) =>
                           setDrafts((prev) => ({ ...prev, [day.id]: { ...draft, startsAt: e.target.value } }))
                         }
-                        className="numeric h-7 w-24 py-0.5 text-sm"
+                        className="numeric h-7 w-30 py-0.5 text-sm"
                         aria-label="Time"
                       />
                       <Input

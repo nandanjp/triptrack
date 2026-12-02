@@ -34,9 +34,12 @@ const buttonVariants = cva(
                 link: "text-ink underline decoration-ink-tertiary underline-offset-2 hover:decoration-ink",
             },
             size: {
-                sm: "h-7 px-2 text-sm [&_svg]:size-3.5",
-                md: "h-8 px-3 text-sm [&_svg]:size-4",
-                lg: "h-10 px-4 text-body [&_svg]:size-4",
+                /* A leading icon carries its own empty margin, so the left of the
+                   button reads as roomier than the right. A little more on the right
+                   evens the two out. Icon-only sizes are separate and unaffected. */
+                sm: "h-7 px-2 text-sm [&_svg]:size-3.5 has-[>svg:first-child]:pr-2.5",
+                md: "h-8 px-3 text-sm [&_svg]:size-4 has-[>svg:first-child]:pr-3.5",
+                lg: "h-10 px-4 text-body [&_svg]:size-4 has-[>svg:first-child]:pr-5",
                 icon: "size-8 [&_svg]:size-4",
                 "icon-sm": "size-7 [&_svg]:size-3.5",
             },
