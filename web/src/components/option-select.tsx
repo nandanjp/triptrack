@@ -1,10 +1,11 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select.tsx";
+import { Select } from "@/ui/select.tsx";
+import { cn } from "@/lib/utils.ts";
 
 export type Option = { value: string; label: string };
 
 /**
- * shadcn's Select composed for the common case of a flat option list, so a
- * view does not repeat five elements to offer four choices.
+ * The kit's select for a flat option list. It is the platform's own control
+ * under the styling, so a phone opens its native picker.
  */
 export function OptionSelect({
   value,
@@ -24,17 +25,17 @@ export function OptionSelect({
   "aria-label"?: string;
 }) {
   return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className={className} size={size} aria-label={ariaLabel}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
+    <Select value={value} onChange={(e) => onValueChange(e.target.value)} aria-label={ariaLabel} className={cn(size === "sm" && "h-7", className)}>
+      {placeholder !== undefined && (
+        <option value="" disabled>
+          {placeholder}
+        </option>
+      )}
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </Select>
   );
 }

@@ -1,90 +1,73 @@
-"use client"
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils.ts";
 
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
-import { Tabs as TabsPrimitive } from "radix-ui"
+/* Views of one page, chosen from a row of words with a line under the chosen one.
+   The line is one element that slides between them, so changing tab reads as
+   moving along the row and not as one thing vanishing and another appearing. */
 
-function Tabs({
-  className,
-  orientation = "horizontal",
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
+const Ctx = createContext<{ value: string; onChange: (value: string) => void } | null>(null);
+
+export function Tabs({ value, onValueChange, children, className }: { value: string; onValueChange: (value: string) => void; children: ReactNode; className?: string }) {
   return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      data-orientation={orientation}
-      orientation={orientation}
+    <Ctx.Provider value={{ value, onChange: onValueChange }}>
+      <div className={className}>{children}</div>
+    </Ctx.Provider>
+  );
+}
+
+export function TabsList({ children, className }: { children: ReactNode; className?: string }) {
+  const tabs = useContext(Ctx)!;
+  const list = useRef<HTMLDivElement>(null);
+  const [line, setLine] = useState<{ left: number; width: number }>();
+
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const place = () => {
+      const chosen = el.querySelector<HTMLElement>("[aria-selected=true]");
+      if (chosen) setLine({ left: chosen.offsetLeft, width: chosen.offsetWidth });
+    };
+    place();
+    // The row re-lays itself out when fonts load or the window narrows.
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [tabs.value]);
+
+  return (
+    <div ref={list} role="tablist" className={cn("relative flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--hairline)]", className)}>
+      {children}
+      {line && <span aria-hidden className="absolute bottom-0 h-0.5 rounded-full bg-accent transition-[left,width] duration-200 ease-out-notion" style={line} />}
+    </div>
+  );
+}
+
+export function TabsTrigger({ value, children }: { value: string; children: ReactNode }) {
+  const tabs = useContext(Ctx)!;
+  const chosen = tabs.value === value;
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={chosen}
+      onClick={() => tabs.onChange(value)}
       className={cn(
-        "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col",
-        className
+        "flex h-9 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium transition-colors duration-100 [&_svg]:size-4",
+        chosen ? "text-ink" : "text-ink-secondary hover:bg-tint-hover hover:text-ink",
       )}
-      {...props}
-    />
-  )
+    >
+      {children}
+    </button>
+  );
 }
 
-const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none",
-  {
-    variants: {
-      variant: {
-        default: "bg-muted",
-        line: "gap-1 bg-transparent",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
-
-function TabsList({
-  className,
-  variant = "default",
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> &
-  VariantProps<typeof tabsListVariants>) {
+/* Only the chosen view is mounted, and it fades up as it arrives. */
+export function TabsContent({ value, children, className }: { value: string; children: ReactNode; className?: string }) {
+  const tabs = useContext(Ctx)!;
+  if (tabs.value !== value) return null;
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
-      {...props}
-    />
-  )
+    <div role="tabpanel" className={cn("animate-rise-in", className)}>
+      {children}
+    </div>
+  );
 }
-
-function TabsTrigger({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
-  return (
-    <TabsPrimitive.Trigger
-      data-slot="tabs-trigger"
-      className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
-        "data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground",
-        "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function TabsContent({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  return (
-    <TabsPrimitive.Content
-      data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
-      {...props}
-    />
-  )
-}
-
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }

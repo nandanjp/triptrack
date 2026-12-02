@@ -55,7 +55,7 @@ export function People({
           description="Someone can be on a trip without an account. Add them by name now and send a link later, or never."
         />
 
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-hairline">
           {participants.map((person) => (
             <li key={person.id} className="group px-4 py-3">
               <div className="flex flex-wrap items-center gap-3">
@@ -77,29 +77,29 @@ export function People({
                       autoFocus
                       className="h-8 max-w-56"
                     />
-                    <Button type="submit" size="sm" variant="default">
+                    <Button type="submit" size="sm" variant="primary">
                       Save
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => setRenaming(null)}>
+                    <Button variant="secondary" size="sm" onClick={() => setRenaming(null)}>
                       Cancel
                     </Button>
                   </form>
                 ) : (
                   <>
                     <span className="min-w-0 flex-1">
-                      <span className="font-medium text-foreground">{person.displayName}</span>
+                      <span className="font-medium text-ink">{person.displayName}</span>
                       {person.id === myParticipantId && (
-                        <Badge variant="default" className="ml-2">
+                        <Badge color="blue" className="ml-2">
                           you
                         </Badge>
                       )}
-                      {person.role === "owner" && <Badge variant="secondary" className="ml-2">owner</Badge>}
+                      {person.role === "owner" && <Badge color="gray" className="ml-2">owner</Badge>}
                       {!person.hasAccount && (
-                        <span className="ml-2 text-sm text-muted-foreground">no account yet</span>
+                        <span className="ml-2 text-sm text-ink-secondary">no account yet</span>
                       )}
                     </span>
 
-                    <span className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <span className="flex gap-1 opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       {(isOwner || person.id === myParticipantId) && (
                         <Button
                           variant="ghost"
@@ -141,20 +141,20 @@ export function People({
               </div>
 
               {links[person.id] !== undefined && (
-                <div className="mt-2.5 rounded-md border border-border bg-accent p-2.5">
+                <div className="mt-2.5 rounded-control border border-hairline bg-surface-sunken p-2.5">
                   <div className="flex items-center gap-2">
                     <Input
                       readOnly
                       value={links[person.id]}
                       onFocus={(e) => e.currentTarget.select()}
-                      className="h-8 flex-1 font-mono text-xs"
+                      className="h-8 flex-1 font-mono text-caption"
                     />
-                    <Button variant="outline" size="sm" onClick={() => copy(person.id, links[person.id] ?? "")}>
+                    <Button variant="secondary" size="sm" onClick={() => copy(person.id, links[person.id] ?? "")}>
                       {copied === person.id ? <Check /> : <Copy />}
                       {copied === person.id ? "Copied" : "Copy"}
                     </Button>
                   </div>
-                  <p className="mt-2 text-sm text-muted-foreground">
+                  <p className="mt-2 text-sm text-ink-secondary">
                     Copy this now — it is shown once. Anyone holding it can join as{" "}
                     {person.displayName}, and it expires in 14 days.
                   </p>
@@ -165,7 +165,7 @@ export function People({
         </ul>
 
         {isOwner ? (
-          <PanelBody className="border-t border-border">
+          <PanelBody className="border-t border-hairline">
             <form
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
@@ -182,7 +182,7 @@ export function People({
                 placeholder="Add someone by name"
                 className="h-8 max-w-56 flex-1"
               />
-              <Button variant="outline" type="submit" size="sm" disabled={newName.trim() === ""}>
+              <Button variant="secondary" type="submit" size="sm" disabled={newName.trim() === ""}>
                 <UserPlus />
                 Add
               </Button>
@@ -193,7 +193,7 @@ export function People({
         )}
       </Panel>
 
-      {error !== null && <p className="text-sm text-destructive">{error}</p>}
+      {error !== null && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

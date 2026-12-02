@@ -1,6 +1,6 @@
 # ADR-0010 — Tailwind with hand-owned shadcn-style components, and a token layer for theming
 
-**Status:** Accepted · 2026-10-04
+**Status:** Superseded by ADR-0012 · 2026-12-02
 
 ## Context
 Seven steps shipped the domain behind inline `style` objects — about 150 of them. That

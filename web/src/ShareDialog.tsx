@@ -4,6 +4,7 @@ import { api, type TripShare } from "./api.ts";
 import { Button } from "@/ui/button.tsx";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -63,9 +64,10 @@ export function ShareDialog({
             who is going and what is booked stay private.
           </DialogDescription>
         </DialogHeader>
+        <DialogBody className="grid gap-4">
 
         {share === null ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-ink-secondary">
             Sharing is off. Turning it on creates a link you can send to anyone.
           </p>
         ) : (
@@ -75,37 +77,39 @@ export function ShareDialog({
                 readOnly
                 value={share.url}
                 onFocus={(e) => e.currentTarget.select()}
-                className="font-mono text-xs"
+                className="font-mono text-caption"
               />
-              <Button variant="outline" onClick={copy}>
+              <Button variant="secondary" onClick={copy}>
                 {copied ? <Check /> : <Copy />}
                 {copied ? "Copied" : "Copy"}
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-ink-secondary">
               Anyone who has this link keeps access until you turn sharing off or make a new
               link.
             </p>
           </div>
         )}
 
-        {error !== null && <p className="text-sm text-destructive">{error}</p>}
+        {error !== null && <p className="text-sm text-danger">{error}</p>}
+
+        </DialogBody>
 
         <DialogFooter>
           {share !== null && (
             <Button
               variant="ghost"
-              className="mr-auto text-destructive"
+              className="mr-auto text-danger"
               disabled={busy}
               onClick={() => act(() => api.stopSharing(tripId))}
             >
               Stop sharing
             </Button>
           )}
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Done
           </Button>
-          <Button disabled={busy} onClick={() => act(() => api.startSharing(tripId))}>
+          <Button variant="primary" disabled={busy} onClick={() => act(() => api.startSharing(tripId))}>
             {share === null ? "Create link" : "Make a new link"}
           </Button>
         </DialogFooter>

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { BedDouble, CalendarCheck, Plane, Plus, Trash2 } from "lucide-react";
 import { api, type Booking, type BookingKind, type NewBooking } from "./api.ts";
-import { cn } from "cn";
+import { cn } from "@/lib/utils.ts";
 import { Badge } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -97,7 +98,7 @@ export function Bookings({
           title="Bookings"
           description="Stays, travel and anything booked ahead. Assign them to days on the Days tab — what you paid for and what you used are allowed to differ."
           action={
-            <Button variant="default" size="sm" onClick={() => setOpen(true)}>
+            <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
               <Plus />
               Add booking
             </Button>
@@ -110,11 +111,11 @@ export function Bookings({
             against the days you assign it to.
           </Empty>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-hairline">
             {KINDS.filter((kind) => bookings.some((b) => b.kind === kind.value)).map((kind) => (
               <section key={kind.value}>
-                <h3 className="flex items-center gap-2 px-4 pt-3 pb-1 text-sm font-medium text-muted-foreground">
-                  <kind.icon className="size-3.5 text-subtle" />
+                <h3 className="flex items-center gap-2 px-4 pt-3 pb-1 text-sm font-medium text-ink-secondary">
+                  <kind.icon className="size-3.5 text-ink-tertiary" />
                   {kind.plural}
                 </h3>
 
@@ -129,39 +130,39 @@ export function Bookings({
                       return (
                         <li
                           key={booking.id}
-                          className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-accent"
+                          className="group flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-tint-hover"
                         >
                           <span className="min-w-0 flex-1">
                             <span
                               className={cn(
                                 "font-medium",
-                                booking.status === "cancelled" ? "text-subtle line-through" : "text-foreground",
+                                booking.status === "cancelled" ? "text-ink-tertiary line-through" : "text-ink",
                               )}
                             >
                               {booking.title}
                             </span>
                             {booking.status !== "booked" && (
-                              <Badge variant="outline" className="ml-2 text-caution">
+                              <Badge color="orange" className="ml-2">
                                 {booking.status}
                               </Badge>
                             )}
-                            <span className="numeric mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                            <span className="numeric mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">
                               <span>{when(booking)}</span>
                               {booking.provider !== null && <span>{booking.provider}</span>}
                               {booking.confirmationCode !== null && (
-                                <span className="font-mono text-xs">{booking.confirmationCode}</span>
+                                <span className="font-mono text-caption">{booking.confirmationCode}</span>
                               )}
                             </span>
                             {partlyUsed && (
                               // Information, not a correction: booking long and
                               // using briefly is a legitimate thing to have done.
-                              <span className="numeric mt-0.5 block text-sm text-caution">
+                              <span className="numeric mt-0.5 block text-sm text-tag-orange-ink">
                                 {nights} nights booked, {booking.usedDayCount} assigned to days
                               </span>
                             )}
                           </span>
 
-                          <span className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                          <span className="flex shrink-0 gap-1 opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                             {booking.status === "booked" && (
                               <Button
                                 variant="ghost"
@@ -190,13 +191,14 @@ export function Bookings({
         )}
       </Panel>
 
-      {error !== null && <p className="text-sm text-destructive">{error}</p>}
+      {error !== null && <p className="text-sm text-danger">{error}</p>}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add booking</DialogTitle>
           </DialogHeader>
+        <DialogBody className="grid gap-4">
         <form
           id="new-booking"
           className="grid gap-4"
@@ -270,16 +272,19 @@ export function Bookings({
             </Field>
           </div>
 
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-ink-secondary">
               What it cost goes on the Money tab, so a refund can be recorded against it later.
             </p>
           </form>
 
+          </DialogBody>
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button
+              variant="primary"
               type="submit"
               form="new-booking"
               disabled={busy || draft.title.trim() === "" || draft.startsAt === ""}
