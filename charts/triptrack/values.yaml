@@ -3,7 +3,7 @@ replicaCount: 1
 image:
   repository: nandanjp/triptrack
   # Rewritten by CI on every push to main. Must stay an immutable sha- tag.
-  tag: sha-8809df3
+  tag: sha-187ffbf
   pullPolicy: IfNotPresent
 
 service:
