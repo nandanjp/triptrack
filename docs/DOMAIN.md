@@ -141,15 +141,16 @@ Materialising at creation time means someone who joins on day 5 is correctly abs
 days 1–4, and it gives expense shares a sensible default.
 
 ### Photo
-`trip_id`, `day_id?`, `entry_id?`, `source_hash`, `taken_at?`
+`trip_id`, `day_id?`, `entry_id?`, `source_hash`, `taken_at?`, `geo?`
 
 Two small JPEGs on a volume, metadata in Postgres (ADR-0018). `day_id` and `entry_id`
 are both optional so an unassigned photo still belongs to the trip. The original is
 never uploaded: a photo here marks a memory, it is not the archive.
 
-EXIF carries a timestamp, so an upload can auto-assign itself to the right day — drop
-200 photos and the app drafts the log. Location is not kept. A photo may mark an entry
-`done` as a side effect, but is never required for it.
+EXIF carries a timestamp and often GPS, so an upload can auto-assign itself to the right
+day and *suggest* the place and entry it belongs to — drop 200 photos and the app drafts
+the log. Both are read in the browser and stored as data; the stored images carry no
+EXIF. A photo may mark an entry `done` as a side effect, but is never required for it.
 
 ### Expense
 `trip_id`, `day_id?`, `booking_id?`, `entry_id?`, `description`, `amount_minor`,

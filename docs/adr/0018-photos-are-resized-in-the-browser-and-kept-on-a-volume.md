@@ -30,11 +30,14 @@ there is no reason to send it to the server at all.
   like a JPEG and is under its cap (1 MB display, 150 KB thumbnail), then writes
   `photos/<trip_id>/<photo_id>/display.jpg` and `thumb.jpg`. No `sharp`, no pipeline, no
   processing state. "Bytes in, bytes out" in `ARCHITECTURE.md` stays true.
-- **The browser reads the capture time** from the original's EXIF before resizing and
-  sends it as a local date and time. The server puts the photo on the day with that
-  date, if the trip has one; otherwise it belongs to the trip with no day.
-- **Location is not kept.** A canvas copy carries no EXIF, so GPS and camera serial
-  numbers are gone before upload. `DOMAIN.md`'s `geo` field is dropped for now.
+- **The browser reads the capture time and the location** from the original's EXIF
+  before resizing, and sends them beside the copies: a local date and time, and a
+  latitude and longitude where the file has them. The server puts the photo on the day
+  with that date, if the trip has one; otherwise it belongs to the trip with no day.
+- **Location is kept as data, not in the file.** It is stored on the photo's row, as
+  `DOMAIN.md`'s `geo`, for suggesting the place a photo belongs to. The copies
+  themselves carry no EXIF, because a canvas does not write any, so a served image never
+  gives away where it was taken or the camera's serial number.
 - **A repeat is skipped within a trip.** The browser hashes the original and sends the
   hash; `(trip_id, source_hash)` is unique. There is no "do you already hold this?"
   question across trips, which would tell one user what another had uploaded.
@@ -61,8 +64,11 @@ there is no reason to send it to the server at all.
 - **HEIC is unverified.** Safari is believed to decode it and Chrome is not; iOS is
   believed to hand a JPEG to a file input that asks for one. Both need checking on the
   owner's phone before the upload dialog is designed around either.
-- **An EXIF reader is needed in the browser**, small and hand-written or a dependency.
-  A file with no capture time gets no day.
+- **An EXIF reader is needed in the browser**, small and hand-written or a dependency,
+  for the capture time and the GPS tags. A file with no capture time gets no day.
+- **Location is only as good as the device.** A phone records it; the owner's camera
+  mostly does not, so camera photos will have a time and no place.
+- **The server takes the time and place on trust**, as it takes the image.
 - **Capture time is the camera's clock.** A camera left on home time puts photos on the
   wrong day. Moving a photo to another day has to be easy.
 - **The app is no longer stateless.** A deploy stops the old pod before starting the
