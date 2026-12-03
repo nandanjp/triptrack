@@ -77,6 +77,8 @@ export type SharedTrip = {
 export type TripShare = { url: string; sharedAt: string | null };
 
 export type TripDetail = TripSummary & {
+  /** One of the trip's photos, shown in place of the drawn cover. */
+  coverPhotoId: string | null;
   /** Present for owners once sharing is on, so the link stays re-copyable. */
   share: TripShare | null;
   /** The caller's own seat, for defaulting who paid. */
@@ -256,7 +258,7 @@ export const api = {
   trip: (id: string): Promise<TripDetail> => call<TripDetail>(`/api/trips/${id}`),
   createTrip: (trip: NewTrip): Promise<TripSummary> =>
     call<TripSummary>("/api/trips", { method: "POST", body: JSON.stringify(trip) }),
-  updateTrip: (id: string, patch: Partial<NewTrip>): Promise<unknown> =>
+  updateTrip: (id: string, patch: Partial<NewTrip> & { coverPhotoId?: string | null }): Promise<unknown> =>
     call(`/api/trips/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteTrip: (id: string): Promise<unknown> =>
     call(`/api/trips/${id}`, { method: "DELETE" }),

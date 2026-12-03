@@ -102,7 +102,7 @@ export function BookingPage({
   };
 
   return (
-    <article className="mx-auto w-full max-w-[52rem] animate-rise-in">
+    <article className="mx-auto w-full max-w-[52rem] @7xl:max-w-[58rem] animate-rise-in">
       <Button variant="ghost" size="sm" asChild className="mb-8 text-ink-secondary">
         <Link href={tripPath(tripId, "bookings")}>
           <ChevronLeft />

@@ -223,29 +223,36 @@ function Bento({ tripId, group, onOpen }: { tripId: string; group: Group; onOpen
   const [box, width] = useWidth();
   const portrait = cellShape(group.photos) < 1;
   // Tall cells are narrower, so a portrait day fits more of them across.
-  const columns = width < 560 ? (portrait ? 3 : 2) : width < 1100 ? (portrait ? 5 : 4) : portrait ? 7 : 6;
+  const across = width < 560 ? (portrait ? 3 : 2) : width < 1100 ? (portrait ? 5 : 4) : portrait ? 7 : 6;
   const cell = cellShape(group.photos);
   const GAP = 8;
-  const rowHeight = Math.round((width - GAP * (columns - 1)) / columns / cell);
-  const { tiles } = bento(group.photos, columns, (photo, index) => ask(photo, index, group.photos.length, cell), { aspect, cell });
+  const cellWidth = (width - GAP * (across - 1)) / across;
+  const asked = group.photos.map((photo, index) => ask(photo, index, group.photos.length, cell));
+  // A day too small to fill a row is one row of the same size of cell that ends
+  // short, rather than having photos stretched, and cropped, across the rest.
+  const wide = asked.reduce((sum, [w]) => sum + Math.min(w, across), 0);
+  const columns = Math.min(across, wide);
+  const asks = wide < across ? asked.map(([w]): [number, number] => [w, 1]) : asked;
+  const { tiles } = bento(group.photos, columns, (_, index) => asks[index]!, { aspect, cell });
   return (
     <section>
       <GroupHeading tripId={tripId} group={group} />
-      <div
-        ref={box}
-        className="grid"
-        style={{ gap: GAP, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridAutoRows: rowHeight }}
-      >
-        {width > 0 &&
-          tiles.map(({ item, col, row, width: w, height: h }, index) => (
-            <div
-              key={item.id}
-              className="animate-rise-in"
-              style={{ gridColumn: `${col + 1} / span ${w}`, gridRow: `${row + 1} / span ${h}`, animationDelay: `${Math.min(index, 12) * 30}ms`, animationFillMode: "both" }}
-            >
-              <Tile tripId={tripId} photo={item} onOpen={onOpen} className="size-full" />
-            </div>
-          ))}
+      <div ref={box}>
+        <div
+          className="grid"
+          style={{ gap: GAP, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridAutoRows: Math.round(cellWidth / cell), maxWidth: columns * cellWidth + GAP * (columns - 1) }}
+        >
+          {width > 0 &&
+            tiles.map(({ item, col, row, width: w, height: h }, index) => (
+              <div
+                key={item.id}
+                className="animate-rise-in"
+                style={{ gridColumn: `${col + 1} / span ${w}`, gridRow: `${row + 1} / span ${h}`, animationDelay: `${Math.min(index, 12) * 30}ms`, animationFillMode: "both" }}
+              >
+                <Tile tripId={tripId} photo={item} onOpen={onOpen} className="size-full" />
+              </div>
+            ))}
+        </div>
       </div>
     </section>
   );

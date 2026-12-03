@@ -194,3 +194,26 @@ test("a picture put in a document is kept but not listed, until it is added as a
   assert.equal(again.dayId, dayId);
   assert.deepEqual(await list(), [picture.id]);
 });
+
+test("a trip's cover can be one of its photos, and goes back to the drawing when that photo does", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+  const other = await h.createTrip(me);
+  const cover = (await (await upload(me.cookie, tripId, { sourceHash: hash("e"), gallery: false })).json()) as Photo;
+  const elsewhere = (await (await upload(me.cookie, other, { sourceHash: hash("e") })).json()) as Photo;
+
+  const patch = (coverPhotoId: string | null) => app().request(`/api/trips/${tripId}`, authed(me.cookie, "PATCH", { coverPhotoId }));
+  const coverOf = async () => ((await (await app().request(`/api/trips/${tripId}`, authed(me.cookie))).json()) as { coverPhotoId: string | null }).coverPhotoId;
+
+  assert.equal((await patch(elsewhere.id)).status, 400);
+  assert.equal((await patch(cover.id)).status, 200);
+  assert.equal(await coverOf(), cover.id);
+
+  assert.equal((await app().request(`/api/trips/${tripId}/photos/${cover.id}`, authed(me.cookie, "DELETE"))).status, 204);
+  assert.equal(await coverOf(), null);
+
+  // A trip with a cover still deletes cleanly.
+  const again = (await (await upload(me.cookie, tripId, { sourceHash: hash("f") })).json()) as Photo;
+  await patch(again.id);
+  assert.equal((await app().request(`/api/trips/${tripId}`, authed(me.cookie, "DELETE"))).status, 204);
+});

@@ -10,6 +10,7 @@ import {
   TRIP_STATUSES,
   expenseShares,
   expenses,
+  photos,
   settlements,
   tripInvites,
   tripParticipants,
@@ -52,7 +53,10 @@ const orderedDates = <T extends { startDate?: string | null; endDate?: string | 
 };
 
 const createTrip = z.object(tripFields).superRefine(orderedDates);
-const updateTrip = z.object(tripFields).partial().superRefine(orderedDates);
+const updateTrip = z
+  .object({ ...tripFields, coverPhotoId: z.string().uuid().nullish() })
+  .partial()
+  .superRefine(orderedDates);
 
 const patchParticipant = z
   .object({
@@ -233,6 +237,15 @@ export const tripRoutes = new Hono<AuthenticatedEnv>()
     const endDate = patch.endDate !== undefined ? patch.endDate : current.endDate;
     if (startDate != null && endDate != null && endDate < startDate) {
       return c.json({ error: "endDate cannot be before startDate" }, 400);
+    }
+
+    if (patch.coverPhotoId != null) {
+      const [photo] = await getDb()
+        .select({ id: photos.id })
+        .from(photos)
+        .where(and(eq(photos.id, patch.coverPhotoId), eq(photos.tripId, tripId)))
+        .limit(1);
+      if (photo === undefined) return c.json({ error: "that photo is not on this trip" }, 400);
     }
 
     const [updated] = await getDb()

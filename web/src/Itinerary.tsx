@@ -269,8 +269,7 @@ export function Itinerary({
 
                     {/* The day's photos, with the way to add more at the end of the row. A day
                         with none shows only the button, and only when the day is hovered. */}
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                      <PhotoStrip tripId={tripId} size="sm" photos={dayPhotos} onOpen={(photo) => setViewing({ photoId: photo.id, dayId: day.id })} />
+                    <PhotoStrip tripId={tripId} size="square" photos={dayPhotos} onOpen={(photo) => setViewing({ photoId: photo.id, dayId: day.id })} className="mt-3">
                       <button
                         type="button"
                         aria-label={`Add photos to ${dayLabel(day)}`}
@@ -280,14 +279,16 @@ export function Itinerary({
                           setAddingOpen(true);
                         }}
                         className={cn(
-                          "flex h-16 items-center gap-1.5 rounded-control px-3 text-sm text-ink-tertiary shadow-[inset_0_0_0_1px_var(--hairline)] transition-[color,background-color,opacity] hover:bg-tint-hover hover:text-ink disabled:pointer-events-none",
-                          dayPhotos.length === 0 && "h-7 px-2 opacity-0 shadow-none group-hover/day:opacity-100 focus-visible:opacity-100 max-md:opacity-100",
+                          "flex items-center justify-center gap-1.5 rounded-control text-sm text-ink-tertiary transition-[color,background-color,opacity] hover:bg-tint-hover hover:text-ink disabled:pointer-events-none",
+                          dayPhotos.length === 0
+                            ? "h-7 px-2 opacity-0 group-hover/day:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
+                            : "size-24 flex-col gap-1 border border-dashed border-hairline-strong text-caption",
                         )}
                       >
-                        <ImagePlus className="size-4" />
-                        {dayPhotos.length === 0 && "Add photos"}
+                        <ImagePlus className={dayPhotos.length === 0 ? "size-4" : "size-5"} />
+                        {dayPhotos.length === 0 ? "Add photos" : "Add"}
                       </button>
-                    </div>
+                    </PhotoStrip>
                   </div>
                 </li>
               );
