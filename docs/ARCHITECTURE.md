@@ -72,8 +72,8 @@ expenses, shares and settlements. Authentication and trip-level authorisation.
   mapping provider stays out until a feature genuinely needs it.
 - **Expense settlement as a general ledger.** It settles trips. It is not an
   accounting system, has no double-entry, and does not reconcile against bank data.
-- **Photo editing or transcoding.** Bytes in, bytes out. Thumbnailing is the one thing
-  that might be absorbed later, and only when the photo step proves it is needed.
+- **Photo editing or transcoding.** Bytes in, bytes out. The browser resizes a photo
+  before sending it (ADR-0018); the server never decodes an image.
 - **Real-time collaboration.** Deferred in `DOMAIN.md`; last-write-wins until it is not
   acceptable, which it may never stop being at this scale.
 - **Argo CD configuration.** Shared by every app on the homelab and owned by none of
@@ -157,20 +157,11 @@ output, so there is no guessable input space to slow an attacker down over.
 
 **Disposable:** the pod and its filesystem. `/tmp` is an `emptyDir`.
 
-**Photo bytes have no home yet** — the decision is deliberately deferred to the photo
-roadmap step. The analysis, so it is not re-derived:
-
-- *Garage* (self-hosted S3) gives presigned URLs, which keeps multi-hundred-megabyte
-  transfers out of the application process, and leaves the app volume-free — which also
-  removes the `fsGroup` requirement and that whole class of silent permission failure.
-- *A PVC on the app* adds no dependency but puts every byte through the app process and
-  reintroduces the volume.
-- **Neither buys durability on a single node.** Garage's replication needs more than one
-  node, so both land on the same unreplicated disk. The real durability answer for
-  photos is that the originals remain on the phone.
-- Unverified: Cloudflare's proxied request-body limit (believed 100MB on the free plan)
-  would cap bulk multi-file uploads through the tunnel. Measure before designing around
-  it.
+**Photo bytes** live on a volume at `/mnt/drive1/triptrack`, as two small JPEGs per
+photo that the browser made before uploading. The original never reaches the server.
+Garage was not adopted: on one node it is no more durable than a directory, and photo
+sizes here do not need presigned transfers. See ADR-0018. The volume is not backed up;
+the full-size file stays wherever it was taken.
 
 ## Contracts
 
@@ -278,3 +269,4 @@ here.
 | 0015 | Dated days keep date order, names are taken once, and deletes ask first |
 | 0016 | A trip's look is three names, not an upload |
 | 0017 | The kit's pickers replace the platform's; the theme control is one button |
+| 0018 | Photos are resized in the browser and kept as small files on a volume |
