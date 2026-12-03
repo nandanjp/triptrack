@@ -21,6 +21,7 @@ export function FileDropArea({
     hint,
     accept,
     folders = true,
+    more,
     className,
 }: {
     onFiles: (files: File[]) => void;
@@ -31,6 +32,8 @@ export function FileDropArea({
     accept?: string;
     /** Offer "Choose a folder". */
     folders?: boolean;
+    /** Another way to get files, beside the choose buttons: "From this trip", say. */
+    more?: ReactNode;
     className?: string;
 }) {
     const [over, setOver] = useState(false);
@@ -71,6 +74,7 @@ export function FileDropArea({
                         Choose a folder
                     </Button>
                 )}
+                {more}
             </div>
         </div>
     );
@@ -143,6 +147,7 @@ export function FileUploader({
     parallel,
     onFinished,
     doneAction,
+    more,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -159,6 +164,8 @@ export function FileUploader({
     onFinished?: (items: UploadItem[]) => void;
     /** A button for the last step beside "Upload more": "See them", say. */
     doneAction?: ReactNode;
+    /** Another way in, offered beside the choose buttons on the first step. */
+    more?: ReactNode;
 }) {
     const queue = useUploadQueue({ upload, validate, parallel });
     const [staged, setStaged] = useState<File[]>([]);
@@ -267,7 +274,7 @@ export function FileUploader({
                 )
             }
         >
-            {step === 0 && <FileDropArea onFiles={stage} accept={accept} hint={hint} title={`Drop ${noun}s here`} className="h-full" />}
+            {step === 0 && <FileDropArea onFiles={stage} accept={accept} hint={hint} more={more} title={`Drop ${noun}s here`} className="h-full" />}
 
             {step === 1 && (
                 <ul className={TILES}>

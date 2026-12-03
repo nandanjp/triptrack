@@ -10,6 +10,7 @@ import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.ts
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
 import { PhotoStrip } from "@/components/photo-strip.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
+import { ChooseTripPhotos } from "@/components/choose-trip-photos.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { Button } from "@/ui/button.tsx";
 import { DatePicker } from "@/ui/date-picker.tsx";
@@ -45,6 +46,7 @@ export function Itinerary({
    */
   const [addingTo, setAddingTo] = useState<{ id: string; label: string } | null>(null);
   const [addingOpen, setAddingOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [newArea, setNewArea] = useState("");
   const [newDayDate, setNewDayDate] = useState("");
   const [firstDay, setFirstDay] = useState(false);
@@ -326,7 +328,33 @@ export function Itinerary({
       {error !== null && <p className="text-sm text-danger">{error}</p>}
 
       {/* One per day, so a batch for one day cannot be finished under another's name. */}
-      {addingTo !== null && <PhotoUploader key={addingTo.id} tripId={tripId} day={addingTo} open={addingOpen} onOpenChange={setAddingOpen} onAdded={reload} />}
+      {addingTo !== null && (
+        <PhotoUploader
+          key={addingTo.id}
+          tripId={tripId}
+          day={addingTo}
+          open={addingOpen}
+          onOpenChange={setAddingOpen}
+          onAdded={reload}
+          onChooseExisting={() => {
+            setAddingOpen(false);
+            setChoosing(true);
+          }}
+        />
+      )}
+      {addingTo !== null && (
+        <ChooseTripPhotos
+          tripId={tripId}
+          day={addingTo}
+          days={days}
+          open={choosing}
+          onOpenChange={setChoosing}
+          onAdded={() => {
+            reload();
+            onChange();
+          }}
+        />
+      )}
 
       <PhotoViewer
         tripId={tripId}

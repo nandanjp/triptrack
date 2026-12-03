@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, MapPin, Trash2 } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "../api.ts";
 import { dayLabel } from "@/components/day-parts.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
+import { cn } from "@/lib/utils.ts";
 import { Button } from "@/ui/button.tsx";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog.tsx";
 
@@ -44,6 +45,22 @@ export function PhotoViewer({
     setError(null);
   }, [openId]);
 
+  /**
+   * The photo on screen. Stepping to another fades this one out first, and the
+   * next fades in once it has gone; opening the viewer shows its photo at once.
+   */
+  const [shown, setShown] = useState<string | null>(openId);
+  useEffect(() => {
+    if (openId === null || shown === null) setShown(openId);
+  }, [openId, shown]);
+  const leaving = photo !== undefined && shown !== photo.id ? photos.find((p) => p.id === shown) : undefined;
+  const onScreen = leaving ?? photo;
+
+  // The neighbours load ahead, so the one stepped to is usually ready to fade in.
+  useEffect(() => {
+    for (const p of [previous, next]) if (p !== undefined) new Image().src = photoUrl(tripId, p.id, "display");
+  }, [tripId, previous, next]);
+
   const act = async (fn: () => Promise<unknown>) => {
     setError(null);
     try {
@@ -72,14 +89,18 @@ export function PhotoViewer({
         {photo !== undefined && (
           <>
             <div className="relative flex min-h-0 flex-1 items-center justify-center bg-surface-sunken">
-              <img
-                key={photo.id}
-                src={photoUrl(tripId, photo.id, "display")}
-                alt=""
-                width={photo.width}
-                height={photo.height}
-                className="max-h-[62dvh] w-auto max-w-full animate-fade-in object-contain"
-              />
+              {onScreen !== undefined && (
+                <img
+                  key={onScreen.id}
+                  src={photoUrl(tripId, onScreen.id, "display")}
+                  alt=""
+                  width={onScreen.width}
+                  height={onScreen.height}
+                  // Held at nothing once faded, until the next takes its place.
+                  className={cn("max-h-[62dvh] w-auto max-w-full object-contain", leaving === undefined ? "animate-fade-in" : "animate-fade-out [animation-fill-mode:forwards]")}
+                  onAnimationEnd={() => setShown(openId)}
+                />
+              )}
               {previous !== undefined && (
                 <Button variant="secondary" size="icon" aria-label="Previous photo" className="absolute top-1/2 left-2 -translate-y-1/2" onClick={() => onOpenChange(previous.id)}>
                   <ChevronLeft />
