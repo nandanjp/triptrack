@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil, type LucideIcon } from "lucide-react";
 import { SECTIONS } from "@/components/trip-sections.ts";
-import { api, type TripDetail as Trip } from "./api.ts";
+import { api, photoUrl, type TripDetail as Trip } from "./api.ts";
 import { BookingPage } from "./BookingPage.tsx";
 import { Bookings } from "./Bookings.tsx";
 import { DayPage } from "./DayPage.tsx";
@@ -113,14 +113,18 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
           ...(section === "money" && item === SETTLE ? [{ label: "Money", href: tripPath(trip.id, "money") }, { label: "Settle up" }] : [{ label: here.label }]),
         ]}
       />
-      <TripCover look={tripLook(trip)} className="group/cover -mt-4">
+      <TripCover look={tripLook(trip)} photo={trip.coverPhotoId === null ? undefined : photoUrl(trip.id, trip.coverPhotoId, "display")} className="group/cover -mt-4">
         {isOwner && (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setLookOpen(true)}
-            // A finger cannot hover, so on a phone it is always there.
-            className="opacity-0 transition-opacity group-hover/cover:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
+            // A finger cannot hover, so on a phone it is always there. Over a picture it
+            // sits on a backing of its own, to be read whatever the picture is.
+            className={cn(
+              "opacity-0 transition-opacity group-hover/cover:opacity-100 focus-visible:opacity-100 max-md:opacity-100",
+              trip.coverPhotoId !== null && "bg-surface/85 backdrop-blur-sm hover:bg-surface",
+            )}
           >
             <Palette />
             Change look

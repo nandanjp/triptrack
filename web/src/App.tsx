@@ -184,7 +184,7 @@ export function App() {
         <main ref={main} className="@container min-h-0 flex-1 overflow-y-auto">
           {/* Keyed by trip: each one rises in as it is opened, and moving between
               a trip's own pages keeps the trip loaded. */}
-          <div key={tripId ?? "home"} className="mx-auto w-full max-w-[63.75rem] animate-rise-in px-5 pt-10 pb-24 sm:px-10 md:pt-14">
+          <div key={tripId ?? "home"} className="mx-auto w-full max-w-[63.75rem] animate-rise-in @6xl:max-w-[68rem] @7xl:max-w-[74rem] px-5 pt-10 pb-24 sm:px-10 md:pt-14">
             <CrumbsContext value={setCrumbs}>
               {route !== null ? <TripLayout route={route} fresh={fresh === route.tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
             </CrumbsContext>

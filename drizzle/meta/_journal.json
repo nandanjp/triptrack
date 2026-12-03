@@ -71,6 +71,13 @@
       "when": 1796324061260,
       "tag": "0009_day_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796330837442,
+      "tag": "0010_trip_cover_photo",
+      "breakpoints": true
     }
   ]
 }

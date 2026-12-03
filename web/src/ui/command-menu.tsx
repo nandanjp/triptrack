@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
 
@@ -24,10 +25,17 @@ export function CommandMenu({
   onPick: (command: Command) => void;
   title?: string;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+  // The keyboard moves the highlight, so the list follows it out of view.
+  useEffect(() => {
+    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [index]);
+
   // Opens upward when there is no room below.
   const above = rect.bottom + HEIGHT > window.innerHeight;
   return (
     <div
+      ref={list}
       role="listbox"
       aria-label={title ?? "Commands"}
       style={{ left: rect.left, ...(above ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }) }}

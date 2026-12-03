@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ImageOff, ImagePlus } from "lucide-react";
 import { TRIP_COLORS, TRIP_COVERS, TRIP_ICONS, type TripCover as Cover } from "../../src/trips/look.ts";
-import { api, type TripDetail } from "./api.ts";
+import { api, photoUrl, type Photo, type TripDetail } from "./api.ts";
 import { CoverArt } from "@/components/cover-art.tsx";
 import { Field } from "@/components/field.tsx";
 import { TripCover } from "@/components/trip-cover.tsx";
+import { pickFiles } from "@/lib/files.ts";
+import { uploadPhoto } from "@/lib/photo-prep.ts";
 import { TRIP_ICON, tripLook, type TripLook } from "@/lib/trip-look.ts";
 import { cn } from "@/lib/utils.ts";
 import { Button } from "@/ui/button.tsx";
@@ -27,8 +29,18 @@ const COVER_NAMES: Record<Cover, string> = {
 };
 
 const RING = "outline-2 outline-offset-2 outline-accent";
+const TILE =
+  "flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-control text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-tint-hover hover:text-ink [&_svg]:size-4";
 
-/** Colour, icon and cover for a trip, previewed as they are picked. */
+/**
+ * The cover's picture while it is being chosen. A new file is only uploaded on
+ * Save, so one picked and then thought better of leaves nothing behind.
+ */
+type Picture = { kind: "none" } | { kind: "photo"; id: string } | { kind: "file"; file: File; url: string };
+
+const pictureOf = (trip: TripDetail): Picture => (trip.coverPhotoId === null ? { kind: "none" } : { kind: "photo", id: trip.coverPhotoId });
+
+/** Picture, colour, icon and scenery for a trip, previewed as they are picked. */
 export function TripLookDialog({
   trip,
   open,
@@ -41,6 +53,8 @@ export function TripLookDialog({
   onSaved: () => void;
 }) {
   const [look, setLook] = useState<TripLook>(() => tripLook(trip));
+  const [picture, setPicture] = useState<Picture>(() => pictureOf(trip));
+  const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -48,18 +62,84 @@ export function TripLookDialog({
   useEffect(() => {
     if (!open) return;
     setLook(tripLook(trip));
+    setPicture(pictureOf(trip));
     setError(null);
+    api.photos(trip.id).then(setPhotos, () => setPhotos([]));
   }, [open, trip]);
+
+  // A picked file is shown from memory until it is saved or replaced.
+  useEffect(() => {
+    if (picture.kind !== "file") return;
+    return () => {
+      URL.revokeObjectURL(picture.url);
+    };
+  }, [picture]);
+
+  const shown = picture.kind === "none" ? undefined : picture.kind === "file" ? picture.url : photoUrl(trip.id, picture.id, "display");
+  // The current cover can be a picture uploaded for it, which is not among the photos.
+  const choices = [...(trip.coverPhotoId !== null && photos !== null && !photos.some((p) => p.id === trip.coverPhotoId) ? [trip.coverPhotoId] : []), ...(photos ?? []).map((p) => p.id)];
+
+  const save = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const coverPhotoId = picture.kind === "none" ? null : picture.kind === "photo" ? picture.id : (await uploadPhoto(trip.id, picture.file, { gallery: false })).id;
+      await api.updateTrip(trip.id, { ...look, coverPhotoId });
+      onSaved();
+      onOpenChange(false);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      {/* The body scrolls on its own, so Save stays in reach under a tall picture. */}
+      <DialogContent className="flex max-w-xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Change the look</DialogTitle>
           <DialogDescription>Everyone on the trip sees it this way, and so does anyone with the shared link.</DialogDescription>
         </DialogHeader>
-        <DialogBody className="grid gap-5">
-          <TripCover look={look} className="mb-0" />
+        <DialogBody className="grid min-h-0 gap-5 overflow-y-auto">
+          <TripCover look={look} photo={shown} className="mb-0" />
+
+          <Field label="Picture">
+            <div className="-m-1 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto p-1" role="radiogroup" aria-label="Picture">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={picture.kind === "none"}
+                onClick={() => setPicture({ kind: "none" })}
+                className={cn(TILE, "flex-col gap-0.5 text-caption", picture.kind === "none" && RING)}
+              >
+                <ImageOff />
+                Scenery
+              </button>
+              <button
+                type="button"
+                onClick={() => pickFiles(([file]) => file !== undefined && setPicture({ kind: "file", file, url: URL.createObjectURL(file) }), { accept: "image/*" })}
+                className={cn(TILE, "flex-col gap-0.5 text-caption", picture.kind === "file" && RING)}
+              >
+                {picture.kind === "file" ? <img src={picture.url} alt="" className="size-full object-cover" /> : <ImagePlus />}
+                {picture.kind !== "file" && "Upload"}
+              </button>
+              {choices.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={picture.kind === "photo" && picture.id === id}
+                  aria-label="Use this photo"
+                  onClick={() => setPicture({ kind: "photo", id })}
+                  className={cn(TILE, picture.kind === "photo" && picture.id === id && RING)}
+                >
+                  <img src={photoUrl(trip.id, id, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </Field>
 
           <Field label="Colour">
             <div className="flex flex-wrap gap-2.5 py-1" role="radiogroup" aria-label="Colour">
@@ -108,28 +188,30 @@ export function TripLookDialog({
             </div>
           </Field>
 
-          <Field label="Cover">
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Cover">
-              {TRIP_COVERS.map((cover) => (
-                <button
-                  key={cover}
-                  type="button"
-                  role="radio"
-                  aria-checked={look.cover === cover}
-                  onClick={() => setLook({ ...look, cover })}
-                  className={cn(
-                    "group grid gap-1 rounded-control p-1.5 text-caption text-ink-secondary transition-colors hover:bg-tint-hover hover:text-ink",
-                    look.cover === cover && "bg-tint-hover text-ink shadow-[inset_0_0_0_1.5px_var(--accent)]",
-                  )}
-                >
-                  <span className="relative block h-10 overflow-hidden rounded-[0.1875rem]" style={{ backgroundColor: `var(--tag-${look.color}-bg)` }}>
-                    <CoverArt cover={cover} color={look.color} className="absolute right-0 bottom-0 h-9 w-[125%]" />
-                  </span>
-                  {COVER_NAMES[cover]}
-                </button>
-              ))}
-            </div>
-          </Field>
+          {picture.kind === "none" && (
+            <Field label="Scenery">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Cover">
+                {TRIP_COVERS.map((cover) => (
+                  <button
+                    key={cover}
+                    type="button"
+                    role="radio"
+                    aria-checked={look.cover === cover}
+                    onClick={() => setLook({ ...look, cover })}
+                    className={cn(
+                      "group grid gap-1 rounded-control p-1.5 text-caption text-ink-secondary transition-colors hover:bg-tint-hover hover:text-ink",
+                      look.cover === cover && "bg-tint-hover text-ink shadow-[inset_0_0_0_1.5px_var(--accent)]",
+                    )}
+                  >
+                    <span className="relative block h-10 overflow-hidden rounded-[0.1875rem]" style={{ backgroundColor: `var(--tag-${look.color}-bg)` }}>
+                      <CoverArt cover={cover} color={look.color} className="absolute right-0 bottom-0 h-9 w-[125%]" />
+                    </span>
+                    {COVER_NAMES[cover]}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
 
           {error !== null && <p className="text-sm text-danger">{error}</p>}
         </DialogBody>
@@ -137,22 +219,7 @@ export function TripLookDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button
-            variant="primary"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setBusy(true);
-              api
-                .updateTrip(trip.id, look)
-                .then(() => {
-                  onSaved();
-                  onOpenChange(false);
-                })
-                .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-                .finally(() => setBusy(false));
-            }}
-          >
+          <Button variant="primary" disabled={busy} onClick={() => void save()}>
             {busy ? "Working" : "Save"}
           </Button>
         </DialogFooter>

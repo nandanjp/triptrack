@@ -1,11 +1,6 @@
 import { useCallback } from "react";
-import type { Photo } from "../api.ts";
-import { sendWithProgress } from "@/lib/files.ts";
-import { preparePhoto } from "@/lib/photo-prep.ts";
+import { uploadPhoto } from "@/lib/photo-prep.ts";
 import { FileUploader } from "@/ui/file-uploader.tsx";
-
-/** Making the two small copies is the slow half on a camera file; sending them is quick. */
-const PREPARED = 0.6;
 
 /* The kit's four-step upload dialog, with this app's meaning of "upload": resize in
    the browser, send the two small copies (ADR-0018). One at a time on purpose. Each
@@ -33,26 +28,10 @@ export function PhotoUploader({
 
   const upload = useCallback(
     async (file: File, report: (progress: number) => void): Promise<string | void> => {
-      const { display, thumb, ...facts } = await preparePhoto(file);
-      report(PREPARED);
-
-      const form = new FormData();
-      form.set("facts", JSON.stringify({ ...facts, ...(dayId === undefined ? {} : { dayId }) }));
-      form.set("display", display, "display.jpg");
-      form.set("thumb", thumb, "thumb.jpg");
-
-      const { status, body } = await sendWithProgress("POST", `/api/trips/${tripId}/photos`, form, (sent) =>
-        report(PREPARED + sent * (1 - PREPARED)),
-      );
-      if (status >= 400) {
-        throw new Error(
-          typeof body === "object" && body !== null && "error" in body ? String((body as { error: unknown }).error) : `It could not be saved (${status})`,
-        );
-      }
-
+      const photo = await uploadPhoto(tripId, file, dayId === undefined ? {} : { dayId }, report);
       onAdded();
       // The same file chosen again is not a failure, but it is worth saying.
-      return (body as Photo).duplicate === true ? "Already on this trip" : undefined;
+      return photo.duplicate === true ? "Already on this trip" : undefined;
     },
     [tripId, dayId, onAdded],
   );

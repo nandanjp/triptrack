@@ -11,7 +11,7 @@ import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.ts
 import { Costs } from "@/components/costs.tsx";
 import { DocumentEditor } from "@/editor/document-editor.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
-import { PhotoStrip } from "@/components/photo-strip.tsx";
+import { PhotoStrip, STRIP_SIZES } from "@/components/photo-strip.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { PagePlaceholder } from "@/components/placeholders.tsx";
@@ -90,7 +90,7 @@ export function DayPage({
   const area = day.locations[0];
 
   return (
-    <article className="group/day mx-auto w-full max-w-[52rem] animate-rise-in">
+    <article className="group/day mx-auto w-full max-w-[52rem] @7xl:max-w-[58rem] animate-rise-in">
       <nav aria-label="Days" className="mb-8 flex items-center justify-between gap-2 text-sm">
         {before === undefined ? (
           <span />
@@ -191,20 +191,21 @@ export function DayPage({
 
       <section className="mt-9">
         <h2 className={SECTION}>Photos</h2>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <PhotoStrip tripId={tripId} photos={dayPhotos} onOpen={(photo) => setViewing(photo.id)} />
+        <PhotoStrip tripId={tripId} size="lg" photos={dayPhotos} onOpen={(photo) => setViewing(photo.id)}>
           <button
             type="button"
             onClick={() => setAdding(true)}
+            aria-label="Add photos"
+            // Next to photos it is a square slot of their height; alone, a plain button.
             className={cn(
-              "flex items-center gap-1.5 rounded-control px-3 text-sm text-ink-tertiary shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-tint-hover hover:text-ink",
-              dayPhotos.length === 0 ? "h-9" : "h-28",
+              "flex items-center justify-center gap-1.5 rounded-control text-sm text-ink-tertiary transition-colors hover:bg-tint-hover hover:text-ink",
+              dayPhotos.length === 0 ? "h-9 px-3 shadow-[inset_0_0_0_1px_var(--hairline)]" : `${STRIP_SIZES.lg} aspect-square flex-col border border-dashed border-hairline-strong`,
             )}
           >
-            <ImagePlus className="size-4" />
-            {dayPhotos.length === 0 && "Add photos"}
+            <ImagePlus className="size-5" />
+            {dayPhotos.length === 0 ? "Add photos" : "Add"}
           </button>
-        </div>
+        </PhotoStrip>
       </section>
 
       <section className="mt-9">

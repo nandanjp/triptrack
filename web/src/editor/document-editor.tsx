@@ -72,11 +72,13 @@ function Body({ saving }: { saving: boolean }) {
   };
 
   return (
-    // Room on the left for the margin controls, which hang outside each block.
-    <div className="relative pl-12 max-md:pl-10">
+    // Room on the left for the margin controls, which hang outside each block. The
+    // space under the blocks gives way to the first one, so starting to write in an
+    // empty page does not make it taller.
+    <div className="relative flex min-h-24 flex-col pl-12 max-md:pl-10">
       <BlockList blocks={ed.blocks} />
-      <button type="button" aria-label="Continue writing" className="block h-16 w-full cursor-text" onClick={continuePage}>
-        {ed.blocks.length === 0 && <span className="block px-0.5 text-left text-ink-tertiary">Write about it, or type “/” for pictures, video and links</span>}
+      <button type="button" aria-label="Continue writing" className="flex min-h-16 w-full flex-1 cursor-text items-start" onClick={continuePage}>
+        {ed.blocks.length === 0 && <span className="mt-px px-0.5 py-[3px] text-left text-ink-tertiary">Write about it, or type “/” for pictures, video and links</span>}
       </button>
       <span aria-live="polite" className="absolute top-0 right-0 text-caption text-ink-tertiary">
         {saving && "Saving…"}

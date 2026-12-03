@@ -2,8 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ExternalLink, Globe, Images, Trash2 } from "lucide-react";
 import { embedFor, isSafeUrl, type Text } from "../../../src/documents/model.ts";
 import { api, photoUrl, type Photo } from "../api.ts";
-import { sendWithProgress } from "@/lib/files.ts";
-import { preparePhoto } from "@/lib/photo-prep.ts";
+import { uploadPhoto } from "@/lib/photo-prep.ts";
 import { cn } from "@/lib/utils.ts";
 import { Checkbox } from "@/ui/checkbox.tsx";
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/ui/dropdown-menu.tsx";
@@ -92,6 +91,8 @@ function runs(blocks: Node[]): (Node | ListNode[])[] {
 }
 
 export function BlockList({ blocks, depth = 0 }: { blocks: Node[]; depth?: number }) {
+  // A page that is one empty paragraph still says what it is for, focused or not.
+  const alone = depth === 0 && blocks.length === 1;
   return runs(blocks).map((entry) => {
     if (Array.isArray(entry)) {
       const List = entry[0]!.type === "numbered" ? "ol" : "ul";
@@ -107,7 +108,7 @@ export function BlockList({ blocks, depth = 0 }: { blocks: Node[]; depth?: numbe
       case "paragraph":
         return (
           <BlockRow key={entry.id} block={entry} className="my-px">
-            <BlockText block={entry} placeholder="Write, or type '/' for pictures, video and more" className="min-h-[1.5em] px-0.5 py-[3px]" />
+            <BlockText block={entry} placeholder="Write, or type '/' for pictures, video and more" alwaysShowPlaceholder={alone} className="min-h-[1.5em] px-0.5 py-[3px]" />
           </BlockRow>
         );
       case "heading":
@@ -224,14 +225,8 @@ function PictureBlock({ block }: { block: Of<"image"> }) {
     setError(undefined);
     setBusy(0);
     try {
-      const { display, thumb, ...facts } = await preparePhoto(file);
-      const form = new FormData();
-      form.set("facts", JSON.stringify({ ...facts, gallery: false, ...(kind === "days" ? { dayId: id } : {}) }));
-      form.set("display", display, "display.jpg");
-      form.set("thumb", thumb, "thumb.jpg");
-      const { status, body } = await sendWithProgress("POST", `/api/trips/${tripId}/photos`, form, setBusy);
-      if (status >= 400) throw new Error(typeof body === "object" && body !== null && "error" in body ? String(body.error) : `It could not be saved (${status})`);
-      set({ photoId: (body as Photo).id, url: undefined });
+      const photo = await uploadPhoto(tripId, file, { gallery: false, ...(kind === "days" ? { dayId: id } : {}) }, setBusy);
+      set({ photoId: photo.id, url: undefined });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

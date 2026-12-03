@@ -81,6 +81,12 @@ export const trips = pgTable(
     color: text("color").$type<TripColor>(),
     icon: text("icon").$type<TripIcon>(),
     cover: text("cover").$type<TripCover>(),
+    /**
+     * A picture of the trip's own in place of the drawn scenery. Any of its
+     * photos, in the gallery or not; one uploaded just for the cover is kept
+     * out of the gallery.
+     */
+    coverPhotoId: uuid("cover_photo_id").references((): AnyPgColumn => photos.id, { onDelete: "set null" }),
     createdByUserId: uuid("created_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
