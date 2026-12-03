@@ -1,5 +1,4 @@
 import type { TripColor, TripCover, TripIcon } from "../../src/trips/look.ts";
-import type { PreparedPhoto } from "./lib/photo-prep.ts";
 
 export type Account = { id: string; email: string };
 
@@ -340,23 +339,6 @@ export const api = {
     call(`/api/trips/${tripId}/days/${dayId}/bookings`, { method: "PUT", body: JSON.stringify({ bookingIds }) }),
 
   photos: (tripId: string): Promise<Photo[]> => call<Photo[]>(`/api/trips/${tripId}/photos`),
-  /** Multipart, so not through `call`: the browser has to write the content type itself. */
-  addPhoto: async (tripId: string, photo: PreparedPhoto, dayId?: string): Promise<Photo> => {
-    const { display, thumb, ...facts } = photo;
-    const form = new FormData();
-    form.set("facts", JSON.stringify({ ...facts, ...(dayId === undefined ? {} : { dayId }) }));
-    form.set("display", display, "display.jpg");
-    form.set("thumb", thumb, "thumb.jpg");
-
-    const res = await fetch(`/api/trips/${tripId}/photos`, { method: "POST", body: form });
-    const body: unknown = await res.json().catch(() => null);
-    if (!res.ok) {
-      throw new Error(
-        typeof body === "object" && body !== null && "error" in body ? String((body as { error: unknown }).error) : `request failed (${res.status})`,
-      );
-    }
-    return body as Photo;
-  },
   movePhoto: (tripId: string, photoId: string, patch: { dayId?: string | null; entryId?: string | null }): Promise<Photo> =>
     call(`/api/trips/${tripId}/photos/${photoId}`, { method: "PATCH", body: JSON.stringify(patch) }),
   removePhoto: (tripId: string, photoId: string): Promise<unknown> =>
