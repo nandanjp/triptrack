@@ -33,8 +33,12 @@ export function App() {
   const setCrumbs = useCallback((crumbs: Crumb[]) => setTrail({ path: window.location.pathname, crumbs }), []);
   const main = useRef<HTMLElement>(null);
 
-  // A new page starts at its top, as one loaded fresh would.
-  useEffect(() => main.current?.scrollTo(0, 0), [path]);
+  // A new page starts at its top, as one loaded fresh would. A block body, not an
+  // expression: Chrome's scrollTo now returns a promise, and an effect that
+  // returns one has React call it as a cleanup on the next page, which throws.
+  useEffect(() => {
+    main.current?.scrollTo(0, 0);
+  }, [path]);
 
   const loadTrips = useCallback(() => {
     api
