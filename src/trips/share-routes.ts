@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { defaultTripColor } from "./look.ts";
 import { publicScheme } from "../config.ts";
 import { getDb } from "../db/client.ts";
 import {
@@ -32,6 +33,9 @@ export const shareRoutes = new Hono()
         startDate: trips.startDate,
         endDate: trips.endDate,
         status: trips.status,
+        color: trips.color,
+        icon: trips.icon,
+        cover: trips.cover,
       })
       .from(trips)
       .where(eq(trips.shareToken, c.req.param("token")))
@@ -97,6 +101,11 @@ export const shareRoutes = new Hono()
       startDate: trip.startDate,
       endDate: trip.endDate,
       status: trip.status,
+      // Enough to draw the cover the owner sees. The default colour is worked
+      // out here, since it comes from the id and the id stays private.
+      color: trip.color ?? defaultTripColor(trip.id),
+      icon: trip.icon,
+      cover: trip.cover,
       areas: areas.map((a) => ({ name: a.name, dayCount: dayCount.get(a.name) ?? 0 })),
       days: days.map((day) => ({
         dayNumber: day.dayNumber,

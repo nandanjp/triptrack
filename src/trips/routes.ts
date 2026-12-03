@@ -17,6 +17,7 @@ import {
 } from "../db/schema.ts";
 import { membershipFor, tripNotFound } from "./authorize.ts";
 import { issueToken } from "./invite-token.ts";
+import { TRIP_COLORS, TRIP_COVERS, TRIP_ICONS } from "./look.ts";
 import { newShareToken, shareUrlFor } from "./share-routes.ts";
 
 /** ISO 8601 calendar date. Local dates, never instants — see DOMAIN.md. */
@@ -28,6 +29,10 @@ const tripFields = {
   endDate: localDate.nullish(),
   status: z.enum(TRIP_STATUSES).optional(),
   homeCurrency: currencyCode.optional(),
+  /** Null hands the choice back to the default. */
+  color: z.enum(TRIP_COLORS).nullish(),
+  icon: z.enum(TRIP_ICONS).nullish(),
+  cover: z.enum(TRIP_COVERS).nullish(),
 };
 
 /** A trip that ends before it starts is a typo, not a trip. */
@@ -99,6 +104,9 @@ export const tripRoutes = new Hono<AuthenticatedEnv>()
           endDate: input.endDate ?? null,
           ...(input.status === undefined ? {} : { status: input.status }),
           ...(input.homeCurrency === undefined ? {} : { homeCurrency: input.homeCurrency }),
+          color: input.color ?? null,
+          icon: input.icon ?? null,
+          cover: input.cover ?? null,
           createdByUserId: userId,
         })
         .returning();
@@ -129,6 +137,9 @@ export const tripRoutes = new Hono<AuthenticatedEnv>()
         endDate: trips.endDate,
         status: trips.status,
         homeCurrency: trips.homeCurrency,
+        color: trips.color,
+        icon: trips.icon,
+        cover: trips.cover,
         role: tripParticipants.role,
       })
       .from(trips)

@@ -41,6 +41,8 @@ watched working.
 - [x] **7d — Fixes from the first real trip.** Dated days keep date order and can be
       redated, a trip can be edited, deletes that take things with them ask first, and
       ordinary mistakes are answered in words instead of a 500 (ADR-0015).
+- [x] **7e — A look of its own.** A trip's owner picks its colour, icon and cover
+      drawing, shown everywhere the trip is, including the shared page (ADR-0016).
 - [ ] **8 — Photos.** Resolves the deferred storage decision (Garage versus a PVC),
       then upload and attachment to days and entries.
 

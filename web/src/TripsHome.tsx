@@ -1,9 +1,9 @@
-import { ArrowRight, Map, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import type { TripSummary } from "./api.ts";
 import { navigate } from "./routing.ts";
 import { Button } from "@/ui/button.tsx";
 import { Badge } from "@/ui/badge.tsx";
-import { tripColor } from "@/lib/trip-color.ts";
+import { TRIP_ICON, tripLook } from "@/lib/trip-look.ts";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { RouteArt } from "@/components/route-art.tsx";
 
@@ -68,8 +68,13 @@ export function TripsHome({
 
   return (
     <div>
-      <h1 className="text-title text-accent-text">Trips</h1>
-      <p className="mt-1 text-ink-secondary">Soonest first. Past trips follow, then the undated ones.</p>
+      <div className="flex items-end justify-between gap-6">
+        <div>
+          <h1 className="text-title text-accent-text">Trips</h1>
+          <p className="mt-1 text-ink-secondary">Soonest first. Past trips follow, then the undated ones.</p>
+        </div>
+        <RouteArt color="blue" className="h-16 w-64 shrink-0 max-md:hidden" />
+      </div>
 
       <ul className="mt-7 grid gap-px overflow-hidden rounded-surface border border-hairline bg-border">
         {trips.map((trip, i) => (
@@ -79,7 +84,7 @@ export function TripsHome({
               onClick={() => navigate(`/trips/${trip.id}`)}
               className="group flex w-full items-center gap-4 bg-surface-raised px-4 py-3.5 text-left transition-colors hover:bg-tint-hover"
             >
-              <IconTile icon={Map} color={tripColor(trip.id)} className="transition-transform duration-200 ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
+              <IconTile icon={TRIP_ICON[tripLook(trip).icon]} color={tripLook(trip).color} className="transition-transform duration-200 ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{trip.name}</span>
                 <span className="numeric mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">

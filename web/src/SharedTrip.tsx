@@ -1,3 +1,4 @@
+import { TripCover } from "@/components/trip-cover.tsx";
 import { useEffect, useState } from "react";
 import { Ban, Check, Circle, CornerDownRight } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
@@ -80,6 +81,7 @@ export function SharedTrip({ token }: { token: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 md:px-8">
       <header>
+        <TripCover look={{ color: trip.color, icon: trip.icon ?? "map", cover: trip.cover ?? "route" }} />
         <h1 className="text-title break-words">{trip.name}</h1>
         <p className="numeric mt-1 flex flex-wrap items-center gap-x-4 text-ink-secondary">
           {dates !== null && <span>{dates}</span>}

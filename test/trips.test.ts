@@ -339,3 +339,24 @@ test("a name is taken once per trip, and someone with money on the trip cannot b
   assert.equal(remove.status, 409);
   assert.match(((await remove.json()) as { error: string }).error, /Ana is on an expense/);
 });
+
+test("a trip's look is a set of names: kept when known, refused when not, cleared with null", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+  const patch = (body: object) => app().request(`/api/trips/${tripId}`, authed(me.cookie, "PATCH", body));
+  const look = async () => {
+    const trip = (await (await app().request(`/api/trips/${tripId}`, authed(me.cookie))).json()) as Record<string, unknown>;
+    return [trip.color, trip.icon, trip.cover];
+  };
+
+  assert.deepEqual(await look(), [null, null, null]);
+
+  assert.equal((await patch({ color: "green", icon: "mountain", cover: "peaks" })).status, 200);
+  assert.deepEqual(await look(), ["green", "mountain", "peaks"]);
+
+  assert.equal((await patch({ icon: "<svg onload=alert(1)>" })).status, 400);
+  assert.equal((await patch({ cover: "https://example.test/a.png" })).status, 400);
+
+  assert.equal((await patch({ color: null })).status, 200);
+  assert.deepEqual(await look(), [null, "mountain", "peaks"]);
+});

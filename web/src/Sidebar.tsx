@@ -1,8 +1,8 @@
-import { ChevronsLeft, LogOut, Map, Plus } from "lucide-react";
+import { ChevronsLeft, LogOut, Plus } from "lucide-react";
 import { type Account, type TripSummary } from "./api.ts";
 import { navigate } from "./routing.ts";
 import { cn } from "@/lib/utils.ts";
-import { tripColor } from "@/lib/trip-color.ts";
+import { TRIP_ICON, tripLook } from "@/lib/trip-look.ts";
 import { ColourPicker } from "@/components/colour-picker.tsx";
 import { Button } from "@/ui/button.tsx";
 import { Tooltip } from "@/ui/tooltip.tsx";
@@ -74,11 +74,13 @@ export function Sidebar({
           <ul className="flex flex-col gap-px">
             {trips.map((trip) => {
               const active = trip.id === currentTripId;
+              const look = tripLook(trip);
+              const Icon = TRIP_ICON[look.icon];
               return (
                 <li key={trip.id}>
                   <button type="button" aria-current={active ? "page" : undefined} onClick={() => go(`/trips/${trip.id}`)} className={cn(ROW, active ? "bg-accent-tint text-accent-text" : "text-ink-secondary hover:bg-tint-hover")}>
                     <span className="flex size-5 shrink-0 items-center justify-center">
-                      <Map className="size-4" style={{ color: `var(--tag-${tripColor(trip.id)}-ink)` }} />
+                      <Icon className="size-4" style={{ color: `var(--tag-${look.color}-ink)` }} />
                     </span>
                     <span className="min-w-0 flex-1 truncate">{trip.name}</span>
                     {trip.startDate !== null && <span className="numeric shrink-0 text-caption font-normal text-ink-tertiary">{shortDate(trip.startDate)}</span>}
