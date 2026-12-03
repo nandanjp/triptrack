@@ -25,7 +25,12 @@ export function TabsList({ children, className }: { children: ReactNode; classNa
     if (!el) return;
     const place = () => {
       const chosen = el.querySelector<HTMLElement>("[aria-selected=true]");
-      if (chosen) setLine({ left: chosen.offsetLeft, width: chosen.offsetWidth });
+      if (!chosen) return;
+      setLine({ left: chosen.offsetLeft, width: chosen.offsetWidth });
+      // A row too long for a phone scrolls sideways; the chosen tab must not be the part cut off.
+      const right = chosen.offsetLeft + chosen.offsetWidth;
+      if (chosen.offsetLeft < el.scrollLeft) el.scrollLeft = chosen.offsetLeft;
+      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
     };
     place();
     // The row re-lays itself out when fonts load or the window narrows.
@@ -35,7 +40,7 @@ export function TabsList({ children, className }: { children: ReactNode; classNa
   }, [tabs.value]);
 
   return (
-    <div ref={list} role="tablist" className={cn("relative flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--hairline)]", className)}>
+    <div ref={list} role="tablist" className={cn("relative flex gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--hairline)]", className)}>
       {children}
       {line && <span aria-hidden className="absolute bottom-0 h-0.5 rounded-full bg-accent transition-[left,width] duration-200 ease-out-notion" style={line} />}
     </div>

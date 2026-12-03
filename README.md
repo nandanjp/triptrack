@@ -45,8 +45,9 @@ watched working.
       drawing, shown everywhere the trip is, including the shared page (ADR-0016).
 - [x] **7f — Pickers.** The kit's select, date, date range, time and date-and-time
       pickers replace the browser's, and the theme control is one button (ADR-0017).
-- [ ] **8 — Photos.** Small copies made in the browser and kept on a volume
-      (ADR-0018), then upload and attachment to days and entries.
+- [x] **8 — Photos.** Small copies made in the browser and kept on a volume
+      (ADR-0018), added from the Photos tab or from a day, placed by the time the
+      camera recorded, and attached to days and plans.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

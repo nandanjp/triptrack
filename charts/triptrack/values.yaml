@@ -44,6 +44,16 @@ secrets:
     sessionSecret: session-secret
     postgresPassword: postgres-password
 
+# Photo files, on the data disk (ADR-0018).
+photos:
+  # The k3s node the data disk is attached to.
+  node: homelab
+  # Must exist on the node before the first sync; see DEPLOY.md.
+  hostPath: /mnt/drive1/triptrack
+  # A label for binding, not a quota. The disk is the limit.
+  size: 50Gi
+  mountPath: /data/photos
+
 postgres:
   image: postgres:17-alpine
   database: triptrack

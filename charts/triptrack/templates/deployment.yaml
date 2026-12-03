@@ -7,7 +7,8 @@ metadata:
 spec:
   replicas: {{ .Values.replicaCount }}
   # Always at least one Ready pod, so a bad image fails the rollout instead of
-  # taking the service down.
+  # taking the service down. The photo volume does not get in the way of that:
+  # ReadWriteOnce is one *node*, and old and new pods are on the same one.
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -67,6 +68,11 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.existingSecret }}
                   key: {{ .Values.secrets.keys.sessionSecret }}
+            - name: PHOTO_DIR
+              value: {{ .Values.photos.mountPath | quote }}
+          volumeMounts:
+            - name: photos
+              mountPath: {{ .Values.photos.mountPath }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           # Gates the other two, so neither needs an initialDelaySeconds guess.
@@ -99,3 +105,11 @@ spec:
         # already owned correctly.
         runAsUser: 65532
         runAsGroup: 65532
+        # The photo volume mounts root-owned; without this the non-root process
+        # cannot write to it, and the first upload fails rather than the boot.
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+      volumes:
+        - name: photos
+          persistentVolumeClaim:
+            claimName: {{ .Chart.Name }}-photos

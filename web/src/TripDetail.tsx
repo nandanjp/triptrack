@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarDays, Camera, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil, Ticket, Users, Wallet } from "lucide-react";
 import { api, type TripDetail as Trip } from "./api.ts";
 import { Bookings } from "./Bookings.tsx";
 import { EditTripDialog } from "./EditTripDialog.tsx";
 import { Expenses } from "./Expenses.tsx";
 import { Itinerary } from "./Itinerary.tsx";
 import { People } from "./People.tsx";
+import { Photos } from "./Photos.tsx";
 import { Settlement } from "./Settlement.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { navigate } from "./routing.ts";
@@ -33,7 +34,7 @@ const longDate = (iso: string): string =>
     year: "numeric",
   });
 
-const TABS = ["days", "bookings", "money", "people"];
+const TABS = ["days", "bookings", "money", "photos", "people"];
 
 export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; fresh: boolean; onTripChanged: () => void }) {
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -203,7 +204,8 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
       <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
       <Tabs value={tab} onValueChange={showTab} className="mt-7">
-        <TabsList>
+        {/* Five tabs do not fit a phone with their icons, and do without. */}
+        <TabsList className="max-sm:[&_svg]:hidden">
           <TabsTrigger value="days">
             <CalendarDays />
             Days
@@ -215,6 +217,10 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
           <TabsTrigger value="money">
             <Wallet />
             Money
+          </TabsTrigger>
+          <TabsTrigger value="photos">
+            <Camera />
+            Photos
           </TabsTrigger>
           <TabsTrigger value="people">
             <Users />
@@ -249,6 +255,10 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
             />
             <Settlement tripId={trip.id} isOwner={isOwner} version={version} onChange={bump} />
           </div>
+        </TabsContent>
+
+        <TabsContent className="pt-6" value="photos">
+          <Photos tripId={trip.id} version={version} onChange={bump} />
         </TabsContent>
 
         <TabsContent className="pt-6" value="people">
