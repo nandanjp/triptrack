@@ -32,8 +32,7 @@ import { IconTile } from "@/components/icon-tile.tsx";
 import { ENTRY_KINDS, KindPicker } from "@/components/kind-picker.tsx";
 import { PhotoStrip } from "@/components/photo-strip.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
-import { UploadStatus } from "@/components/upload-status.tsx";
-import { usePhotoUpload } from "@/lib/photo-upload.ts";
+import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { Button } from "@/ui/button.tsx";
 import {
   DropdownMenu,
@@ -102,9 +101,12 @@ export function Itinerary({
   const [photos, setPhotos] = useState<Photo[]>([]);
   /** The photo open in the viewer, and the day whose photos it steps through. */
   const [viewing, setViewing] = useState<{ photoId: string; dayId: string } | null>(null);
-  /** The day the file chooser was opened from. */
-  const addingTo = useRef<string | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
+  /**
+   * The day photos are being added to. Kept after the dialog is hidden, because
+   * the queue lives in the dialog and a batch still sending must not be dropped.
+   */
+  const [addingTo, setAddingTo] = useState<{ id: string; label: string } | null>(null);
+  const [addingOpen, setAddingOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newArea, setNewArea] = useState("");
   const [newDayDate, setNewDayDate] = useState("");
@@ -157,8 +159,6 @@ export function Itinerary({
     clear();
     void act(fn).then((ok) => !ok && restore());
   };
-
-  const upload = usePhotoUpload(tripId, load);
 
   const draftFor = (dayId: string) => drafts[dayId] ?? emptyDraft;
   const lodgings = bookings.filter((b) => b.kind === "lodging");
@@ -589,10 +589,9 @@ export function Itinerary({
                         type="button"
                         aria-label={`Add photos to ${day.date === null ? `day ${day.dayNumber}` : weekday(day.date)}`}
                         title="Add photos to this day"
-                        disabled={upload.report?.running === true}
                         onClick={() => {
-                          addingTo.current = day.id;
-                          picker.current?.click();
+                          setAddingTo({ id: day.id, label: day.date === null ? `day ${day.dayNumber}` : weekday(day.date) });
+                          setAddingOpen(true);
                         }}
                         className={cn(
                           "flex h-16 items-center gap-1.5 rounded-control px-3 text-sm text-ink-tertiary shadow-[inset_0_0_0_1px_var(--hairline)] transition-[color,background-color,opacity] hover:bg-tint-hover hover:text-ink disabled:pointer-events-none",
@@ -639,25 +638,10 @@ export function Itinerary({
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
 
-      {/* Fixed to the corner: the day being added to may be far down the page. */}
-      {upload.report !== null && (
-        <div className="fixed right-4 bottom-4 z-40 w-80 max-w-[calc(100vw-2rem)] shadow-popover">
-          <UploadStatus report={upload.report} onDismiss={upload.dismiss} />
-        </div>
+      {/* One per day, so a batch for one day cannot be finished under another's name. */}
+      {addingTo !== null && (
+        <PhotoUploader key={addingTo.id} tripId={tripId} day={addingTo} open={addingOpen} onOpenChange={setAddingOpen} onAdded={load} />
       )}
-
-      <input
-        ref={picker}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(event) => {
-          // Added from a day, they go on that day whatever the camera's clock says.
-          void upload.add([...(event.target.files ?? [])].filter((f) => f.type.startsWith("image/")), addingTo.current ?? undefined);
-          event.target.value = "";
-        }}
-      />
 
       <PhotoViewer
         tripId={tripId}
