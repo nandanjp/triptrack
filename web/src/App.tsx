@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Menu as MenuIcon, Plus } from "lucide-react";
+import { Menu as MenuIcon, Plus, Search } from "lucide-react";
 import { api, type Account, type TripSummary } from "./api.ts";
 import { AuthScreen } from "./AuthScreen.tsx";
 import { InvitePage } from "./InvitePage.tsx";
@@ -11,10 +11,12 @@ import { TripLayout } from "./TripLayout.tsx";
 import { TripsHome } from "./TripsHome.tsx";
 import { CrumbsContext, Link, navigate, parseTripPath, tripPath, usePath, type Crumb } from "./routing.ts";
 import { cn } from "@/lib/utils.ts";
+import { JumpTo } from "@/components/jump-to.tsx";
 import { Sheet } from "@/components/sheet.tsx";
 import { ThemeToggle } from "@/components/theme-toggle.tsx";
 import { Button } from "@/ui/button.tsx";
 import { Tooltip } from "@/ui/tooltip.tsx";
+import { useSpotlightShortcut } from "@/ui/spotlight.tsx";
 
 export function App() {
   const [account, setAccount] = useState<Account | null>(null);
@@ -27,6 +29,9 @@ export function App() {
   // showing" has two answers.
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  // Signed out there is nowhere to jump to.
+  useSpotlightShortcut(() => account !== null && setJumpOpen((o) => !o));
   const path = usePath();
   /** The trail a page put in the top bar, and the address it was put there for. */
   const [trail, setTrail] = useState<{ path: string; crumbs: Crumb[] } | null>(null);
@@ -171,6 +176,11 @@ export function App() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1 text-ink-secondary">
+            <Tooltip content="Jump to" shortcut="⌘K" side="bottom">
+              <Button variant="ghost" size="icon-sm" aria-label="Jump to" onClick={() => setJumpOpen(true)}>
+                <Search />
+              </Button>
+            </Tooltip>
             <ThemeToggle />
             <Button variant="primary" size="sm" onClick={() => setNewTripOpen(true)}>
               <Plus />
@@ -191,6 +201,8 @@ export function App() {
           </div>
         </main>
       </div>
+
+      <JumpTo open={jumpOpen} onOpenChange={setJumpOpen} trips={trips} tripId={tripId} />
 
       <NewTripDialog
         open={newTripOpen}
