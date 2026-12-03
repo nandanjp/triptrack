@@ -311,3 +311,31 @@ test("trip endpoints require a session", needsDb, async () => {
   assert.equal((await app().request("/api/trips")).status, 401);
   assert.equal((await app().request("/api/trips", h.json("POST", { name: "X" }))).status, 401);
 });
+
+test("a name is taken once per trip, and someone with money on the trip cannot be removed", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+  const add = (displayName: string) =>
+    app().request(`/api/trips/${tripId}/participants`, authed(me.cookie, "POST", { displayName }));
+
+  const ana = (await (await add("Ana")).json()) as { id: string };
+  const ben = (await (await add("Ben")).json()) as { id: string };
+  assert.equal((await add("ana")).status, 409);
+
+  const rename = await app().request(
+    `/api/trips/${tripId}/participants/${ben.id}`,
+    authed(me.cookie, "PATCH", { displayName: "ANA" }),
+  );
+  assert.equal(rename.status, 409);
+
+  // Split three ways by default, so Ana holds a share of it.
+  const spent = await app().request(
+    `/api/trips/${tripId}/expenses`,
+    authed(me.cookie, "POST", { description: "Dinner", amountMinor: 3000, currency: "CAD" }),
+  );
+  assert.equal(spent.status, 201);
+
+  const remove = await app().request(`/api/trips/${tripId}/participants/${ana.id}`, authed(me.cookie, "DELETE"));
+  assert.equal(remove.status, 409);
+  assert.match(((await remove.json()) as { error: string }).error, /Ana is on an expense/);
+});

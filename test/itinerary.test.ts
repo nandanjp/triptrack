@@ -377,3 +377,57 @@ test("a member can edit the itinerary, because the group plans together", needsD
   assert.equal((await post(member.cookie, `/api/trips/${tripId}/days`, { date: "2027-04-01" })).status, 201);
   assert.equal((await post(member.cookie, `/api/trips/${tripId}/locations`, { name: "Jeju" })).status, 201);
 });
+
+test("a dated day goes where its date belongs, and a redated one moves there", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+  const add = (date: string | null) => post(me.cookie, `/api/trips/${tripId}/days`, { date });
+  const order = async () => (await days(me.cookie, tripId)).map((d) => d.date);
+
+  await add("2027-03-10");
+  await add("2027-03-12");
+  await add("2027-03-11");
+  assert.deepEqual(await order(), ["2027-03-10", "2027-03-11", "2027-03-12"]);
+
+  // An undated day goes last, and dating it sends it to its place.
+  await add(null);
+  const undated = (await days(me.cookie, tripId)).at(-1);
+  const patch = (dayId: string, date: string) =>
+    app().request(`/api/trips/${tripId}/days/${dayId}`, authed(me.cookie, "PATCH", { date }));
+
+  assert.equal((await patch(undated?.id ?? "", "2027-03-09")).status, 200);
+  assert.deepEqual(await order(), ["2027-03-09", "2027-03-10", "2027-03-11", "2027-03-12"]);
+  assert.deepEqual((await days(me.cookie, tripId)).map((d) => d.dayNumber), [1, 2, 3, 4]);
+});
+
+test("dating a day that is already in order leaves it where it is", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+  for (let i = 0; i < 3; i += 1) await post(me.cookie, `/api/trips/${tripId}/days`, {});
+
+  const [first] = await days(me.cookie, tripId);
+  await app().request(`/api/trips/${tripId}/days/${first?.id}`, authed(me.cookie, "PATCH", { date: "2027-03-10" }));
+
+  assert.deepEqual((await days(me.cookie, tripId)).map((d) => d.date), ["2027-03-10", null, null]);
+});
+
+test("a taken date and a repeated area are refused in words, not with a 500", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+
+  await post(me.cookie, `/api/trips/${tripId}/days`, { date: "2027-03-10" });
+  const other = (await (await post(me.cookie, `/api/trips/${tripId}/days`, { date: "2027-03-11" })).json()) as { id: string };
+
+  const again = await post(me.cookie, `/api/trips/${tripId}/days`, { date: "2027-03-10" });
+  assert.equal(again.status, 409);
+  assert.match(((await again.json()) as { error: string }).error, /already a day/);
+
+  const redated = await app().request(`/api/trips/${tripId}/days/${other.id}`, authed(me.cookie, "PATCH", { date: "2027-03-10" }));
+  assert.equal(redated.status, 409);
+  assert.equal((await days(me.cookie, tripId)).length, 2);
+
+  await post(me.cookie, `/api/trips/${tripId}/locations`, { name: "Lisbon" });
+  const area = await post(me.cookie, `/api/trips/${tripId}/locations`, { name: "lisbon" });
+  assert.equal(area.status, 409);
+  assert.match(((await area.json()) as { error: string }).error, /Lisbon is already an area/);
+});

@@ -4,15 +4,13 @@ import { api, type TripSummary } from "./api.ts";
 import { Avatar } from "@/components/avatar.tsx";
 import { Field } from "@/components/field.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
+import { CURRENCIES } from "@/lib/currencies.ts";
 import { finePointer } from "@/lib/pointer.ts";
 import { Button } from "@/ui/button.tsx";
 import { Input } from "@/ui/input.tsx";
 import { StepDialog } from "@/ui/step-dialog.tsx";
 
-const CURRENCIES = ["CAD", "USD", "EUR", "GBP", "KRW", "JPY"].map((code) => ({
-  value: code,
-  label: code,
-}));
+const CURRENCY_OPTIONS = CURRENCIES.map((code) => ({ value: code, label: code }));
 
 const STEPS = ["Name", "Dates", "People"] as const;
 const TITLES = ["Where are you going?", "When is it?", "Who's coming?"];
@@ -43,7 +41,9 @@ export function NewTripDialog({
 
   const addPerson = () => {
     const next = person.trim();
-    if (next !== "" && !people.includes(next)) setPeople([...people, next]);
+    // A name is taken once per trip whatever its case, and "Me" is the seat the creator gets.
+    const taken = ["me", ...people.map((p) => p.toLowerCase())];
+    if (next !== "" && !taken.includes(next.toLowerCase())) setPeople([...people, next]);
     setPerson("");
   };
 
@@ -118,7 +118,7 @@ export function NewTripDialog({
               <Input value={name} onChange={(e) => setName(e.target.value)} required autoFocus={finePointer()} placeholder="Korea" className="h-11 text-lg" />
             </Field>
             <Field label="Home currency" hint="What you think in. Spending abroad is still recorded in its own currency.">
-              <OptionSelect value={homeCurrency} onValueChange={setHomeCurrency} options={CURRENCIES} />
+              <OptionSelect value={homeCurrency} onValueChange={setHomeCurrency} options={CURRENCY_OPTIONS} />
             </Field>
           </>
         )}

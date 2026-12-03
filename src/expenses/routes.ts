@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { jsonBody } from "../http/validate.ts";
+import { currencyCode, jsonBody } from "../http/validate.ts";
 import { z } from "zod";
 import { requireSession, type AuthenticatedEnv } from "../auth/session.ts";
 import { getDb } from "../db/client.ts";
@@ -16,7 +16,9 @@ import {
 import { membershipFor, settledAtFor, tripIsSettled, tripNotFound } from "../trips/authorize.ts";
 import { SPLIT_MODES, splitExpense, type Share } from "./split.ts";
 
-const money = z.number().int();
+/** The column is a 32-bit integer; past that Postgres refuses the row. */
+const MAX_MINOR = 2_147_483_647;
+const money = z.number().int().min(-MAX_MINOR, "that amount is too large").max(MAX_MINOR, "that amount is too large");
 
 const shareInput = z.object({
   participantId: z.string().uuid(),
@@ -27,10 +29,7 @@ const expenseFields = {
   description: z.string().trim().min(1).max(300),
   /** Minor units: the client converts, using the exponent for the currency. */
   amountMinor: money.refine((n) => n !== 0, "amount cannot be zero"),
-  currency: z
-    .string()
-    .regex(/^[A-Za-z]{3}$/, "expected a three-letter currency code")
-    .transform((v) => v.toUpperCase()),
+  currency: currencyCode,
   /** Defaults to the caller's own seat. */
   paidByParticipantId: z.string().uuid().optional(),
   dayId: z.string().uuid().nullish(),

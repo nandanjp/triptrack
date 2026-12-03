@@ -3,6 +3,8 @@ import { EyeOff, Plus, Receipt, Trash2, UserRound, Wallet, type LucideIcon } fro
 import { formatMinor, parseAmount } from "../../src/expenses/money.ts";
 import { api, type CurrencyTotal, type Expense, type ExpenseSummary, type Participant } from "./api.ts";
 import { Avatar } from "@/components/avatar.tsx";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
+import { CURRENCIES } from "@/lib/currencies.ts";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { Badge, type TagColor } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
@@ -21,7 +23,6 @@ import { OptionSelect } from "@/components/option-select.tsx";
 import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
-const CURRENCIES = ["CAD", "USD", "EUR", "GBP", "KRW", "JPY"];
 
 /** One figure per currency. Converting would let a rate change the past. */
 function Total({ label, totals, note, icon, color }: { label: string; totals: CurrencyTotal[]; note: string; icon: LucideIcon; color: TagColor }) {
@@ -69,6 +70,7 @@ export function Expenses({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const [draft, setDraft] = useState<Draft>({
     description: "",
     amount: "",
@@ -170,7 +172,14 @@ export function Expenses({
                   size="icon"
                   aria-label={`Delete ${expense.description}`}
                   className="shrink-0 opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
-                  onClick={() => act(() => api.removeExpense(tripId, expense.id))}
+                  onClick={() =>
+                    setConfirming({
+                      title: `Delete ${expense.description}?`,
+                      description: `${formatMinor(expense.amountMinor, expense.currency)} comes out of the totals and out of what everyone owes.`,
+                      label: "Delete expense",
+                      run: () => act(() => api.removeExpense(tripId, expense.id)),
+                    })
+                  }
                 >
                   <Trash2 />
                 </Button>
@@ -181,6 +190,8 @@ export function Expenses({
       </Panel>
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
+
+      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
@@ -208,7 +219,15 @@ export function Expenses({
                 isPrivate: draft.isPrivate,
                 ...(draft.isPrivate ? {} : { consumerIds: draft.consumerIds }),
               });
-              setDraft({ ...draft, description: "", amount: "" });
+              // Currency and payer repeat from one receipt to the next. Who it was
+              // for does not, and a kept "private" hides the split it changes.
+              setDraft({
+                ...draft,
+                description: "",
+                amount: "",
+                isPrivate: false,
+                consumerIds: participants.map((p) => p.id),
+              });
               setOpen(false);
             }).finally(() => setBusy(false));
           }}
