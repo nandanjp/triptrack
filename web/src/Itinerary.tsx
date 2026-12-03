@@ -24,6 +24,7 @@ import {
 } from "./api.ts";
 import { cn } from "@/lib/utils.ts";
 import { Badge, tagColorFor } from "@/ui/badge.tsx";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { ENTRY_KINDS, KindPicker } from "@/components/kind-picker.tsx";
 import { Button } from "@/ui/button.tsx";
@@ -69,6 +70,7 @@ export function Itinerary({
   tripId,
   participants,
   startDate,
+  endDate,
   guide,
   version,
   onChange,
@@ -76,6 +78,7 @@ export function Itinerary({
   tripId: string;
   participants: Participant[];
   startDate: string | null;
+  endDate: string | null;
   /** Open the first-day walkthrough unasked: this trip was made a moment ago. */
   guide: boolean;
   version: number;
@@ -89,6 +92,9 @@ export function Itinerary({
   const [newDayDate, setNewDayDate] = useState("");
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [firstDay, setFirstDay] = useState(false);
+  /** The day whose date is being edited in place. */
+  const [dating, setDating] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
 
   // Once, when a just-made trip turns out to be empty, which it always is.
   const guided = useRef(false);
@@ -116,9 +122,21 @@ export function Itinerary({
       await fn();
       load();
       onChange();
+      return true;
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     }
+  };
+
+  /**
+   * For the add fields: empties the field before the request rather than
+   * after, so the next thing typed while it is in flight is not glued to it,
+   * and puts the text back if the request fails.
+   */
+  const submit = (clear: () => void, restore: () => void, fn: () => Promise<unknown>) => {
+    clear();
+    void act(fn).then((ok) => !ok && restore());
   };
 
   const draftFor = (dayId: string) => drafts[dayId] ?? emptyDraft;
@@ -169,10 +187,8 @@ export function Itinerary({
             className="flex items-center gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
-              void act(async () => {
-                await api.addLocation(tripId, newArea);
-                setNewArea("");
-              });
+              const name = newArea;
+              submit(() => setNewArea(""), () => setNewArea(name), () => api.addLocation(tripId, name));
             }}
           >
             <Input
@@ -277,8 +293,42 @@ export function Itinerary({
                   <div className="min-w-0 pt-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <h3 className="numeric flex items-center gap-2 font-medium text-ink">
-                        {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
+                        {dating === day.id ? (
+                          <Input
+                            type="date"
+                            defaultValue={day.date ?? ""}
+                            autoFocus
+                            aria-label={`Date for day ${day.dayNumber}`}
+                            className="numeric h-7 w-40 py-0.5 text-sm font-normal"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                              if (e.key === "Escape") {
+                                // Leave with the date it came in with, which saves nothing.
+                                e.currentTarget.value = day.date ?? "";
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            // Saved on leaving the field: a date input fires a change for every segment typed.
+                            onBlur={(e) => {
+                              const next = e.currentTarget.value === "" ? null : e.currentTarget.value;
+                              setDating(null);
+                              if (next !== day.date) void act(() => api.patchDay(tripId, day.id, { date: next }));
+                            }}
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            title="Change the date"
+                            onClick={() => setDating(day.id)}
+                            className="-mx-1 rounded-control px-1 transition-colors hover:bg-tint-hover"
+                          >
+                            {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
+                          </button>
+                        )}
                         {day.date === now && <Badge color="blue">today</Badge>}
+                        {day.date !== null && ((startDate !== null && day.date < startDate) || (endDate !== null && day.date > endDate)) && (
+                          <Badge color="orange">outside the trip's dates</Badge>
+                        )}
                       </h3>
                       <div className="flex items-center gap-1">
                         <div className="flex opacity-0 max-md:opacity-100 transition-opacity group-hover/day:opacity-100 focus-within:opacity-100">
@@ -295,7 +345,17 @@ export function Itinerary({
                             variant="ghost"
                             size="icon"
                             aria-label={`Delete day ${day.dayNumber}`}
-                            onClick={() => act(() => api.removeDay(tripId, day.id))}
+                            onClick={() => {
+                              const remove = () => act(() => api.removeDay(tripId, day.id));
+                              // An empty day is one click to put back; its plans are not.
+                              if (day.entries.length === 0) return void remove();
+                              setConfirming({
+                                title: `Delete ${day.date === null ? `day ${day.dayNumber}` : weekday(day.date)}?`,
+                                description: `Its ${day.entries.length === 1 ? "plan goes" : `${day.entries.length} plans go`} with it.`,
+                                label: "Delete day",
+                                run: remove,
+                              });
+                            }}
                           >
                             <Trash2 />
                           </Button>
@@ -453,14 +513,16 @@ export function Itinerary({
                       className="mt-2 flex flex-wrap items-center gap-1.5"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        void act(async () => {
-                          await api.addEntry(tripId, day.id, {
-                            kind: draft.kind,
-                            title: draft.title,
-                            startsAt: draft.startsAt === "" ? null : draft.startsAt,
-                          });
-                          setDrafts((prev) => ({ ...prev, [day.id]: { ...emptyDraft, kind: draft.kind } }));
-                        });
+                        submit(
+                          () => setDrafts((prev) => ({ ...prev, [day.id]: { ...emptyDraft, kind: draft.kind } })),
+                          () => setDrafts((prev) => ({ ...prev, [day.id]: draft })),
+                          () =>
+                            api.addEntry(tripId, day.id, {
+                              kind: draft.kind,
+                              title: draft.title,
+                              startsAt: draft.startsAt === "" ? null : draft.startsAt,
+                            }),
+                        );
                       }}
                     >
                       <KindPicker value={draft.kind} onChange={(kind) => setDrafts((prev) => ({ ...prev, [day.id]: { ...draft, kind } }))} />
@@ -497,10 +559,8 @@ export function Itinerary({
             className="ml-[3rem] flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              void act(async () => {
-                await api.addDay(tripId, { date: newDayDate === "" ? null : newDayDate });
-                setNewDayDate("");
-              });
+              const date = newDayDate;
+              submit(() => setNewDayDate(""), () => setNewDayDate(date), () => api.addDay(tripId, { date: date === "" ? null : date }));
             }}
           >
             <Input
@@ -519,6 +579,8 @@ export function Itinerary({
       </section>
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
+
+      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
       <FirstDayDialog
         tripId={tripId}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Pencil, Ticket, Users, Wallet } from "lucide-react";
 import { api, type TripDetail as Trip } from "./api.ts";
 import { Bookings } from "./Bookings.tsx";
+import { EditTripDialog } from "./EditTripDialog.tsx";
 import { Expenses } from "./Expenses.tsx";
 import { Itinerary } from "./Itinerary.tsx";
 import { People } from "./People.tsx";
@@ -12,6 +13,7 @@ import { Button } from "@/ui/button.tsx";
 import { Badge } from "@/ui/badge.tsx";
 import { tripColor } from "@/lib/trip-color.ts";
 import { AvatarStack } from "@/components/avatar.tsx";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { RouteArt } from "@/components/route-art.tsx";
 import {
   DropdownMenu,
@@ -30,6 +32,8 @@ const longDate = (iso: string): string =>
     year: "numeric",
   });
 
+const TABS = ["days", "bookings", "money", "people"];
+
 export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; fresh: boolean; onTripChanged: () => void }) {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +41,17 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const [shareOpen, setShareOpen] = useState(false);
-  const [tab, setTab] = useState("days");
+  const [editOpen, setEditOpen] = useState(false);
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  // The tab lives in the hash, so a reload or a pasted link lands on the same one.
+  const [tab, setTab] = useState(() => {
+    const fromHash = window.location.hash.slice(1);
+    return TABS.includes(fromHash) ? fromHash : "days";
+  });
+  const showTab = (next: string) => {
+    setTab(next);
+    window.history.replaceState(null, "", next === "days" ? window.location.pathname : `#${next}`);
+  };
 
   const load = useCallback(() => {
     api
@@ -111,6 +125,10 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+                <Pencil />
+                Edit trip
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setShareOpen(true)}>
                 <Link2 />
                 {trip.share === null ? "Share itinerary" : "Sharing settings"}
@@ -118,12 +136,19 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 danger
-                onSelect={() => {
-                  void api.deleteTrip(trip.id).then(() => {
-                    onTripChanged();
-                    navigate("/");
-                  });
-                }}
+                onSelect={() =>
+                  setConfirming({
+                    title: `Delete ${trip.name}?`,
+                    description:
+                      "Its days, plans, bookings and expenses go with it, for everyone on the trip. This cannot be undone.",
+                    label: "Delete trip",
+                    run: () =>
+                      api.deleteTrip(trip.id).then(() => {
+                        onTripChanged();
+                        navigate("/");
+                      }),
+                  })
+                }
               >
                 Delete trip
               </DropdownMenuItem>
@@ -140,7 +165,19 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
         onChange={bump}
       />
 
-      <Tabs value={tab} onValueChange={setTab} className="mt-7">
+      <EditTripDialog
+        trip={trip}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        onSaved={() => {
+          bump();
+          onTripChanged();
+        }}
+      />
+
+      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
+
+      <Tabs value={tab} onValueChange={showTab} className="mt-7">
         <TabsList>
           <TabsTrigger value="days">
             <CalendarDays />
@@ -165,6 +202,7 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
             tripId={trip.id}
             participants={trip.participants}
             startDate={trip.startDate}
+            endDate={trip.endDate}
             guide={fresh}
             version={version}
             onChange={bump}

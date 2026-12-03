@@ -8,6 +8,7 @@ import type { TagColor } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
 import { StepDialog } from "@/ui/step-dialog.tsx";
 import { finePointer } from "@/lib/pointer.ts";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Field } from "@/components/field.tsx";
 import { Input } from "@/ui/input.tsx";
 import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
@@ -64,6 +65,7 @@ export function Bookings({
   const [draft, setDraft] = useState<NewBooking>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
 
   const load = () => {
     api
@@ -183,7 +185,17 @@ export function Bookings({
                               variant="ghost"
                               size="icon"
                               aria-label={`Delete ${booking.title}`}
-                              onClick={() => act(() => api.removeBooking(tripId, booking.id))}
+                              onClick={() =>
+                                setConfirming({
+                                  title: `Delete ${booking.title}?`,
+                                  description:
+                                    booking.usedDayCount > 0
+                                      ? `It comes off the ${booking.usedDayCount === 1 ? "day" : `${booking.usedDayCount} days`} it is assigned to. If it was only called off, "Cancel" keeps the record.`
+                                      : "If it was only called off, \"Cancel\" keeps the record.",
+                                  label: "Delete booking",
+                                  run: () => act(() => api.removeBooking(tripId, booking.id)),
+                                })
+                              }
                             >
                               <Trash2 />
                             </Button>
@@ -199,6 +211,8 @@ export function Bookings({
       </Panel>
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
+
+      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
       <StepDialog
         open={open}

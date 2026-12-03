@@ -1,6 +1,6 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { jsonBody } from "../http/validate.ts";
+import { currencyCode, jsonBody } from "../http/validate.ts";
 import { z } from "zod";
 import { requireSession, type AuthenticatedEnv } from "../auth/session.ts";
 import { publicScheme } from "../config.ts";
@@ -8,6 +8,9 @@ import { getDb } from "../db/client.ts";
 import {
   PARTICIPANT_ROLES,
   TRIP_STATUSES,
+  expenseShares,
+  expenses,
+  settlements,
   tripInvites,
   tripParticipants,
   trips,
@@ -19,18 +22,12 @@ import { newShareToken, shareUrlFor } from "./share-routes.ts";
 /** ISO 8601 calendar date. Local dates, never instants — see DOMAIN.md. */
 const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
 
-/** ISO 4217. Stored uppercase so totals group correctly (D12). */
-const currency = z
-  .string()
-  .regex(/^[A-Za-z]{3}$/, "expected a three-letter currency code")
-  .transform((value) => value.toUpperCase());
-
 const tripFields = {
   name: z.string().trim().min(1).max(200),
   startDate: localDate.nullish(),
   endDate: localDate.nullish(),
   status: z.enum(TRIP_STATUSES).optional(),
-  homeCurrency: currency.optional(),
+  homeCurrency: currencyCode.optional(),
 };
 
 /** A trip that ends before it starts is a typo, not a trip. */
@@ -63,6 +60,26 @@ const addParticipant = z.object({
   displayName: z.string().trim().min(1).max(120),
   joinedOn: localDate.nullish(),
 });
+
+/**
+ * Two seats with one name cannot be told apart anywhere money is shown, so a
+ * name is taken once per trip, whatever its case.
+ */
+async function nameTaken(tripId: string, displayName: string, exceptId?: string): Promise<boolean> {
+  const rows = await getDb()
+    .select({ id: tripParticipants.id })
+    .from(tripParticipants)
+    .where(
+      and(
+        eq(tripParticipants.tripId, tripId),
+        sql`lower(${tripParticipants.displayName}) = lower(${displayName})`,
+      ),
+    );
+
+  return rows.some((row) => row.id !== exceptId);
+}
+
+const nameTakenError = (displayName: string) => ({ error: `someone on this trip is already called ${displayName}` });
 
 export const tripRoutes = new Hono<AuthenticatedEnv>()
   .use("*", requireSession())
@@ -232,11 +249,14 @@ export const tripRoutes = new Hono<AuthenticatedEnv>()
     if (membership === undefined) return tripNotFound(c);
     if (membership.role !== "owner") return c.json({ error: "owner only" }, 403);
 
+    const input = c.req.valid("json");
+    if (await nameTaken(tripId, input.displayName)) return c.json(nameTakenError(input.displayName), 409);
+
     // No userId: a seat exists before, and possibly without ever, being
     // claimed by an account (D8).
     const [participant] = await getDb()
       .insert(tripParticipants)
-      .values({ tripId, ...c.req.valid("json") })
+      .values({ tripId, ...input })
       .returning();
 
     return c.json(participant, 201);
@@ -269,6 +289,25 @@ export const tripRoutes = new Hono<AuthenticatedEnv>()
       if ((counted?.owners ?? 0) <= 1) {
         return c.json({ error: "a trip must keep at least one owner" }, 409);
       }
+    }
+
+    // Their shares would cascade away and leave expenses that no longer add
+    // up; what they paid and were paid would refuse the delete outright.
+    const [paid, shares, payments] = await Promise.all([
+      getDb().select({ id: expenses.id }).from(expenses).where(eq(expenses.paidByParticipantId, participantId)).limit(1),
+      getDb().select({ id: expenseShares.expenseId }).from(expenseShares).where(eq(expenseShares.participantId, participantId)).limit(1),
+      getDb()
+        .select({ id: settlements.id })
+        .from(settlements)
+        .where(or(eq(settlements.fromParticipantId, participantId), eq(settlements.toParticipantId, participantId)))
+        .limit(1),
+    ]);
+
+    if (paid.length + shares.length + payments.length > 0) {
+      return c.json(
+        { error: `${target.displayName} is on an expense or a payment; remove those first` },
+        409,
+      );
     }
 
     await getDb().delete(tripParticipants).where(eq(tripParticipants.id, participantId));
@@ -316,6 +355,10 @@ export const tripRoutes = new Hono<AuthenticatedEnv>()
       if ((counted?.owners ?? 0) <= 1) {
         return c.json({ error: "a trip must keep at least one owner" }, 409);
       }
+    }
+
+    if (patch.displayName !== undefined && (await nameTaken(tripId, patch.displayName, participantId))) {
+      return c.json(nameTakenError(patch.displayName), 409);
     }
 
     const [updated] = await getDb()

@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import type { ZodType } from "zod";
+import { z, type ZodType } from "zod";
 
 /**
  * Validates a JSON body and, on failure, answers in the same shape as every
@@ -20,3 +20,11 @@ export const jsonBody = <T extends ZodType>(schema: T) =>
 
     return c.json({ error: path === "" ? message : `${path}: ${message}` }, 400);
   });
+
+const CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+
+/** ISO 4217, checked against the codes Intl can format. Stored uppercase so totals group correctly (D12). */
+export const currencyCode = z
+  .string()
+  .transform((value) => value.toUpperCase())
+  .refine((value) => CURRENCIES.has(value), "not a currency code");

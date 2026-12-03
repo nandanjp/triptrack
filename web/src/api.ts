@@ -229,6 +229,8 @@ export const api = {
   trip: (id: string): Promise<TripDetail> => call<TripDetail>(`/api/trips/${id}`),
   createTrip: (trip: NewTrip): Promise<TripSummary> =>
     call<TripSummary>("/api/trips", { method: "POST", body: JSON.stringify(trip) }),
+  updateTrip: (id: string, patch: Partial<NewTrip>): Promise<unknown> =>
+    call(`/api/trips/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteTrip: (id: string): Promise<unknown> =>
     call(`/api/trips/${id}`, { method: "DELETE" }),
 

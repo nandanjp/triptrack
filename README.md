@@ -38,6 +38,9 @@ watched working.
       settled bill as it scrolls (ADR-0013). Sign-in moves to `/login`.
 - [x] **7c — A planner with some life.** Stepped dialogs, a first-day walkthrough for
       a new trip, and colour, icons and arrival animations throughout (ADR-0014).
+- [x] **7d — Fixes from the first real trip.** Dated days keep date order and can be
+      redated, a trip can be edited, deletes that take things with them ask first, and
+      ordinary mistakes are answered in words instead of a 500 (ADR-0015).
 - [ ] **8 — Photos.** Resolves the deferred storage decision (Garage versus a PVC),
       then upload and attachment to days and entries.
 

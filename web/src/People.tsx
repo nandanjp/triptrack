@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Copy, Link2, Pencil, Trash2, UserPlus } from "lucide-react";
 import { api, type Participant } from "./api.ts";
 import { Avatar } from "@/components/avatar.tsx";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Badge } from "@/ui/badge.tsx";
 import { Button } from "@/ui/button.tsx";
 import { Input } from "@/ui/input.tsx";
@@ -26,14 +27,17 @@ export function People({
   /** Keyed by seat. The token is shown once and cannot be fetched again. */
   const [links, setLinks] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
 
   const act = async (fn: () => Promise<unknown>) => {
     setError(null);
     try {
       await fn();
       onChange();
+      return true;
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     }
   };
 
@@ -81,7 +85,7 @@ export function People({
                     <Button type="submit" size="sm" variant="primary">
                       Save
                     </Button>
-                    <Button variant="secondary" size="sm" onClick={() => setRenaming(null)}>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setRenaming(null)}>
                       Cancel
                     </Button>
                   </form>
@@ -131,7 +135,14 @@ export function People({
                             variant="ghost"
                             size="icon"
                             aria-label={`Remove ${person.displayName}`}
-                            onClick={() => act(() => api.removeParticipant(tripId, person.id))}
+                            onClick={() =>
+                              setConfirming({
+                                title: `Remove ${person.displayName}?`,
+                                description: "They come off the trip and off every plan they were down for.",
+                                label: "Remove",
+                                run: () => act(() => api.removeParticipant(tripId, person.id)),
+                              })
+                            }
                           >
                             <Trash2 />
                           </Button>
@@ -172,10 +183,11 @@ export function People({
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                void act(async () => {
-                  await api.addParticipant(tripId, newName);
-                  setNewName("");
-                });
+                // Cleared before the request, not after: a second name typed
+                // while the first is in flight would otherwise be glued to it.
+                const name = newName;
+                setNewName("");
+                void act(() => api.addParticipant(tripId, name)).then((ok) => !ok && setNewName(name));
               }}
             >
               <Input
@@ -196,6 +208,8 @@ export function People({
       </Panel>
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
+
+      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
     </div>
   );
 }

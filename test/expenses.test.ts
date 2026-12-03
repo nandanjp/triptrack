@@ -356,3 +356,14 @@ test("validation failures answer in the normal error shape, not a Zod dump", nee
   assert.ok(!("issues" in payload), "no raw Zod issue list");
   assert.match(String(payload.error), /description/);
 });
+
+test("an amount past the column's range and a made-up currency are refused", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+  const spend = (body: object) =>
+    h.app().request(`/api/trips/${tripId}/expenses`, h.authed(me.cookie, "POST", { description: "x", ...body }));
+
+  assert.equal((await spend({ amountMinor: 99_999_999_999_999, currency: "CAD" })).status, 400);
+  assert.equal((await spend({ amountMinor: 100, currency: "ZZZ" })).status, 400);
+  assert.equal((await spend({ amountMinor: 100, currency: "krw" })).status, 201);
+});

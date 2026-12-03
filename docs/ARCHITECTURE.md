@@ -275,3 +275,4 @@ here.
 | 0012 | The shared Notion kit, copied in |
 | 0013 | A public front page that tells one trip from start to finish |
 | 0014 | A first-day walkthrough, stepped dialogs, and one colour language |
+| 0015 | Dated days keep date order, names are taken once, and deletes ask first |

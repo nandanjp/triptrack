@@ -19,7 +19,8 @@ import {
   tripParticipants,
 } from "../db/schema.ts";
 import { membershipFor, tripNotFound } from "../trips/authorize.ts";
-import { closeGapAt, openGapAt, shiftTripDates } from "./day-numbering.ts";
+import { isUniqueViolation } from "../db/errors.ts";
+import { closeGapAt, dayNumberForDate, openGapAt, redateDay, shiftTripDates } from "./day-numbering.ts";
 
 const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
 const clockTime = z.string().regex(/^\d{2}:\d{2}$/, "expected HH:MM");
@@ -31,6 +32,9 @@ const placeInput = z.object({
   lng: z.number().min(-180).max(180).optional(),
   country: z.string().trim().length(2).optional(),
 });
+
+const DAY_DATE_UNIQUE = "trip_days_trip_date_unique";
+const DAY_DATE_TAKEN = "there is already a day on that date";
 
 const newDay = z.object({
   date: localDate.nullish(),
@@ -152,10 +156,18 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
       const tripId = await requireMember(c);
       if (tripId === undefined) return tripNotFound(c);
 
-      const [location] = await getDb()
-        .insert(tripLocations)
-        .values({ tripId, ...c.req.valid("json") })
-        .returning();
+      const input = c.req.valid("json");
+
+      // "Seoul" and "seoul" are one place, which the index (exact match) would let through.
+      const [existing] = await getDb()
+        .select({ name: tripLocations.name })
+        .from(tripLocations)
+        .where(and(eq(tripLocations.tripId, tripId), sql`lower(${tripLocations.name}) = lower(${input.name})`))
+        .limit(1);
+
+      if (existing !== undefined) return c.json({ error: `${existing.name} is already an area` }, 409);
+
+      const [location] = await getDb().insert(tripLocations).values({ tripId, ...input }).returning();
 
       return c.json(location, 201);
     },
@@ -278,10 +290,14 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
         .from(tripDays)
         .where(eq(tripDays.tripId, tripId));
 
+      // Asked for a position, it gets that one. Otherwise a dated day goes
+      // where its date belongs and an undated one goes last.
+      const at = atDayNumber ?? (date == null ? undefined : await dayNumberForDate(tx, tripId, date));
+
       let dayNumber = next;
-      if (atDayNumber !== undefined && atDayNumber < next) {
-        await openGapAt(tx, tripId, atDayNumber);
-        dayNumber = atDayNumber;
+      if (at !== undefined && at < next) {
+        await openGapAt(tx, tripId, at);
+        dayNumber = at;
       }
 
       const [created] = await tx
@@ -298,8 +314,12 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
       }
 
       return created;
+    }).catch((error: unknown) => {
+      if (isUniqueViolation(error, DAY_DATE_UNIQUE)) return undefined;
+      throw error;
     });
 
+    if (day === undefined) return c.json({ error: DAY_DATE_TAKEN }, 409);
     return c.json(day, 201);
   })
 
@@ -421,15 +441,17 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
 
       if (day === undefined) return undefined;
 
-      if (date !== undefined || notes !== undefined) {
+      if (date === null || notes !== undefined) {
         await tx
           .update(tripDays)
           .set({
-            ...(date === undefined ? {} : { date }),
+            ...(date === null ? { date } : {}),
             ...(notes === undefined ? {} : { notes }),
           })
           .where(eq(tripDays.id, dayId));
       }
+
+      if (date != null && date !== day.date) await redateDay(tx, tripId, day, date);
 
       // Replace wholesale: the array is ordered, so a diff would have to
       // rewrite the positions anyway.
@@ -444,8 +466,12 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
 
       const [after] = await tx.select().from(tripDays).where(eq(tripDays.id, dayId)).limit(1);
       return after;
+    }).catch((error: unknown) => {
+      if (isUniqueViolation(error, DAY_DATE_UNIQUE)) return DAY_DATE_TAKEN;
+      throw error;
     });
 
+    if (updated === DAY_DATE_TAKEN) return c.json({ error: DAY_DATE_TAKEN }, 409);
     return updated === undefined ? c.json({ error: "day not found" }, 404) : c.json(updated);
   })
 
