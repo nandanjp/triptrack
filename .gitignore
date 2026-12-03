@@ -10,6 +10,9 @@ dist/
 .env.*
 !.env.example
 
+# Photos uploaded in dev and by the tests
+.data/
+
 # Local tooling
 .DS_Store
 coverage/

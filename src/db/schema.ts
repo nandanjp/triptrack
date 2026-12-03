@@ -571,3 +571,41 @@ export const settlements = pgTable(
 );
 
 export type Settlement = typeof settlements.$inferSelect;
+
+/**
+ * A memory pinned to a trip, and usually to a day (ADR-0018). The bytes are two
+ * small JPEGs on the volume, named by this row's id; the original was never
+ * uploaded.
+ */
+export const photos = pgTable(
+  "photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tripId: uuid("trip_id")
+      .notNull()
+      .references(() => trips.id, { onDelete: "cascade" }),
+    /** Null is a photo of the trip that belongs to no particular day. */
+    dayId: uuid("day_id").references(() => tripDays.id, { onDelete: "set null" }),
+    entryId: uuid("entry_id").references(() => dayEntries.id, { onDelete: "set null" }),
+    /** SHA-256 of the original, so the same file is not added to a trip twice. */
+    sourceHash: text("source_hash").notNull(),
+    /**
+     * `YYYY-MM-DDTHH:MM:SS` off the camera's clock. Text, not a timestamp: it
+     * has no zone and must come back exactly as it went in.
+     */
+    takenAt: text("taken_at"),
+    lat: doublePrecision("lat"),
+    lng: doublePrecision("lng"),
+    /** Of the display copy, so the page can lay a grid out before any image loads. */
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    addedByParticipantId: uuid("added_by_participant_id").references(() => tripParticipants.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("photos_trip_source_unique").on(table.tripId, table.sourceHash),
+    index("photos_day_idx").on(table.dayId),
+  ],
+);

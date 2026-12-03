@@ -18,6 +18,13 @@ export const publicScheme = (): string => process.env.PUBLIC_SCHEME ?? "http";
 /** Where the generated SQL lives in the image. */
 export const migrationsDir = (): string => process.env.MIGRATIONS_DIR ?? "./drizzle";
 
+/**
+ * Where photo files are kept (ADR-0018). In the cluster this is the mounted
+ * volume; unset, it is a directory beside the code, which is what dev and the
+ * tests use.
+ */
+export const photoDir = (): string => process.env.PHOTO_DIR ?? "./.data/photos";
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (value === undefined || value === "") {

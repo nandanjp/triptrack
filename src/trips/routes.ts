@@ -16,6 +16,7 @@ import {
   trips,
 } from "../db/schema.ts";
 import { membershipFor, tripNotFound } from "./authorize.ts";
+import { removeTripPhotos } from "../photos/store.ts";
 import { issueToken } from "./invite-token.ts";
 import { TRIP_COLORS, TRIP_COVERS, TRIP_ICONS } from "./look.ts";
 import { newShareToken, shareUrlFor } from "./share-routes.ts";
@@ -249,8 +250,10 @@ export const tripRoutes = new Hono<AuthenticatedEnv>()
     if (membership === undefined) return tripNotFound(c);
     if (membership.role !== "owner") return c.json({ error: "owner only" }, 403);
 
-    // Participants and invites cascade; nothing else references a trip yet.
+    // Everything in the database cascades from the trip. Its photo files do
+    // not, so they go after the rows that named them.
     await getDb().delete(trips).where(eq(trips.id, tripId));
+    await removeTripPhotos(tripId);
     return c.body(null, 204);
   })
 

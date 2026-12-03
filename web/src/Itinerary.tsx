@@ -3,7 +3,9 @@ import {
   BedDouble,
   Ban,
   CalendarDays,
+  Camera,
   Check,
+  ImagePlus,
   CornerDownRight,
   MapPin,
   MoreHorizontal,
@@ -20,6 +22,7 @@ import {
   type Entry,
   type EntryKind,
   type ItineraryLocation,
+  type Photo,
   type Participant,
 } from "./api.ts";
 import { cn } from "@/lib/utils.ts";
@@ -27,6 +30,10 @@ import { Badge, tagColorFor } from "@/ui/badge.tsx";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { ENTRY_KINDS, KindPicker } from "@/components/kind-picker.tsx";
+import { PhotoStrip } from "@/components/photo-strip.tsx";
+import { PhotoViewer } from "@/components/photo-viewer.tsx";
+import { UploadStatus } from "@/components/upload-status.tsx";
+import { usePhotoUpload } from "@/lib/photo-upload.ts";
 import { Button } from "@/ui/button.tsx";
 import {
   DropdownMenu,
@@ -92,6 +99,12 @@ export function Itinerary({
   const [days, setDays] = useState<Day[] | null>(null);
   const [locations, setLocations] = useState<ItineraryLocation[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  /** The photo open in the viewer, and the day whose photos it steps through. */
+  const [viewing, setViewing] = useState<{ photoId: string; dayId: string } | null>(null);
+  /** The day the file chooser was opened from. */
+  const addingTo = useRef<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [newArea, setNewArea] = useState("");
   const [newDayDate, setNewDayDate] = useState("");
@@ -110,11 +123,12 @@ export function Itinerary({
   }, [guide, days]);
 
   const load = () => {
-    Promise.all([api.days(tripId), api.locations(tripId), api.bookings(tripId)])
-      .then(([d, l, b]) => {
+    Promise.all([api.days(tripId), api.locations(tripId), api.bookings(tripId), api.photos(tripId)])
+      .then(([d, l, b, p]) => {
         setDays(d);
         setLocations(l);
         setBookings(b);
+        setPhotos(p);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   };
@@ -143,6 +157,8 @@ export function Itinerary({
     clear();
     void act(fn).then((ok) => !ok && restore());
   };
+
+  const upload = usePhotoUpload(tripId, load);
 
   const draftFor = (dayId: string) => drafts[dayId] ?? emptyDraft;
   const lodgings = bookings.filter((b) => b.kind === "lodging");
@@ -514,6 +530,7 @@ export function Itinerary({
                         <EntryRow
                           key={entry.id}
                           entry={entry}
+                          photoCount={photos.filter((p) => p.entryId === entry.id).length}
                           participantCount={participants.length}
                           onDone={() => act(() => api.setEntryStatus(tripId, entry.id, "done"))}
                           onSkip={() => act(() => api.setEntryStatus(tripId, entry.id, "skipped"))}
@@ -558,6 +575,35 @@ export function Itinerary({
                         Add
                       </Button>
                     </form>
+
+                    {/* The day's photos, with the way to add more at the end of the row. A day
+                        with none shows only the button, and only when the day is hovered. */}
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      <PhotoStrip
+                        tripId={tripId}
+                        size="sm"
+                        photos={photos.filter((p) => p.dayId === day.id)}
+                        onOpen={(photo) => setViewing({ photoId: photo.id, dayId: day.id })}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Add photos to ${day.date === null ? `day ${day.dayNumber}` : weekday(day.date)}`}
+                        title="Add photos to this day"
+                        disabled={upload.report?.running === true}
+                        onClick={() => {
+                          addingTo.current = day.id;
+                          picker.current?.click();
+                        }}
+                        className={cn(
+                          "flex h-16 items-center gap-1.5 rounded-control px-3 text-sm text-ink-tertiary shadow-[inset_0_0_0_1px_var(--hairline)] transition-[color,background-color,opacity] hover:bg-tint-hover hover:text-ink disabled:pointer-events-none",
+                          photos.every((p) => p.dayId !== day.id) &&
+                            "h-7 px-2 opacity-0 shadow-none max-md:opacity-100 group-hover/day:opacity-100 focus-visible:opacity-100",
+                        )}
+                      >
+                        <ImagePlus className="size-4" />
+                        {photos.every((p) => p.dayId !== day.id) && "Add photos"}
+                      </button>
+                    </div>
                   </div>
                 </li>
               );
@@ -593,6 +639,38 @@ export function Itinerary({
 
       {error !== null && <p className="text-sm text-danger">{error}</p>}
 
+      {/* Fixed to the corner: the day being added to may be far down the page. */}
+      {upload.report !== null && (
+        <div className="fixed right-4 bottom-4 z-40 w-80 max-w-[calc(100vw-2rem)] shadow-popover">
+          <UploadStatus report={upload.report} onDismiss={upload.dismiss} />
+        </div>
+      )}
+
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(event) => {
+          // Added from a day, they go on that day whatever the camera's clock says.
+          void upload.add([...(event.target.files ?? [])].filter((f) => f.type.startsWith("image/")), addingTo.current ?? undefined);
+          event.target.value = "";
+        }}
+      />
+
+      <PhotoViewer
+        tripId={tripId}
+        photos={viewing === null ? [] : photos.filter((p) => p.dayId === viewing.dayId)}
+        days={days}
+        openId={viewing?.photoId ?? null}
+        onOpenChange={(id) => setViewing(id === null || viewing === null ? null : { ...viewing, photoId: id })}
+        onChange={() => {
+          load();
+          onChange();
+        }}
+      />
+
       <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
       <FirstDayDialog
@@ -612,12 +690,15 @@ export function Itinerary({
 
 function EntryRow({
   entry,
+  photoCount,
   participantCount,
   onDone,
   onSkip,
   onDelete,
 }: {
   entry: Entry;
+  /** Photos that go with this plan in particular. */
+  photoCount: number;
   participantCount: number;
   onDone: () => void;
   onSkip: () => void;
@@ -663,6 +744,12 @@ function EntryRow({
         {partial && (
           <span className="ml-2 text-sm text-ink-secondary">
             {entry.attendees.map((a) => a.displayName).join(", ")}
+          </span>
+        )}
+        {photoCount > 0 && (
+          <span className="numeric ml-2 inline-flex items-center gap-1 align-middle text-caption text-ink-tertiary" title={`${photoCount} ${photoCount === 1 ? "photo" : "photos"}`}>
+            <Camera className="size-3.5" />
+            {photoCount}
           </span>
         )}
         {entry.replacedByEntryId !== null && (

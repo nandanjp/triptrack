@@ -45,7 +45,9 @@ there is no reason to send it to the server at all.
   and `/thumb`, private and cacheable for a year, since the bytes never change.
 - **The volume** is a static `local` PersistentVolume at `/mnt/drive1/triptrack`, pinned
   to the node, `Retain`, declared in the chart the way `vault` declares its own. The app
-  deployment becomes `Recreate` and gains an `fsGroup`.
+  deployment gains an `fsGroup`. *(Amended when built: it stays a rolling update. The
+  volume is `ReadWriteOnce`, which limits it to one node, not one pod, and both pods
+  of a rollout are on the same node.)*
 - **Formats.** Whatever the browser can decode is accepted. JPEG everywhere; HEIC where
   the browser has a decoder.
 
@@ -71,9 +73,9 @@ there is no reason to send it to the server at all.
 - **The server takes the time and place on trust**, as it takes the image.
 - **Capture time is the camera's clock.** A camera left on home time puts photos on the
   wrong day. Moving a photo to another day has to be easy.
-- **The app is no longer stateless.** A deploy stops the old pod before starting the
-  new one, so there is a gap of a few seconds, and the volume-permission failure this
-  repo avoided so far becomes possible.
+- **The app is no longer stateless.** The volume-permission failure this repo avoided
+  so far becomes possible, and two pods write to the directory at once during a
+  rollout, which is safe only because every photo is written under a name of its own.
 - **The directory must be made on the node by hand** before the first sync, and the
   chart names the node, as in `vault`.
 - **Deleting a photo is a row and two files.** A crash between them leaves orphans, and

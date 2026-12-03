@@ -128,6 +128,34 @@ gh api repos/nandanjp/triptrack/hooks -X POST \
 `argocd-secret` is **shared across every repository** pointed at this Argo CD. Read the
 existing value, as above; do not overwrite it.
 
+## Photo storage — once, by hand, before the photos release is merged
+
+Photo files live on the data disk at `/mnt/drive1/triptrack`, through a `local`
+PersistentVolume the chart declares (ADR-0018). Kubernetes does not create a `local`
+volume's path, so it has to exist on the node first:
+
+```sh
+ssh homelab "sudo mkdir -p /mnt/drive1/triptrack && df -h /mnt/drive1"
+```
+
+No `chown` is needed: the pod's `fsGroup` takes ownership on first mount, as it does for
+vault. If uploads fail, the app's log says at boot whether the directory is writable.
+
+If the release is merged before the directory exists, nothing breaks: the new pod waits
+in `ContainerCreating`, the old one keeps serving, and the rollout finishes within a
+minute or two of the directory being made.
+
+The volume is `Retain` and annotated `Prune=false`, so deleting the Application leaves
+the files. It also leaves the volume `Released`, which does not rebind until its
+`claimRef` is cleared:
+
+```sh
+kubectl patch pv triptrack-photos --type=json -p '[{"op":"remove","path":"/spec/claimRef"}]'
+```
+
+There is no backup. The copies here are small and the full-size photos are wherever they
+were taken.
+
 ## Verify the pipeline
 
 Step 1 is not done until an empty commit changes the reported version with no manual

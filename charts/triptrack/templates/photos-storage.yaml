@@ -1,0 +1,49 @@
+# Where photo files live (ADR-0018): a statically defined volume on the data
+# disk. local-path cannot be pointed there reliably, because k3s reverts the
+# local-path-config edit on restart and the next claim silently lands on the OS
+# disk. The same arrangement as vault's library.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Chart.Name }}-photos
+  labels:
+    app: {{ .Chart.Name }}
+  annotations:
+    # Holds every photo; never prune on a manifest rename.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  capacity:
+    storage: {{ .Values.photos.size }}
+  accessModes:
+    - ReadWriteOnce
+  # Deleting the application leaves the files on the disk.
+  persistentVolumeReclaimPolicy: Retain
+  # Matches the claim below and nothing else; there is no StorageClass object.
+  storageClassName: {{ .Chart.Name }}-photos
+  local:
+    path: {{ .Values.photos.hostPath }}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - {{ .Values.photos.node }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Chart.Name }}-photos
+  labels:
+    app: {{ .Chart.Name }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Chart.Name }}-photos
+  volumeName: {{ .Chart.Name }}-photos
+  resources:
+    requests:
+      storage: {{ .Values.photos.size }}
