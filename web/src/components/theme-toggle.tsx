@@ -1,43 +1,21 @@
-import { Monitor, Moon, Sun } from "lucide-react";
-import { useTheme, type Theme } from "@/lib/theme.tsx";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "@/lib/theme.tsx";
 import { Button } from "@/ui/button.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu.tsx";
+import { Tooltip } from "@/ui/tooltip.tsx";
 
-const OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "Match system", icon: Monitor },
-];
-
+/**
+ * One button between light and dark, as in the sibling apps. Until it is pressed
+ * the app follows the system; pressing it is a choice, and the choice is kept.
+ */
 export function ThemeToggle() {
-  const { theme, resolved, setTheme } = useTheme();
-  const Icon = resolved === "dark" ? Moon : Sun;
+  const { resolved, setTheme } = useTheme();
+  const next = resolved === "dark" ? "light" : "dark";
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Appearance">
-          <Icon />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
-          {OPTIONS.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value}>
-              <option.icon />
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Tooltip content="Toggle theme" side="bottom">
+      <Button variant="ghost" size="icon-sm" aria-label={`Switch to ${next} mode`} onClick={() => setTheme(next)}>
+        {resolved === "dark" ? <Moon /> : <Sun />}
+      </Button>
+    </Tooltip>
   );
 }

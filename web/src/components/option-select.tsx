@@ -1,12 +1,9 @@
-import { Select } from "@/ui/select.tsx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select.tsx";
 import { cn } from "@/lib/utils.ts";
 
 export type Option = { value: string; label: string };
 
-/**
- * The kit's select for a flat option list. It is the platform's own control
- * under the styling, so a phone opens its native picker.
- */
+/** The kit's select for a flat list of options, which is every select this app has. */
 export function OptionSelect({
   value,
   onValueChange,
@@ -25,17 +22,18 @@ export function OptionSelect({
   "aria-label"?: string;
 }) {
   return (
-    <Select value={value} onChange={(e) => onValueChange(e.target.value)} aria-label={ariaLabel} className={cn(size === "sm" && "h-7", className)}>
-      {placeholder !== undefined && (
-        <option value="" disabled>
-          {placeholder}
-        </option>
-      )}
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
+    // Radix keeps the empty string for "nothing chosen", so it is passed as undefined.
+    <Select value={value === "" ? undefined : value} onValueChange={onValueChange}>
+      <SelectTrigger aria-label={ariaLabel} className={cn(size === "sm" && "h-7", className)}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
     </Select>
   );
 }

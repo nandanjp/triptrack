@@ -38,7 +38,12 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu.tsx";
+import { Calendar, focusCalendarDay } from "@/ui/calendar.tsx";
+import { DatePicker } from "@/ui/date-picker.tsx";
 import { Input } from "@/ui/input.tsx";
+import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover.tsx";
+import { TimePicker } from "@/ui/time-picker.tsx";
+import { fromISODate, toISODate } from "@/lib/dates.ts";
 import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
@@ -92,7 +97,7 @@ export function Itinerary({
   const [newDayDate, setNewDayDate] = useState("");
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [firstDay, setFirstDay] = useState(false);
-  /** The day whose date is being edited in place. */
+  /** The day whose date calendar is open. */
   const [dating, setDating] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
 
@@ -293,38 +298,46 @@ export function Itinerary({
                   <div className="min-w-0 pt-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <h3 className="numeric flex items-center gap-2 font-medium text-ink">
-                        {dating === day.id ? (
-                          <Input
-                            type="date"
-                            defaultValue={day.date ?? ""}
-                            autoFocus
-                            aria-label={`Date for day ${day.dayNumber}`}
-                            className="numeric h-7 w-40 py-0.5 text-sm font-normal"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") e.currentTarget.blur();
-                              if (e.key === "Escape") {
-                                // Leave with the date it came in with, which saves nothing.
-                                e.currentTarget.value = day.date ?? "";
-                                e.currentTarget.blur();
-                              }
-                            }}
-                            // Saved on leaving the field: a date input fires a change for every segment typed.
-                            onBlur={(e) => {
-                              const next = e.currentTarget.value === "" ? null : e.currentTarget.value;
-                              setDating(null);
-                              if (next !== day.date) void act(() => api.patchDay(tripId, day.id, { date: next }));
-                            }}
-                          />
-                        ) : (
-                          <button
-                            type="button"
-                            title="Change the date"
-                            onClick={() => setDating(day.id)}
-                            className="-mx-1 rounded-control px-1 transition-colors hover:bg-tint-hover"
-                          >
-                            {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
-                          </button>
-                        )}
+                        <Popover open={dating === day.id} onOpenChange={(open) => setDating(open ? day.id : null)}>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              title="Change the date"
+                              className="-mx-1 rounded-control px-1 transition-colors hover:bg-tint-hover data-[state=open]:bg-tint-hover"
+                            >
+                              {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto" onOpenAutoFocus={focusCalendarDay}>
+                            <Calendar
+                              mode="single"
+                              required
+                              selected={fromISODate(day.date)}
+                              defaultMonth={fromISODate(day.date) ?? fromISODate(days.findLast((d) => d.date !== null)?.date) ?? fromISODate(startDate)}
+                              // A date another day already has cannot be taken.
+                              disabled={days.flatMap((d) => (d.id === day.id ? [] : (fromISODate(d.date) ?? [])))}
+                              onSelect={(picked: Date) => {
+                                setDating(null);
+                                const next = toISODate(picked);
+                                if (next !== day.date) void act(() => api.patchDay(tripId, day.id, { date: next }));
+                              }}
+                            />
+                            {day.date !== null && (
+                              <div className="flex justify-end border-t border-hairline p-1.5">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setDating(null);
+                                    void act(() => api.patchDay(tripId, day.id, { date: null }));
+                                  }}
+                                >
+                                  Remove the date
+                                </Button>
+                              </div>
+                            )}
+                          </PopoverContent>
+                        </Popover>
                         {day.date === now && <Badge color="blue">today</Badge>}
                         {day.date !== null && ((startDate !== null && day.date < startDate) || (endDate !== null && day.date > endDate)) && (
                           <Badge color="orange">outside the trip's dates</Badge>
@@ -526,14 +539,12 @@ export function Itinerary({
                       }}
                     >
                       <KindPicker value={draft.kind} onChange={(kind) => setDrafts((prev) => ({ ...prev, [day.id]: { ...draft, kind } }))} />
-                      <Input
-                        type="time"
-                        value={draft.startsAt}
-                        onChange={(e) =>
-                          setDrafts((prev) => ({ ...prev, [day.id]: { ...draft, startsAt: e.target.value } }))
-                        }
-                        className="numeric h-7 w-30 py-0.5 text-sm"
+                      <TimePicker
+                        value={draft.startsAt === "" ? null : draft.startsAt}
+                        onChange={(next) => setDrafts((prev) => ({ ...prev, [day.id]: { ...draft, startsAt: next ?? "" } }))}
+                        placeholder="Time"
                         aria-label="Time"
+                        className="w-28 [&>button]:h-7"
                       />
                       <Input
                         value={draft.title}
@@ -563,12 +574,14 @@ export function Itinerary({
               submit(() => setNewDayDate(""), () => setNewDayDate(date), () => api.addDay(tripId, { date: date === "" ? null : date }));
             }}
           >
-            <Input
-              type="date"
-              value={newDayDate}
-              onChange={(e) => setNewDayDate(e.target.value)}
-              className="numeric h-8 w-40 text-sm"
+            <DatePicker
+              value={newDayDate === "" ? null : newDayDate}
+              onChange={(next) => setNewDayDate(next ?? "")}
+              // Opens where the trip has got to, not on today's month.
+              openTo={days.findLast((d) => d.date !== null)?.date ?? startDate}
+              placeholder="No date"
               aria-label="Date for the new day"
+              className="w-48"
             />
             <Button variant="secondary" type="submit" size="sm">
               <Plus />

@@ -235,7 +235,7 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
         </TabsContent>
 
         <TabsContent className="pt-6" value="bookings">
-          <Bookings tripId={trip.id} version={version} onChange={bump} />
+          <Bookings tripId={trip.id} startDate={trip.startDate} version={version} onChange={bump} />
         </TabsContent>
 
         <TabsContent className="pt-6" value="money">

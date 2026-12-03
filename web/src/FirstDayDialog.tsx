@@ -5,7 +5,9 @@ import { Field } from "@/components/field.tsx";
 import { KindPicker } from "@/components/kind-picker.tsx";
 import { finePointer } from "@/lib/pointer.ts";
 import { Button } from "@/ui/button.tsx";
+import { DatePicker } from "@/ui/date-picker.tsx";
 import { Input } from "@/ui/input.tsx";
+import { TimePicker } from "@/ui/time-picker.tsx";
 import { StepDialog } from "@/ui/step-dialog.tsx";
 
 const STEPS = ["Where", "When", "First plan"] as const;
@@ -125,16 +127,16 @@ export function FirstDayDialog({
 
         {step === 1 && (
           <Field label="Date" hint={startDate !== null && date === startDate ? "The day the trip starts." : undefined}>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus={finePointer()} className="numeric" />
+            <DatePicker value={date === "" ? null : date} onChange={(next) => setDate(next ?? "")} openTo={startDate} placeholder="No date yet" />
           </Field>
         )}
 
         {step === 2 && (
           <>
             <KindPicker size="lg" value={kind} onChange={setKind} />
-            <div className="grid grid-cols-[7.5rem_1fr] gap-3">
+            <div className="grid grid-cols-[8.5rem_1fr] gap-3">
               <Field label="Time">
-                <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="numeric" />
+                <TimePicker value={time === "" ? null : time} onChange={(next) => setTime(next ?? "")} placeholder="Any time" />
               </Field>
               <Field label="What">
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Land, drop the bags" autoFocus={finePointer()} />

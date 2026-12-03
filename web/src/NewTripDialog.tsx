@@ -7,6 +7,7 @@ import { OptionSelect } from "@/components/option-select.tsx";
 import { CURRENCIES } from "@/lib/currencies.ts";
 import { finePointer } from "@/lib/pointer.ts";
 import { Button } from "@/ui/button.tsx";
+import { DateRangePicker } from "@/ui/date-picker.tsx";
 import { Input } from "@/ui/input.tsx";
 import { StepDialog } from "@/ui/step-dialog.tsx";
 
@@ -124,14 +125,15 @@ export function NewTripDialog({
         )}
 
         {step === 1 && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Starts">
-              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} autoFocus={finePointer()} />
-            </Field>
-            <Field label="Ends">
-              <Input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
-            </Field>
-          </div>
+          <Field label="Dates" hint="The first day, then the last. One day on its own is fine.">
+            <DateRangePicker
+              value={{ from: startDate === "" ? null : startDate, to: endDate === "" ? null : endDate }}
+              onChange={(range) => {
+                setStartDate(range.from ?? "");
+                setEndDate(range.to ?? "");
+              }}
+            />
+          </Field>
         )}
 
         {step === 2 && (

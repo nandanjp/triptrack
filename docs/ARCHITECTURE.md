@@ -277,3 +277,4 @@ here.
 | 0014 | A first-day walkthrough, stepped dialogs, and one colour language |
 | 0015 | Dated days keep date order, names are taken once, and deletes ask first |
 | 0016 | A trip's look is three names, not an upload |
+| 0017 | The kit's pickers replace the platform's; the theme control is one button |
