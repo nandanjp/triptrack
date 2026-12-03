@@ -91,7 +91,7 @@ Cancellations and partial refunds are recorded as **negative expenses against th
 booking**, so a cancellation fee is representable without special-casing anything.
 
 ### TripDay
-`trip_id`, `day_number`, `date?`, `notes?`, `lodging_booking_id?`
+`trip_id`, `day_number`, `date?`, `lodging_booking_id?`, and a `Document` of notes, pictures and links (ADR-0020)
 
 `day_number` is the stable identity; `date` is an attribute. This makes inserting a day
 mid-trip and shifting an entire trip's dates both cheap, and lets a trip exist with no

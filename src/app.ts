@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { authRoutes } from "./auth/routes.ts";
 import { bookingRoutes } from "./bookings/routes.ts";
+import { documentRoutes } from "./documents/routes.ts";
 import { expenseRoutes } from "./expenses/routes.ts";
 import { settlementRoutes } from "./expenses/settlement-routes.ts";
 import { itineraryRoutes } from "./itinerary/routes.ts";
@@ -38,6 +39,7 @@ export function createApp(options: AppOptions = {}): Hono {
   app.route("/api/trips", expenseRoutes);
   app.route("/api/trips", settlementRoutes);
   app.route("/api/trips", photoRoutes);
+  app.route("/api/trips", documentRoutes);
   // Mounted outside /api/trips because the preview must work when signed out.
   app.route("/api/invites", inviteRoutes);
   // Public by design: a read-only itinerary for anyone holding the link.

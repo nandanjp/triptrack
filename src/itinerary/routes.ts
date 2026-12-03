@@ -33,12 +33,24 @@ const placeInput = z.object({
   country: z.string().trim().length(2).optional(),
 });
 
+/**
+ * A day's columns as the API gives them. `notes` is left behind: a day's words
+ * live in its document now (ADR-0020), and the column goes once no pod reads it.
+ */
+const DAY = {
+  id: tripDays.id,
+  tripId: tripDays.tripId,
+  dayNumber: tripDays.dayNumber,
+  date: tripDays.date,
+  lodgingBookingId: tripDays.lodgingBookingId,
+  createdAt: tripDays.createdAt,
+};
+
 const DAY_DATE_UNIQUE = "trip_days_trip_date_unique";
 const DAY_DATE_TAKEN = "there is already a day on that date";
 
 const newDay = z.object({
   date: localDate.nullish(),
-  notes: z.string().max(10_000).nullish(),
   locationIds: z.array(z.string().uuid()).max(10).optional(),
   /** Omit to append; supply to insert, pushing that day and later ones down. */
   atDayNumber: z.number().int().positive().optional(),
@@ -46,7 +58,6 @@ const newDay = z.object({
 
 const patchDay = z.object({
   date: localDate.nullish(),
-  notes: z.string().max(10_000).nullish(),
   locationIds: z.array(z.string().uuid()).max(10).optional(),
 });
 
@@ -178,7 +189,7 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
     if (tripId === undefined) return tripNotFound(c);
 
     const days = await getDb()
-      .select()
+      .select(DAY)
       .from(tripDays)
       .where(eq(tripDays.tripId, tripId))
       .orderBy(asc(tripDays.dayNumber));
@@ -282,7 +293,7 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
     const tripId = await requireMember(c);
     if (tripId === undefined) return tripNotFound(c);
 
-    const { date, notes, locationIds, atDayNumber } = c.req.valid("json");
+    const { date, locationIds, atDayNumber } = c.req.valid("json");
 
     const day = await getDb().transaction(async (tx) => {
       const [{ next } = { next: 1 }] = await tx
@@ -302,8 +313,8 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
 
       const [created] = await tx
         .insert(tripDays)
-        .values({ tripId, dayNumber, date: date ?? null, notes: notes ?? null })
-        .returning();
+        .values({ tripId, dayNumber, date: date ?? null })
+        .returning(DAY);
 
       if (created === undefined) throw new Error("day insert returned no row");
 
@@ -430,7 +441,7 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
     if (tripId === undefined) return tripNotFound(c);
 
     const dayId = c.req.param("dayId");
-    const { date, notes, locationIds } = c.req.valid("json");
+    const { date, locationIds } = c.req.valid("json");
 
     const updated = await getDb().transaction(async (tx) => {
       const [day] = await tx
@@ -441,15 +452,7 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
 
       if (day === undefined) return undefined;
 
-      if (date === null || notes !== undefined) {
-        await tx
-          .update(tripDays)
-          .set({
-            ...(date === null ? { date } : {}),
-            ...(notes === undefined ? {} : { notes }),
-          })
-          .where(eq(tripDays.id, dayId));
-      }
+      if (date === null) await tx.update(tripDays).set({ date }).where(eq(tripDays.id, dayId));
 
       if (date != null && date !== day.date) await redateDay(tx, tripId, day, date);
 
@@ -464,7 +467,7 @@ export const itineraryRoutes = new Hono<AuthenticatedEnv>()
         }
       }
 
-      const [after] = await tx.select().from(tripDays).where(eq(tripDays.id, dayId)).limit(1);
+      const [after] = await tx.select(DAY).from(tripDays).where(eq(tripDays.id, dayId)).limit(1);
       return after;
     }).catch((error: unknown) => {
       if (isUniqueViolation(error, DAY_DATE_UNIQUE)) return DAY_DATE_TAKEN;

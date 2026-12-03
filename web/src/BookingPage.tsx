@@ -19,6 +19,7 @@ import { Property, PropertyList, QuietInput, quietField } from "@/ui/property.ts
 import { BOOKING_KINDS, bookingKind, nightsBooked, toLocalInput } from "@/components/booking-kinds.ts";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
+import { DocumentEditor } from "@/editor/document-editor.tsx";
 import { dayLabel } from "@/components/day-parts.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { PagePlaceholder } from "@/components/placeholders.tsx";
@@ -252,6 +253,11 @@ export function BookingPage({
           )}
         </Property>
       </PropertyList>
+
+      <section className="mt-9 -ml-12 max-md:-ml-10">
+        <h2 className={`${SECTION} pl-12 max-md:pl-10`}>Notes</h2>
+        <DocumentEditor key={booking.id} owner={{ tripId, kind: "bookings", id: booking.id }} />
+      </section>
 
       <section className="mt-9">
         <h2 className={SECTION}>Cost</h2>
