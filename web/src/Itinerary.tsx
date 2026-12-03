@@ -690,7 +690,9 @@ function EntryRow({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <span className="hidden shrink-0 opacity-0 transition-opacity group-hover/entry:opacity-100 focus-within:opacity-100 md:flex">
+      {/* Centred, and the bin the same height as the words beside it: a taller icon
+          button in a row that stretches its children sat a pixel or two off. */}
+      <span className="hidden shrink-0 items-center opacity-0 transition-opacity group-hover/entry:opacity-100 focus-within:opacity-100 md:flex">
         {entry.status !== "done" && (
           <Button variant="ghost" size="sm" onClick={onDone}>
             Done
@@ -701,7 +703,7 @@ function EntryRow({
             Skip
           </Button>
         )}
-        <Button variant="ghost" size="icon" aria-label={`Delete ${entry.title}`} onClick={onDelete}>
+        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${entry.title}`} onClick={onDelete}>
           <Trash2 />
         </Button>
       </span>
