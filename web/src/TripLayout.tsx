@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Camera, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil, type LucideIcon } from "lucide-react";
+import { SECTIONS } from "@/components/trip-sections.ts";
 import { api, type TripDetail as Trip } from "./api.ts";
+import { BookingPage } from "./BookingPage.tsx";
 import { Bookings } from "./Bookings.tsx";
+import { DayPage } from "./DayPage.tsx";
 import { EditTripDialog } from "./EditTripDialog.tsx";
 import { Expenses } from "./Expenses.tsx";
 import { Itinerary } from "./Itinerary.tsx";
@@ -9,7 +12,8 @@ import { People } from "./People.tsx";
 import { Photos } from "./Photos.tsx";
 import { Settlement } from "./Settlement.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
-import { navigate } from "./routing.ts";
+import { Link, navigate, tripPath, useCrumbs, type Crumb, type TripRoute, type TripSection } from "./routing.ts";
+import { cn } from "@/lib/utils.ts";
 import { Button } from "@/ui/button.tsx";
 import { Badge } from "@/ui/badge.tsx";
 import { tripLook } from "@/lib/trip-look.ts";
@@ -24,7 +28,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu.tsx";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/tabs.tsx";
 import { PagePlaceholder } from "@/components/placeholders.tsx";
 
 const longDate = (iso: string): string =>
@@ -34,9 +37,17 @@ const longDate = (iso: string): string =>
     year: "numeric",
   });
 
-const TABS = ["days", "bookings", "money", "photos", "people"];
+/** Settling up is a view of Money with an address of its own. */
+const SETTLE = "settle";
 
-export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; fresh: boolean; onTripChanged: () => void }) {
+/**
+ * A trip, and whichever of its pages the address names. The trip itself is
+ * loaded here once; each page loads what it shows. A section's own page wears
+ * the trip's cover and the row of sections; a single day or booking is a page
+ * of its own, and the trail in the top bar leads back.
+ */
+export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; fresh: boolean; onTripChanged: () => void }) {
+  const { tripId, section, item } = route;
   const [trip, setTrip] = useState<Trip | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Bumped when a change in one tab alters what another one shows. */
@@ -46,15 +57,12 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
   const [editOpen, setEditOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
-  // The tab lives in the hash, so a reload or a pasted link lands on the same one.
-  const [tab, setTab] = useState(() => {
-    const fromHash = window.location.hash.slice(1);
-    return TABS.includes(fromHash) ? fromHash : "days";
-  });
-  const showTab = (next: string) => {
-    setTab(next);
-    window.history.replaceState(null, "", next === "days" ? window.location.pathname : `#${next}`);
-  };
+
+  // Sections used to be tabs named in the hash. A link saved then still lands on the same one.
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (SECTIONS.some((s) => s.value === hash)) navigate(tripPath(tripId, hash as TripSection), { replace: true });
+  }, [tripId]);
 
   const load = useCallback(() => {
     api
@@ -80,6 +88,13 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
 
   if (trip === null) return <PagePlaceholder />;
 
+  if (section === "days" && item !== null) {
+    return <DayPage key={item} tripId={trip.id} tripName={trip.name} dayId={item} participants={trip.participants} myParticipantId={trip.myParticipantId} startDate={trip.startDate} version={version} onChange={bump} />;
+  }
+  if (section === "bookings" && item !== null) {
+    return <BookingPage key={item} tripId={trip.id} tripName={trip.name} bookingId={item} participants={trip.participants} myParticipantId={trip.myParticipantId} startDate={trip.startDate} version={version} onChange={bump} />;
+  }
+
   const isOwner = trip.role === "owner";
   const dates =
     trip.startDate === null
@@ -87,10 +102,17 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
       : trip.endDate === null
         ? longDate(trip.startDate)
         : `${longDate(trip.startDate)} – ${longDate(trip.endDate)}`;
-
+  const here = SECTIONS.find((s) => s.value === section)!;
 
   return (
     <div>
+      <Crumbs
+        crumbs={[
+          { label: "Trips", href: "/" },
+          { label: trip.name, href: tripPath(trip.id) },
+          ...(section === "money" && item === SETTLE ? [{ label: "Money", href: tripPath(trip.id, "money") }, { label: "Settle up" }] : [{ label: here.label }]),
+        ]}
+      />
       <TripCover look={tripLook(trip)} className="group/cover -mt-4">
         {isOwner && (
           <Button
@@ -155,8 +177,7 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
                 onSelect={() =>
                   setConfirming({
                     title: `Delete ${trip.name}?`,
-                    description:
-                      "Its days, plans, bookings and expenses go with it, for everyone on the trip. This cannot be undone.",
+                    description: "Its days, plans, bookings and expenses go with it, for everyone on the trip. This cannot be undone.",
                     label: "Delete trip",
                     run: () =>
                       api.deleteTrip(trip.id).then(() => {
@@ -173,13 +194,7 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
         )}
       </div>
 
-      <ShareDialog
-        tripId={trip.id}
-        share={trip.share}
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        onChange={bump}
-      />
+      <ShareDialog tripId={trip.id} share={trip.share} open={shareOpen} onOpenChange={setShareOpen} onChange={bump} />
 
       <EditTripDialog
         trip={trip}
@@ -203,74 +218,92 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
 
       <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
-      <Tabs value={tab} onValueChange={showTab} className="mt-7">
-        {/* Five tabs do not fit a phone with their icons, and do without. */}
-        <TabsList className="max-sm:[&_svg]:hidden">
-          <TabsTrigger value="days">
-            <CalendarDays />
-            Days
-          </TabsTrigger>
-          <TabsTrigger value="bookings">
-            <Ticket />
-            Bookings
-          </TabsTrigger>
-          <TabsTrigger value="money">
-            <Wallet />
-            Money
-          </TabsTrigger>
-          <TabsTrigger value="photos">
-            <Camera />
-            Photos
-          </TabsTrigger>
-          <TabsTrigger value="people">
-            <Users />
-            People
-          </TabsTrigger>
-        </TabsList>
+      <SectionNav
+        className="mt-7"
+        label="Trip sections"
+        current={section}
+        links={SECTIONS.map((s) => ({ value: s.value, label: s.label, icon: s.icon, href: tripPath(trip.id, s.value) }))}
+      />
 
-        <TabsContent className="pt-6" value="days">
-          <Itinerary
-            tripId={trip.id}
-            participants={trip.participants}
-            startDate={trip.startDate}
-            endDate={trip.endDate}
-            guide={fresh}
-            version={version}
-            onChange={bump}
-          />
-        </TabsContent>
+      {/* Keyed by section, so each one rises in as it is opened. */}
+      <div key={section} className="animate-rise-in pt-6">
+        {section === "days" && (
+          <Itinerary tripId={trip.id} participants={trip.participants} startDate={trip.startDate} endDate={trip.endDate} guide={fresh} version={version} onChange={bump} />
+        )}
 
-        <TabsContent className="pt-6" value="bookings">
-          <Bookings tripId={trip.id} startDate={trip.startDate} version={version} onChange={bump} />
-        </TabsContent>
+        {section === "bookings" && <Bookings tripId={trip.id} startDate={trip.startDate} version={version} onChange={bump} />}
 
-        <TabsContent className="pt-6" value="money">
-          <div className="grid gap-8">
-            <Expenses
-              tripId={trip.id}
-              participants={trip.participants}
-              myParticipantId={trip.myParticipantId}
-              version={version}
-              onChange={bump}
+        {section === "money" && (
+          <div className="grid gap-6">
+            <SectionNav
+              label="Money"
+              quiet
+              current={item === SETTLE ? SETTLE : "spending"}
+              links={[
+                { value: "spending", label: "Spending", href: tripPath(trip.id, "money") },
+                { value: SETTLE, label: "Settle up", href: tripPath(trip.id, "money", SETTLE) },
+              ]}
             />
-            <Settlement tripId={trip.id} isOwner={isOwner} version={version} onChange={bump} />
+            {item === SETTLE ? (
+              <Settlement tripId={trip.id} isOwner={isOwner} version={version} onChange={bump} />
+            ) : (
+              <Expenses tripId={trip.id} participants={trip.participants} myParticipantId={trip.myParticipantId} version={version} onChange={bump} />
+            )}
           </div>
-        </TabsContent>
+        )}
 
-        <TabsContent className="pt-6" value="photos">
-          <Photos tripId={trip.id} version={version} onChange={bump} />
-        </TabsContent>
+        {section === "photos" && <Photos tripId={trip.id} version={version} onChange={bump} />}
 
-        <TabsContent className="pt-6" value="people">
-          <People
-            tripId={trip.id}
-            participants={trip.participants}
-            myParticipantId={trip.myParticipantId}
-            isOwner={isOwner}
-            onChange={bump}
-          />
-        </TabsContent>
-      </Tabs>
+        {section === "people" && <People tripId={trip.id} participants={trip.participants} myParticipantId={trip.myParticipantId} isOwner={isOwner} onChange={bump} />}
+      </div>
     </div>
+  );
+}
+
+function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
+  useCrumbs(crumbs);
+  return null;
+}
+
+/**
+ * The row of a trip's sections, or of the views inside one, as links: each is
+ * an address of its own, so it can be opened in a new tab or sent to someone.
+ * Quiet, it is a smaller row of words for the views inside a section.
+ */
+function SectionNav({
+  links,
+  current,
+  label,
+  quiet = false,
+  className,
+}: {
+  links: { value: string; label: string; href: string; icon?: LucideIcon }[];
+  current: string;
+  label: string;
+  quiet?: boolean;
+  className?: string;
+}) {
+  return (
+    <nav aria-label={label} className={cn("flex gap-1 overflow-x-auto [scrollbar-width:none]", !quiet && "shadow-[inset_0_-1px_0_var(--hairline)] max-sm:[&_svg]:hidden", className)}>
+      {links.map((link) => {
+        const chosen = link.value === current;
+        return (
+          <Link
+            key={link.value}
+            href={link.href}
+            aria-current={chosen ? "page" : undefined}
+            className={cn(
+              "relative flex shrink-0 items-center gap-1.5 rounded-control text-sm font-medium transition-colors duration-100 [&_svg]:size-4",
+              quiet ? "h-7 px-2.5" : "h-9 px-2.5",
+              chosen ? (quiet ? "bg-tint-active text-ink" : "text-ink") : "text-ink-secondary hover:bg-tint-hover hover:text-ink",
+            )}
+          >
+            {link.icon !== undefined && <link.icon />}
+            {link.label}
+            {chosen && !quiet && <span aria-hidden className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-accent" />}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

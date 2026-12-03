@@ -328,8 +328,8 @@ export const api = {
   bookings: (tripId: string): Promise<Booking[]> => call<Booking[]>(`/api/trips/${tripId}/bookings`),
   addBooking: (tripId: string, booking: NewBooking): Promise<Booking> =>
     call(`/api/trips/${tripId}/bookings`, { method: "POST", body: JSON.stringify(booking) }),
-  setBookingStatus: (tripId: string, bookingId: string, status: BookingStatus): Promise<Booking> =>
-    call(`/api/trips/${tripId}/bookings/${bookingId}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  patchBooking: (tripId: string, bookingId: string, patch: Partial<NewBooking> & { status?: BookingStatus }): Promise<Booking> =>
+    call(`/api/trips/${tripId}/bookings/${bookingId}`, { method: "PATCH", body: JSON.stringify(patch) }),
   removeBooking: (tripId: string, bookingId: string): Promise<unknown> =>
     call(`/api/trips/${tripId}/bookings/${bookingId}`, { method: "DELETE" }),
 

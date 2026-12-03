@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BedDouble, CalendarCheck, Plane, Plus, Ticket, Trash2 } from "lucide-react";
-import { api, type Booking, type BookingKind, type NewBooking } from "./api.ts";
+import { ArrowLeft, Plus, Ticket, Trash2 } from "lucide-react";
+import { api, type Booking, type NewBooking } from "./api.ts";
+import { Link, tripPath } from "./routing.ts";
 import { cn } from "@/lib/utils.ts";
 import { Badge } from "@/ui/badge.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
-import type { TagColor } from "@/ui/badge.tsx";
+import { BOOKING_KINDS, nightsBooked, when } from "@/components/booking-kinds.ts";
 import { Button } from "@/ui/button.tsx";
 import { StepDialog } from "@/ui/step-dialog.tsx";
 import { finePointer } from "@/lib/pointer.ts";
@@ -14,38 +15,6 @@ import { DateTimePicker } from "@/ui/date-time-picker.tsx";
 import { Input } from "@/ui/input.tsx";
 import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
-
-const KINDS: { value: BookingKind; label: string; plural: string; icon: typeof Plane; color: TagColor }[] = [
-  { value: "lodging", label: "Stay", plural: "Stays", icon: BedDouble, color: "purple" },
-  { value: "transit", label: "Travel", plural: "Travel", icon: Plane, color: "blue" },
-  { value: "event", label: "Booked ahead", plural: "Booked ahead", icon: CalendarCheck, color: "pink" },
-];
-
-const stamp = (iso: string): string =>
-  new Date(iso).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-const when = (booking: Booking): string => {
-  if (booking.endsAt === null) return stamp(booking.startsAt);
-  const sameDay = booking.startsAt.slice(0, 10) === booking.endsAt.slice(0, 10);
-  const end = sameDay
-    ? new Date(booking.endsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
-    : stamp(booking.endsAt);
-  return `${stamp(booking.startsAt)} – ${end}`;
-};
-
-/** Nights paid for, from the booking's own range. */
-const nightsBooked = (booking: Booking): number | null => {
-  if (booking.kind !== "lodging" || booking.endsAt === null) return null;
-  const count = Math.round(
-    (new Date(booking.endsAt).getTime() - new Date(booking.startsAt).getTime()) / 86_400_000,
-  );
-  return count < 1 ? null : count;
-};
 
 const STEPS = ["Kind", "Details"] as const;
 
@@ -94,14 +63,14 @@ export function Bookings({
   if (bookings === null) return <ListPlaceholder />;
 
   const lodging = draft.kind === "lodging";
-  const chosen = KINDS.find((kind) => kind.value === draft.kind) ?? KINDS[0]!;
+  const chosen = BOOKING_KINDS.find((kind) => kind.value === draft.kind) ?? BOOKING_KINDS[0]!;
 
   return (
     <div className="grid animate-rise-in gap-7">
       <Panel>
         <PanelHeader
           title="Bookings"
-          description="Stays, travel and anything booked ahead. Assign them to days on the Days tab — what you paid for and what you used are allowed to differ."
+          description="Stays, travel and anything booked ahead. Open one for everything about it, and assign it to days from the days themselves — what you paid for and what you used are allowed to differ."
           action={
             <Button
               variant="primary"
@@ -124,7 +93,7 @@ export function Bookings({
           </Empty>
         ) : (
           <div className="divide-y divide-hairline">
-            {KINDS.filter((kind) => bookings.some((b) => b.kind === kind.value)).map((kind) => (
+            {BOOKING_KINDS.filter((kind) => bookings.some((b) => b.kind === kind.value)).map((kind) => (
               <section key={kind.value}>
                 <h3 className="flex items-center gap-2 px-4 pt-3 pb-1 text-sm font-medium text-ink-secondary">
                   <kind.icon className="size-3.5" style={{ color: `var(--tag-${kind.color}-ink)` }} />
@@ -146,14 +115,15 @@ export function Bookings({
                         >
                           <IconTile icon={kind.icon} color={kind.color} className={cn(booking.status === "cancelled" && "opacity-40 saturate-0")} />
                           <span className="min-w-0 flex-1">
-                            <span
+                            <Link
+                              href={tripPath(tripId, "bookings", booking.id)}
                               className={cn(
-                                "font-medium",
+                                "rounded-control font-medium underline-offset-[3px] hover:underline hover:decoration-hairline-strong",
                                 booking.status === "cancelled" ? "text-ink-tertiary line-through" : "text-ink",
                               )}
                             >
                               {booking.title}
-                            </span>
+                            </Link>
                             {booking.status !== "booked" && (
                               <Badge color="orange" className="ml-2">
                                 {booking.status}
@@ -180,7 +150,7 @@ export function Bookings({
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => act(() => api.setBookingStatus(tripId, booking.id, "cancelled"))}
+                                onClick={() => act(() => api.patchBooking(tripId, booking.id, { status: "cancelled" }))}
                               >
                                 Cancel
                               </Button>
@@ -224,7 +194,7 @@ export function Bookings({
         steps={STEPS}
         step={step}
         title={step === 0 ? "What did you book?" : `Add ${chosen.label.toLowerCase()}`}
-        description={step === 0 ? "Pick one, and the form asks the right questions." : "What it cost goes on the Money tab, so a refund can be recorded against it later."}
+        description={step === 0 ? "Pick one, and the form asks the right questions." : "What it cost goes under Money, so a refund can be recorded against it later."}
         className="h-[min(31rem,90dvh)] max-w-xl"
         footer={
           <>
@@ -248,7 +218,7 @@ export function Bookings({
       >
         {step === 0 ? (
           <div className="grid gap-2 sm:grid-cols-3">
-            {KINDS.map((kind, i) => (
+            {BOOKING_KINDS.map((kind, i) => (
               <button
                 key={kind.value}
                 type="button"
