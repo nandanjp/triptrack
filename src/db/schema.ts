@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { TripColor, TripCover, TripIcon } from "../trips/look.ts";
+import type { Block } from "../documents/model.ts";
 import {
   boolean,
   check,
@@ -9,6 +10,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -602,6 +604,12 @@ export const photos = pgTable(
     addedByParticipantId: uuid("added_by_participant_id").references(() => tripParticipants.id, {
       onDelete: "set null",
     }),
+    /**
+     * False for a picture put in a document for context — a screenshot of a
+     * menu, a map — which is the trip's to keep but not one of its memories, so
+     * the photo pages leave it out.
+     */
+    inGallery: boolean("in_gallery").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -609,3 +617,37 @@ export const photos = pgTable(
     index("photos_day_idx").on(table.dayId),
   ],
 );
+
+/**
+ * The page of writing that goes with a day or a booking: notes, links, video and
+ * pictures, as a tree of blocks stored whole. One row per day or booking, made
+ * on the first save.
+ *
+ * Stored as one JSON value rather than a row per block (as `endgame` does)
+ * because a document is only ever read and written whole here, and a single
+ * `revision` lets two people editing the same page find out instead of
+ * silently overwriting each other. See ADR-0020.
+ */
+export const documents = pgTable(
+  "documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tripId: uuid("trip_id")
+      .notNull()
+      .references(() => trips.id, { onDelete: "cascade" }),
+    dayId: uuid("day_id").references(() => tripDays.id, { onDelete: "cascade" }),
+    bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+    blocks: jsonb("blocks").$type<Block[]>().notNull().default([]),
+    /** Counts saves. A save names the revision it was made on and is refused if that is stale. */
+    revision: integer("revision").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("documents_day_unique").on(table.dayId),
+    uniqueIndex("documents_booking_unique").on(table.bookingId),
+    index("documents_trip_idx").on(table.tripId),
+    check("documents_one_owner", sql`(${table.dayId} is null) <> (${table.bookingId} is null)`),
+  ],
+);
+
+export type Document = typeof documents.$inferSelect;

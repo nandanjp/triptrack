@@ -1,3 +1,4 @@
+import type { Block } from "../../src/documents/model.ts";
 import type { TripColor, TripCover, TripIcon } from "../../src/trips/look.ts";
 
 export type Account = { id: string; email: string };
@@ -66,7 +67,8 @@ export type SharedTrip = {
   days: {
     dayNumber: number;
     date: string | null;
-    notes: string | null;
+    /** The day's document, words only. */
+    document: Block[];
     locations: string[];
     entries: SharedEntry[];
   }[];
@@ -154,7 +156,6 @@ export type Day = {
   id: string;
   dayNumber: number;
   date: string | null;
-  notes: string | null;
   locations: { id: string; name: string }[];
   lodging: { id: string; title: string; status: BookingStatus } | null;
   bookings: { id: string; kind: BookingKind; title: string; status: BookingStatus }[];
@@ -298,7 +299,7 @@ export const api = {
   patchDay: (
     tripId: string,
     dayId: string,
-    patch: { date?: string | null; notes?: string | null; locationIds?: string[] },
+    patch: { date?: string | null; locationIds?: string[] },
   ): Promise<Day> =>
     call(`/api/trips/${tripId}/days/${dayId}`, { method: "PATCH", body: JSON.stringify(patch) }),
   removeDay: (tripId: string, dayId: string): Promise<unknown> =>
@@ -328,8 +329,8 @@ export const api = {
   bookings: (tripId: string): Promise<Booking[]> => call<Booking[]>(`/api/trips/${tripId}/bookings`),
   addBooking: (tripId: string, booking: NewBooking): Promise<Booking> =>
     call(`/api/trips/${tripId}/bookings`, { method: "POST", body: JSON.stringify(booking) }),
-  setBookingStatus: (tripId: string, bookingId: string, status: BookingStatus): Promise<Booking> =>
-    call(`/api/trips/${tripId}/bookings/${bookingId}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  patchBooking: (tripId: string, bookingId: string, patch: Partial<NewBooking> & { status?: BookingStatus }): Promise<Booking> =>
+    call(`/api/trips/${tripId}/bookings/${bookingId}`, { method: "PATCH", body: JSON.stringify(patch) }),
   removeBooking: (tripId: string, bookingId: string): Promise<unknown> =>
     call(`/api/trips/${tripId}/bookings/${bookingId}`, { method: "DELETE" }),
 

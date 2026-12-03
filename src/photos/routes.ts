@@ -34,6 +34,12 @@ const facts = z
     height: z.number().int().min(1).max(10_000),
     /** Given when the photo is added from a day, which outranks the camera's clock. */
     dayId: uuid.nullish(),
+    /**
+     * False for a picture put into a document: it is kept and served like any
+     * photo but is not one of the trip's, so it is not listed or placed on a day
+     * by its clock.
+     */
+    gallery: z.boolean().optional(),
   })
   .refine((v) => (v.lat == null) === (v.lng == null), "lat and lng come together or not at all");
 
@@ -90,7 +96,7 @@ export const photoRoutes = new Hono<AuthenticatedEnv>()
     const rows = await getDb()
       .select()
       .from(photos)
-      .where(eq(photos.tripId, member.tripId))
+      .where(and(eq(photos.tripId, member.tripId), eq(photos.inGallery, true)))
       // In the order they were taken; the ones with no time, in the order they arrived.
       .orderBy(sql`${photos.takenAt} asc nulls last`, asc(photos.createdAt));
 
@@ -138,13 +144,25 @@ export const photoRoutes = new Hono<AuthenticatedEnv>()
       // The same file dropped twice is one photo. Answered as a success, since
       // what the person wanted, the photo on the trip, is the case.
       const existing = await alreadyHere();
-      if (existing !== undefined) return c.json({ ...existing, duplicate: true });
+      if (existing !== undefined) {
+        // A picture first put in a document, now added as a photo of the trip,
+        // joins the photos rather than staying hidden as a duplicate.
+        if (!existing.inGallery && input.gallery !== false) {
+          const [promoted] = await getDb()
+            .update(photos)
+            .set({ inGallery: true, dayId: existing.dayId ?? (input.dayId != null && (await dayOnTrip(input.dayId, tripId)) ? input.dayId : null) })
+            .where(eq(photos.id, existing.id))
+            .returning();
+          return c.json({ ...promoted, duplicate: true });
+        }
+        return c.json({ ...existing, duplicate: true });
+      }
 
       let dayId: string | null = null;
       if (input.dayId != null) {
         if (!(await dayOnTrip(input.dayId, tripId))) return c.json({ error: "day not found" }, 404);
         dayId = input.dayId;
-      } else if (input.takenAt != null) {
+      } else if (input.takenAt != null && input.gallery !== false) {
         const [day] = await getDb()
           .select({ id: tripDays.id })
           .from(tripDays)
@@ -171,6 +189,7 @@ export const photoRoutes = new Hono<AuthenticatedEnv>()
             lng: input.lng ?? null,
             width: input.width,
             height: input.height,
+            inGallery: input.gallery ?? true,
             addedByParticipantId: membership.participantId,
           })
           .returning();

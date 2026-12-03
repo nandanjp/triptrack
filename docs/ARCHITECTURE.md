@@ -36,6 +36,7 @@ browser
               │                bookings · per-night lodging · per-day travel
               │                expenses · shares · totals by currency
               │                balances · settlement plan · recorded payments
+              │                photos · a document per day and per booking
               ├── /api/invites/*  preview (public) · accept · revoke
               ├── /api/shared/*   a read-only itinerary, no account needed
               ├── /api/*       404 as JSON, never the SPA
@@ -62,7 +63,7 @@ render path inside the cluster.
 
 ## Boundaries
 
-**Owns:** trips, participants, locations, days, entries, bookings, photos metadata,
+**Owns:** trips, participants, locations, days, entries, bookings, documents, photos metadata,
 expenses, shares and settlements. Authentication and trip-level authorisation.
 
 **Deliberately outside:**
@@ -149,6 +150,13 @@ entry notes. The narrowing is done by selecting the columns the public view want
 than by stripping a full object, so a column added later is absent by default instead of
 leaking by default. Unlike an invite token this one is stored in the clear, because it
 has to stay re-copyable; ADR-0011 explains why the two differ.
+
+**A day and a booking each have a document**: Notion's blocks — text, headings, lists,
+pictures, video, link cards — stored whole as one JSON value with a revision number. A
+save names the revision it was made on and is refused if someone else saved first, so
+concurrent edits surface instead of overwriting each other. Pictures in a document are
+the trip's photos, marked as not belonging to the gallery. Only a document's words
+travel on the public link. ADR-0020.
 
 **Only a hash of each invite token is stored**, so a database leak yields no working
 invites. The plaintext is returned once, when the link is issued, and is not retrievable

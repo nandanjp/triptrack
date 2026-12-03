@@ -55,7 +55,7 @@ export function EditTripDialog({
           <DialogTitle>Edit trip</DialogTitle>
           <DialogDescription>
             Changing the dates here leaves each day where it is. To move the whole trip, use "Trip
-            moved?" on the Days tab.
+            moved?" over the days.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

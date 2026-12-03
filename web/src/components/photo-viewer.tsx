@@ -1,17 +1,13 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, MapPin, Trash2 } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "../api.ts";
+import { dayLabel } from "@/components/day-parts.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
 import { Button } from "@/ui/button.tsx";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog.tsx";
 
 /** Radix keeps the empty string for "nothing chosen", so absence needs a name. */
 const NONE = "__none__";
-
-const dayLabel = (day: Day): string =>
-  day.date === null
-    ? `Day ${day.dayNumber}`
-    : new Date(`${day.date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 const taken = (iso: string): string =>
   new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });

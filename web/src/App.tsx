@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Menu as MenuIcon, Plus } from "lucide-react";
 import { api, type Account, type TripSummary } from "./api.ts";
 import { AuthScreen } from "./AuthScreen.tsx";
@@ -7,9 +7,9 @@ import { Landing } from "./Landing.tsx";
 import { NewTripDialog } from "./NewTripDialog.tsx";
 import { SharedTrip } from "./SharedTrip.tsx";
 import { Sidebar } from "./Sidebar.tsx";
-import { TripDetail } from "./TripDetail.tsx";
+import { TripLayout } from "./TripLayout.tsx";
 import { TripsHome } from "./TripsHome.tsx";
-import { navigate, usePath } from "./routing.ts";
+import { CrumbsContext, Link, navigate, parseTripPath, tripPath, usePath, type Crumb } from "./routing.ts";
 import { cn } from "@/lib/utils.ts";
 import { Sheet } from "@/components/sheet.tsx";
 import { ThemeToggle } from "@/components/theme-toggle.tsx";
@@ -28,6 +28,13 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const path = usePath();
+  /** The trail a page put in the top bar, and the address it was put there for. */
+  const [trail, setTrail] = useState<{ path: string; crumbs: Crumb[] } | null>(null);
+  const setCrumbs = useCallback((crumbs: Crumb[]) => setTrail({ path: window.location.pathname, crumbs }), []);
+  const main = useRef<HTMLElement>(null);
+
+  // A new page starts at its top, as one loaded fresh would.
+  useEffect(() => main.current?.scrollTo(0, 0), [path]);
 
   const loadTrips = useCallback(() => {
     api
@@ -65,7 +72,8 @@ export function App() {
   // Public, and ahead of the auth gate: the whole point is that a reader
   // needs no account.
   if (shareToken !== null) return <SharedTrip token={shareToken} />;
-  const tripId = path.startsWith("/trips/") ? path.slice("/trips/".length) : null;
+  const route = parseTripPath(path);
+  const tripId = route?.tripId ?? null;
 
   // An invite is readable before signing in, so it is routed ahead of the
   // auth gate and outside the shell.
@@ -102,8 +110,15 @@ export function App() {
   };
 
   const current = trips.find((trip) => trip.id === tripId);
+  // Until a page names its own trail, the top bar says where the address is.
+  const crumbs: Crumb[] =
+    trail !== null && trail.path === path
+      ? trail.crumbs
+      : tripId === null
+        ? [{ label: "Trips" }]
+        : [{ label: "Trips", href: "/" }, { label: current?.name ?? "Trip", href: tripPath(tripId) }];
   const sidebar = (onClose: () => void, onNavigate?: () => void) => (
-    <Sidebar account={account} trips={trips} currentTripId={tripId} onNewTrip={() => setNewTripOpen(true)} onSignOut={signOut} onNavigate={onNavigate} onClose={onClose} />
+    <Sidebar account={account} trips={trips} route={route} onNewTrip={() => setNewTripOpen(true)} onSignOut={signOut} onNavigate={onNavigate} onClose={onClose} />
   );
 
   return (
@@ -135,17 +150,21 @@ export function App() {
             </Button>
           </Tooltip>
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center text-sm">
-            {tripId === null ? (
-              <span className="truncate px-1.5 py-0.5 text-ink-secondary">Trips</span>
-            ) : (
-              <>
-                <button type="button" onClick={() => navigate("/")} className="truncate rounded-control px-1.5 py-0.5 transition-colors duration-100 hover:bg-tint-hover">
-                  Trips
-                </button>
-                <span className="px-0.5 text-ink-tertiary">/</span>
-                <span className="truncate px-1.5 py-0.5 text-ink-secondary">{current?.name ?? "Trip"}</span>
-              </>
-            )}
+            {crumbs.map((crumb, i) => (
+              <Fragment key={i}>
+                {/* A phone shows the last two steps; a separator goes with the step before it. */}
+                {i > 0 && <span className={cn("px-0.5 text-ink-tertiary", i - 1 < crumbs.length - 2 && "max-sm:hidden")}>/</span>}
+                {crumb.href === undefined || i === crumbs.length - 1 ? (
+                  <span aria-current={i === crumbs.length - 1 ? "page" : undefined} className="truncate px-1.5 py-0.5 text-ink-secondary">
+                    {crumb.label}
+                  </span>
+                ) : (
+                  <Link href={crumb.href} className={cn("truncate rounded-control px-1.5 py-0.5 transition-colors duration-100 hover:bg-tint-hover", i < crumbs.length - 2 && "max-sm:hidden")}>
+                    {crumb.label}
+                  </Link>
+                )}
+              </Fragment>
+            ))}
           </nav>
           <div className="ml-auto flex items-center gap-1 text-ink-secondary">
             <ThemeToggle />
@@ -158,10 +177,13 @@ export function App() {
 
         {/* A container, so a page can size itself to the room it really has: the
             window less the sidebar, whether that is open or not. */}
-        <main className="@container min-h-0 flex-1 overflow-y-auto">
-          {/* Keyed by route: each page rises in as it is opened. */}
+        <main ref={main} className="@container min-h-0 flex-1 overflow-y-auto">
+          {/* Keyed by trip: each one rises in as it is opened, and moving between
+              a trip's own pages keeps the trip loaded. */}
           <div key={tripId ?? "home"} className="mx-auto w-full max-w-[63.75rem] animate-rise-in px-5 pt-10 pb-24 sm:px-10 md:pt-14">
-            {tripId !== null ? <TripDetail tripId={tripId} fresh={fresh === tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
+            <CrumbsContext value={setCrumbs}>
+              {route !== null ? <TripLayout route={route} fresh={fresh === route.tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
+            </CrumbsContext>
           </div>
         </main>
       </div>

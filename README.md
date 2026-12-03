@@ -48,6 +48,10 @@ watched working.
 - [x] **8 — Photos.** Small copies made in the browser and kept on a volume
       (ADR-0018), added from the Photos tab or from a day, placed by the time the
       camera recorded, and attached to days and plans.
+- [ ] **9 — A trip is pages, and a day is a document.** Each section, each day and each
+      booking gets an address and a page of its own (ADR-0019); photos are laid out as a
+      bento, a board or by day. Days and bookings carry a Notion-style document with
+      pictures, video and links.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

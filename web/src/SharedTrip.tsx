@@ -2,6 +2,7 @@ import { TripCover } from "@/components/trip-cover.tsx";
 import { useEffect, useState } from "react";
 import { Ban, Check, Circle, CornerDownRight } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
+import { DocumentView } from "@/editor/document-view.tsx";
 import { api, type SharedEntry, type SharedTrip as Shared } from "./api.ts";
 import { Deferred } from "@/components/loading.tsx";
 import { Badge } from "@/ui/badge.tsx";
@@ -120,9 +121,7 @@ export function SharedTrip({ token }: { token: string }) {
                   )}
                 </div>
 
-                {day.notes !== null && day.notes !== "" && (
-                  <p className="mt-1 max-w-prose text-sm text-ink-secondary">{day.notes}</p>
-                )}
+                <DocumentView blocks={day.document} className="mt-1 max-w-prose" />
 
                 {day.entries.length === 0 ? (
                   <p className="mt-2 text-sm text-ink-tertiary">Nothing planned</p>

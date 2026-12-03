@@ -173,3 +173,24 @@ test("deleting a photo, and deleting a trip, removes the files", needsDb, async 
   assert.equal((await app().request(`/api/trips/${tripId}`, authed(me.cookie, "DELETE"))).status, 204);
   await assert.rejects(readdir(join(dir, tripId)));
 });
+
+test("a picture put in a document is kept but not listed, until it is added as a photo", needsDb, async () => {
+  const me = await h.signUp();
+  const tripId = await h.createTrip(me);
+  const dayId = await addDay(me.cookie, tripId, "2027-04-12");
+
+  const res = await upload(me.cookie, tripId, { sourceHash: hash("d"), takenAt: "2027-04-12T09:00:00", gallery: false });
+  assert.equal(res.status, 201);
+  const picture = (await res.json()) as Photo;
+  // Not placed on a day by its clock, and not among the trip's photos.
+  assert.equal(picture.dayId, null);
+  assert.equal((await app().request(`/api/trips/${tripId}/photos/${picture.id}/display`, authed(me.cookie))).status, 200);
+  const list = async () => ((await (await app().request(`/api/trips/${tripId}/photos`, authed(me.cookie))).json()) as Photo[]).map((p) => p.id);
+  assert.deepEqual(await list(), []);
+
+  // The same file added from a day becomes one of the photos, on that day.
+  const again = (await (await upload(me.cookie, tripId, { sourceHash: hash("d"), dayId })).json()) as Photo;
+  assert.equal(again.id, picture.id);
+  assert.equal(again.dayId, dayId);
+  assert.deepEqual(await list(), [picture.id]);
+});

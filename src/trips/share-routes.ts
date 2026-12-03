@@ -4,8 +4,10 @@ import { Hono } from "hono";
 import { defaultTripColor } from "./look.ts";
 import { publicScheme } from "../config.ts";
 import { getDb } from "../db/client.ts";
+import { TEXT_KINDS, type Block } from "../documents/model.ts";
 import {
   dayEntries,
+  documents,
   places,
   tripDayLocations,
   tripDays,
@@ -22,7 +24,9 @@ const TOKEN_BYTES = 24;
  * transactional. No expenses, balances or settlements; no booking providers or
  * confirmation codes; no participants, and so no attendance. Entry notes are
  * left behind too, since those tend to hold logistics meant for the group.
- * Day notes do travel — they are the narrative of the day. See ADR-0011.
+ * A day's document travels, but only its words — headings, paragraphs, lists,
+ * quotes. Pictures stay behind with the rest of the photos, and link cards and
+ * video, which tend to be logistics, stay with them. See ADR-0011 and ADR-0020.
  */
 export const shareRoutes = new Hono()
   .get("/:token", async (c) => {
@@ -49,9 +53,10 @@ export const shareRoutes = new Hono()
         id: tripDays.id,
         dayNumber: tripDays.dayNumber,
         date: tripDays.date,
-        notes: tripDays.notes,
+        document: documents.blocks,
       })
       .from(tripDays)
+      .leftJoin(documents, eq(documents.dayId, tripDays.id))
       .where(eq(tripDays.tripId, trip.id))
       .orderBy(asc(tripDays.dayNumber));
 
@@ -110,7 +115,7 @@ export const shareRoutes = new Hono()
       days: days.map((day) => ({
         dayNumber: day.dayNumber,
         date: day.date,
-        notes: day.notes,
+        document: wordsOnly(day.document ?? []),
         locations: dayAreas.filter((a) => a.dayId === day.id).map((a) => a.name),
         entries: entries
           .filter((e) => e.dayId === day.id)
@@ -118,6 +123,12 @@ export const shareRoutes = new Hono()
       })),
     });
   });
+
+/** A document with everything but its words taken out, at every depth. */
+const wordsOnly = (blocks: Block[]): Block[] =>
+  blocks
+    .filter((b) => (TEXT_KINDS as readonly string[]).includes(b.type))
+    .map((b) => ("children" in b ? { ...b, children: wordsOnly(b.children) } : b));
 
 /** The link an owner copies. Built from configuration, not X-Forwarded-Proto. */
 export const shareUrlFor = (host: string, token: string): string =>

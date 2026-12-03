@@ -39,7 +39,18 @@ async function fullTrip(owner: Session) {
     await send(owner.cookie, "POST", `/api/trips/${tripId}/days`, {
       date: "2027-04-12",
       locationIds: [area.id],
-      notes: "Landed late, took it easy.",
+    }),
+  );
+  // The day's words travel with the link; its pictures, link cards and video do not.
+  await body(
+    await send(owner.cookie, "PUT", `/api/trips/${tripId}/days/${day.id}/document`, {
+      revision: 0,
+      blocks: [
+        { id: 1, type: "paragraph", text: [{ text: "Landed late, took it easy." }] },
+        { id: 2, type: "bookmark", url: "https://example.com/arex-timetable", title: "AREX timetable" },
+        { id: 3, type: "image", url: "https://example.com/menu.jpg", caption: [{ text: "The lunch menu" }], width: 1 },
+        { id: 4, type: "bullet", text: [{ text: "Seoul Station" }], children: [{ id: 5, type: "video", url: "https://youtu.be/abc123", caption: [] }] },
+      ],
     }),
   );
   await created(
@@ -106,6 +117,9 @@ test("nothing transactional travels with the link", needsDb, async () => {
     "Airbnb", // a provider
     "HMQ4R8ZK", // a confirmation code
     "Cash only", // an entry note
+    "arex-timetable", // a link card in the day's document
+    "menu.jpg", // a picture in it
+    "abc123", // a video nested in a list
     "paidBy",
     "amountMinor",
     "shares",
@@ -116,7 +130,7 @@ test("nothing transactional travels with the link", needsDb, async () => {
   }
 
   // But the itinerary itself is all there.
-  for (const kept of ["Korea", "Seoul", "Tteokbokki", "Gwangjang Market", "Landed late"]) {
+  for (const kept of ["Korea", "Seoul", "Tteokbokki", "Gwangjang Market", "Landed late", "Seoul Station"]) {
     assert.ok(raw.includes(kept), `"${kept}" should be in the public itinerary`);
   }
 });

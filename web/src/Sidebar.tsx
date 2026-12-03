@@ -1,6 +1,7 @@
 import { ChevronsLeft, LogOut, Plus } from "lucide-react";
 import { type Account, type TripSummary } from "./api.ts";
-import { navigate } from "./routing.ts";
+import { navigate, tripPath, type TripRoute } from "./routing.ts";
+import { SECTIONS } from "@/components/trip-sections.ts";
 import { cn } from "@/lib/utils.ts";
 import { TRIP_ICON, tripLook } from "@/lib/trip-look.ts";
 import { ColourPicker } from "@/components/colour-picker.tsx";
@@ -15,7 +16,7 @@ const ROW = "flex h-7.5 w-full items-center gap-1.5 rounded-control px-2 text-le
 export function Sidebar({
   account,
   trips,
-  currentTripId,
+  route,
   onNewTrip,
   onSignOut,
   onNavigate,
@@ -23,7 +24,8 @@ export function Sidebar({
 }: {
   account: Account;
   trips: TripSummary[];
-  currentTripId: string | null;
+  /** Where the address points, so the open trip shows its sections. */
+  route: TripRoute | null;
   onNewTrip: () => void;
   onSignOut: () => void;
   onNavigate?: () => void;
@@ -73,18 +75,41 @@ export function Sidebar({
         ) : (
           <ul className="flex flex-col gap-px">
             {trips.map((trip) => {
-              const active = trip.id === currentTripId;
+              const open = trip.id === route?.tripId;
               const look = tripLook(trip);
               const Icon = TRIP_ICON[look.icon];
               return (
                 <li key={trip.id}>
-                  <button type="button" aria-current={active ? "page" : undefined} onClick={() => go(`/trips/${trip.id}`)} className={cn(ROW, active ? "bg-accent-tint text-accent-text" : "text-ink-secondary hover:bg-tint-hover")}>
+                  <button type="button" aria-current={open ? "true" : undefined} onClick={() => go(tripPath(trip.id))} className={cn(ROW, open ? "text-ink" : "text-ink-secondary hover:bg-tint-hover")}>
                     <span className="flex size-5 shrink-0 items-center justify-center">
                       <Icon className="size-4" style={{ color: `var(--tag-${look.color}-ink)` }} />
                     </span>
                     <span className="min-w-0 flex-1 truncate">{trip.name}</span>
                     {trip.startDate !== null && <span className="numeric shrink-0 text-caption font-normal text-ink-tertiary">{shortDate(trip.startDate)}</span>}
                   </button>
+                  {/* The open trip's sections, nested under it as a page's sub-pages are. */}
+                  {open && (
+                    <ul className="mt-px flex animate-rise-in flex-col gap-px">
+                      {SECTIONS.map((section) => {
+                        const here = route.section === section.value;
+                        return (
+                          <li key={section.value}>
+                            <button
+                              type="button"
+                              aria-current={here ? "page" : undefined}
+                              onClick={() => go(tripPath(trip.id, section.value))}
+                              className={cn(ROW, "pl-7", here ? "bg-accent-tint text-accent-text" : "text-ink-secondary hover:bg-tint-hover")}
+                            >
+                              <span className="flex size-5 shrink-0 items-center justify-center">
+                                <section.icon className="size-4" style={{ color: `var(--tag-${section.color}-ink)` }} />
+                              </span>
+                              <span className="min-w-0 flex-1 truncate">{section.label}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               );
             })}
