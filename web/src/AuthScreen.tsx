@@ -1,3 +1,4 @@
+import { RouteArt } from "@/components/route-art.tsx";
 import { useState } from "react";
 import { api, type Account } from "./api.ts";
 import { navigate } from "./routing.ts";
@@ -33,9 +34,12 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
   return (
     <main className="grid min-h-dvh animate-rise-in place-items-center px-4 py-10">
       <div className="w-full max-w-sm">
-        <button type="button" onClick={() => navigate("/")} className="mb-5 flex size-9 items-center justify-center rounded-control bg-accent text-lg font-bold text-accent-ink" aria-label="Back to the front page">
-          T
-        </button>
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <button type="button" onClick={() => navigate("/")} className="flex size-9 shrink-0 items-center justify-center rounded-control bg-accent text-lg font-bold text-accent-ink" aria-label="Back to the front page">
+            T
+          </button>
+          <RouteArt color="blue" className="h-12 w-48" />
+        </div>
         <h1 className="text-title text-ink">{creating ? "Start a trip" : "Welcome back"}</h1>
         <p className="mt-1 mb-7 text-ink-secondary">
           Plan a trip, live it, and keep the record in one place.

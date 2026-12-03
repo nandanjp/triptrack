@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Pencil, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil, Ticket, Users, Wallet } from "lucide-react";
 import { api, type TripDetail as Trip } from "./api.ts";
 import { Bookings } from "./Bookings.tsx";
 import { EditTripDialog } from "./EditTripDialog.tsx";
@@ -11,10 +11,11 @@ import { ShareDialog } from "./ShareDialog.tsx";
 import { navigate } from "./routing.ts";
 import { Button } from "@/ui/button.tsx";
 import { Badge } from "@/ui/badge.tsx";
-import { tripColor } from "@/lib/trip-color.ts";
+import { tripLook } from "@/lib/trip-look.ts";
+import { TripCover } from "@/components/trip-cover.tsx";
+import { TripLookDialog } from "./TripLookDialog.tsx";
 import { AvatarStack } from "@/components/avatar.tsx";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
-import { RouteArt } from "@/components/route-art.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +43,7 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
   // The tab lives in the hash, so a reload or a pasted link lands on the same one.
   const [tab, setTab] = useState(() => {
@@ -85,14 +87,23 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
         ? longDate(trip.startDate)
         : `${longDate(trip.startDate)} – ${longDate(trip.endDate)}`;
 
-  const color = tripColor(trip.id);
 
   return (
     <div>
-      {/* The cover: the trip's colour as a soft band, with a route across it. */}
-      <div aria-hidden className="relative -mt-4 mb-5 h-24 overflow-hidden rounded-overlay" style={{ background: `linear-gradient(100deg, var(--tag-${color}-bg), transparent 85%)` }}>
-        <RouteArt color={color} className="absolute top-2 right-4 h-20 w-80 max-w-[70%]" />
-      </div>
+      <TripCover look={tripLook(trip)} className="group/cover -mt-4">
+        {isOwner && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLookOpen(true)}
+            // A finger cannot hover, so on a phone it is always there.
+            className="opacity-0 transition-opacity group-hover/cover:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
+          >
+            <Palette />
+            Change look
+          </Button>
+        )}
+      </TripCover>
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -128,6 +139,10 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
               <DropdownMenuItem onSelect={() => setEditOpen(true)}>
                 <Pencil />
                 Edit trip
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setLookOpen(true)}>
+                <Palette />
+                Change look
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setShareOpen(true)}>
                 <Link2 />
@@ -169,6 +184,16 @@ export function TripDetail({ tripId, fresh, onTripChanged }: { tripId: string; f
         trip={trip}
         open={editOpen}
         onOpenChange={setEditOpen}
+        onSaved={() => {
+          bump();
+          onTripChanged();
+        }}
+      />
+
+      <TripLookDialog
+        trip={trip}
+        open={lookOpen}
+        onOpenChange={setLookOpen}
         onSaved={() => {
           bump();
           onTripChanged();

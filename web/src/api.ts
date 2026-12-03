@@ -1,3 +1,5 @@
+import type { TripColor, TripCover, TripIcon } from "../../src/trips/look.ts";
+
 export type Account = { id: string; email: string };
 
 /** The API answers JSON for every /api path, including errors. */
@@ -27,6 +29,10 @@ export type TripSummary = {
   endDate: string | null;
   status: string;
   homeCurrency: string;
+  /** Null until an owner picks one; `tripLook` supplies the default. */
+  color: TripColor | null;
+  icon: TripIcon | null;
+  cover: TripCover | null;
   role: "owner" | "member";
 };
 
@@ -53,6 +59,9 @@ export type SharedTrip = {
   startDate: string | null;
   endDate: string | null;
   status: string;
+  color: TripColor;
+  icon: TripIcon | null;
+  cover: TripCover | null;
   areas: { name: string; dayCount: number }[];
   days: {
     dayNumber: number;
@@ -85,6 +94,9 @@ export type NewTrip = {
   startDate?: string | null;
   endDate?: string | null;
   homeCurrency?: string;
+  color?: TripColor | null;
+  icon?: TripIcon | null;
+  cover?: TripCover | null;
 };
 
 export type ItineraryLocation = {

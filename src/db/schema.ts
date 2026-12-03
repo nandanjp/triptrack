@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import type { TripColor, TripCover, TripIcon } from "../trips/look.ts";
 import {
   boolean,
   check,
@@ -71,6 +72,13 @@ export const trips = pgTable(
     status: text("status").$type<TripStatus>().notNull().default("planning"),
     /** ISO 4217. Totals are grouped by currency rather than converted (D12). */
     homeCurrency: text("home_currency").notNull().default("CAD"),
+    /**
+     * How the trip is drawn. Null means nobody has chosen, and the page falls
+     * back to a colour derived from the id and the default icon and cover.
+     */
+    color: text("color").$type<TripColor>(),
+    icon: text("icon").$type<TripIcon>(),
+    cover: text("cover").$type<TripCover>(),
     createdByUserId: uuid("created_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
