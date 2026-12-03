@@ -10,6 +10,7 @@ import { StepDialog } from "@/ui/step-dialog.tsx";
 import { finePointer } from "@/lib/pointer.ts";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Field } from "@/components/field.tsx";
+import { DateTimePicker } from "@/ui/date-time-picker.tsx";
 import { Input } from "@/ui/input.tsx";
 import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
@@ -52,10 +53,13 @@ const emptyDraft: NewBooking = { kind: "lodging", title: "", startsAt: "" };
 
 export function Bookings({
   tripId,
+  startDate,
   version,
   onChange,
 }: {
   tripId: string;
+  /** Where the calendars open: a booking is nearly always for the trip's own dates. */
+  startDate: string | null;
   version: number;
   onChange: () => void;
 }) {
@@ -284,18 +288,23 @@ export function Bookings({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={lodging ? "Check in" : "Departs"}>
-                <Input
-                  type="datetime-local"
-                  value={draft.startsAt}
-                  onChange={(e) => setDraft({ ...draft, startsAt: e.target.value })}
-                  required
+                <DateTimePicker
+                  value={draft.startsAt === "" ? null : draft.startsAt}
+                  onChange={(next) => setDraft({ ...draft, startsAt: next ?? "" })}
+                  openTo={startDate}
+                  defaultTime={lodging ? "15:00" : "12:00"}
+                  placeholder="Pick a day"
                 />
               </Field>
               <Field label={lodging ? "Check out" : "Arrives"}>
-                <Input
-                  type="datetime-local"
-                  value={draft.endsAt ?? ""}
-                  onChange={(e) => setDraft({ ...draft, endsAt: e.target.value === "" ? null : e.target.value })}
+                <DateTimePicker
+                  value={draft.endsAt == null || draft.endsAt === "" ? null : draft.endsAt}
+                  onChange={(next) => setDraft({ ...draft, endsAt: next })}
+                  // It cannot end before it starts, and it opens on the month it starts in.
+                  min={draft.startsAt === "" ? null : draft.startsAt.slice(0, 10)}
+                  openTo={draft.startsAt === "" ? startDate : draft.startsAt.slice(0, 10)}
+                  defaultTime={lodging ? "11:00" : "12:00"}
+                  placeholder="Optional"
                 />
               </Field>
             </div>

@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog.tsx";
+import { DateRangePicker } from "@/ui/date-picker.tsx";
 import { Input } from "@/ui/input.tsx";
 
 /** A trip's own name, dates and currency. The days keep the dates they have. */
@@ -83,14 +84,15 @@ export function EditTripDialog({
             <Field label="Name">
               <Input value={name} onChange={(e) => setName(e.target.value)} required />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Starts">
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              </Field>
-              <Field label="Ends">
-                <Input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
-              </Field>
-            </div>
+            <Field label="Dates">
+              <DateRangePicker
+                value={{ from: startDate === "" ? null : startDate, to: endDate === "" ? null : endDate }}
+                onChange={(range) => {
+                  setStartDate(range.from ?? "");
+                  setEndDate(range.to ?? "");
+                }}
+              />
+            </Field>
             <Field label="Home currency" hint="What you think in. Spending abroad is still recorded in its own currency.">
               <OptionSelect
                 value={homeCurrency}
