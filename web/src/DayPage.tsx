@@ -12,6 +12,7 @@ import { Costs } from "@/components/costs.tsx";
 import { DocumentEditor } from "@/editor/document-editor.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
 import { PhotoStrip, STRIP_SIZES } from "@/components/photo-strip.tsx";
+import { ChooseTripPhotos } from "@/components/choose-trip-photos.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { PagePlaceholder } from "@/components/placeholders.tsx";
@@ -41,6 +42,7 @@ export function DayPage({
   const { data, error, setError, reload } = useItinerary(tripId, version);
   const [viewing, setViewing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
 
   const index = data?.days.findIndex((d) => d.id === dayId) ?? -1;
@@ -215,7 +217,29 @@ export function DayPage({
 
       {error !== null && <p className="mt-6 text-sm text-danger">{error}</p>}
 
-      <PhotoUploader key={day.id} tripId={tripId} day={{ id: day.id, label: dayLabel(day) }} open={adding} onOpenChange={setAdding} onAdded={reload} />
+      <PhotoUploader
+        key={day.id}
+        tripId={tripId}
+        day={{ id: day.id, label: dayLabel(day) }}
+        open={adding}
+        onOpenChange={setAdding}
+        onAdded={reload}
+        onChooseExisting={() => {
+          setAdding(false);
+          setChoosing(true);
+        }}
+      />
+      <ChooseTripPhotos
+        tripId={tripId}
+        day={{ id: day.id, label: dayLabel(day) }}
+        days={days}
+        open={choosing}
+        onOpenChange={setChoosing}
+        onAdded={() => {
+          reload();
+          onChange();
+        }}
+      />
 
       <PhotoViewer
         tripId={tripId}

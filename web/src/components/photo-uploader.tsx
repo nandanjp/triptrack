@@ -1,5 +1,7 @@
 import { useCallback } from "react";
+import { Images } from "lucide-react";
 import { uploadPhoto } from "@/lib/photo-prep.ts";
+import { Button } from "@/ui/button.tsx";
 import { FileUploader } from "@/ui/file-uploader.tsx";
 
 /* The kit's four-step upload dialog, with this app's meaning of "upload": resize in
@@ -13,6 +15,7 @@ export function PhotoUploader({
   onOpenChange,
   dropped,
   onAdded,
+  onChooseExisting,
 }: {
   tripId: string;
   /** Set when adding from a day: the photos go on it whatever the camera's clock says. */
@@ -23,6 +26,8 @@ export function PhotoUploader({
   dropped?: File[];
   /** Called as each photo lands, so the page fills in behind the dialog. */
   onAdded: () => void;
+  /** Offers the trip's own photos as well, for a photo that is already uploaded. */
+  onChooseExisting?: () => void;
 }) {
   const dayId = day?.id;
 
@@ -46,6 +51,14 @@ export function PhotoUploader({
       accept="image/*"
       noun="photo"
       parallel={1}
+      more={
+        onChooseExisting && (
+          <Button onClick={onChooseExisting}>
+            <Images />
+            From this trip
+          </Button>
+        )
+      }
       hint={
         day === undefined
           ? "From a phone or a camera. Each goes to the day it was taken; only a small copy is kept."
