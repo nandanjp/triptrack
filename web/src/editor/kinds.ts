@@ -34,6 +34,13 @@ export type BlockKind = { key: string; label: string; hint: string; icon: Lucide
  * - `Edit` draws it in the editor, from the parts the kit exports (BlockRow,
  *   BlockText, BlockList, Caption, useEditor). `View` draws it read-only in
  *   DocumentView. A block with `text` takes a caret; one without is selected whole.
+ * - `focus` puts the caret somewhere inside a block without `text` (a table's
+ *   first cell) when the editor is asked to focus it, for example right after it
+ *   is made from the "/" menu. Return false to have it selected instead.
+ *
+ * An extension may take the `type` of one of the kit's own blocks (not a list),
+ * to draw it differently: an app's picture block with a picker of its own, say.
+ * Its `kinds`, if it gives any, then replace the kit's entries for that type.
  */
 export type BlockExtension<Fields extends object = Record<string, unknown>> = {
   type: string;
@@ -44,7 +51,16 @@ export type BlockExtension<Fields extends object = Record<string, unknown>> = {
   /** `Fields` are the extension's own, typed for it: `BlockExtension<{ stars: number }>`. */
   Edit: ComponentType<{ block: Node & Fields; depth: number }>;
   View?: ComponentType<{ block: AnyBlock & Fields; depth: number }>;
+  focus?: (element: HTMLElement, at: number | "end") => boolean;
 };
+
+/**
+ * Which of the kit's "/" entries an app offers, and what they are called. Keys
+ * are the entries' own: text, h1, h2, h3, bullet, numbered, todo, quote, divider,
+ * image, video, bookmark. A hidden entry's typed shortcut goes with it; blocks of
+ * that kind already in a document are still drawn.
+ */
+export type KindOptions = { hide?: string[]; labels?: Record<string, string> };
 
 const BUILTIN_KINDS: BlockKind[] = [
   { key: "text", label: "Text", hint: "Plain words", icon: Type, make: (text) => ({ type: "paragraph", text }) },
@@ -91,14 +107,25 @@ export type Schema = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each extension has fields of its own
 export type AnyExtension = BlockExtension<any>;
 
-export function schemaFor(extensions: AnyExtension[] = []): Schema {
+export function schemaFor(extensions: AnyExtension[] = [], options: KindOptions = {}): Schema {
   const byType = new Map(extensions.map((x) => [x.type, x]));
-  const kinds = [...BUILTIN_KINDS, ...extensions.flatMap((x) => x.kinds ?? [])];
-  const shortcuts = Object.assign({}, BUILTIN_SHORTCUTS, ...extensions.map((x) => x.shortcuts ?? {}));
+  const hidden = new Set(options.hide ?? []);
+  const builtin = BUILTIN_KINDS.filter((k) => !hidden.has(k.key) && byType.get(k.make([]).type)?.kinds === undefined).map((k) =>
+    options.labels?.[k.key] === undefined ? k : { ...k, label: options.labels[k.key]! },
+  );
+  const kinds = [...builtin, ...extensions.flatMap((x) => x.kinds ?? [])];
+  const offered = new Set(kinds.map((k) => k.key));
+  const shortcuts = Object.fromEntries(
+    Object.entries(Object.assign({}, BUILTIN_SHORTCUTS, ...extensions.map((x) => x.shortcuts ?? {})) as Record<string, string>).filter(([, key]) => offered.has(key)),
+  );
   const holds = (parent: string, child: string) => {
     const x = byType.get(parent);
     if (x !== undefined) return x.holds?.(child) ?? false;
     return isListType(parent) && isListType(child);
+  };
+  const nests = (type: string) => {
+    const x = byType.get(type);
+    return x !== undefined ? x.holds !== undefined : isListType(type);
   };
   return {
     kinds,
@@ -111,7 +138,7 @@ export function schemaFor(extensions: AnyExtension[] = []): Schema {
         return made.type === node.type && (made.type !== "heading" || made.level === (node as { level?: number }).level);
       }),
     extension: (type) => byType.get(type),
-    nests: (type) => isListType(type) || byType.get(type)?.holds !== undefined,
+    nests,
     holds,
     toggle: (type) => byType.get(type)?.toggle === true,
   };

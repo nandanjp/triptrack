@@ -1,87 +1,25 @@
 import { useEffect, useState } from "react";
 import { Images } from "lucide-react";
 import { api, photoUrl, type Photo } from "../api.ts";
-import type { Text } from "@/lib/rich-text.ts";
-import { ImageBlock } from "@/ui/image-block.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover.tsx";
-import { BlockRow, Caption } from "./blocks.tsx";
+import type { ImageExtras } from "./document-editor.tsx";
 import { useEditor } from "./editor-state.tsx";
-import type { BlockExtension, Node } from "./kinds.ts";
 
 /*
- * The kit's picture block with this app's third source: one of the trip's own
- * photos, "From this trip" (ADR-0020). The kit's editor does not pass anything to
- * ImageBlock's `more` slot, so this replaces its picture block for the type
- * "image": an extension's `Edit` is drawn in place of the kit's own for its type.
- * Otherwise it is the kit's PictureBlock, built from the parts the kit exports.
+ * This app's additions to the kit's picture block (ADR-0020, ADR-0022): a third
+ * source beside a file and a link, one of the trip's own photos ("From this
+ * trip"), and a photo's thumbnail shown blurred while the full one loads.
  */
-
-type Picture = { src?: string; ref?: string; aspect?: number; caption: Text; width: number };
-
-/** Photos are fixed per editor, so the trip is bound once, where the editor is made. */
-export function tripPicture(tripId: string): BlockExtension<Picture> {
-  return { type: "image", Edit: ({ block }) => <TripPicture tripId={tripId} block={block} /> };
-}
-
-function TripPicture({ tripId, block }: { tripId: string; block: Node & Picture }) {
-  const ed = useEditor();
-  const [busy, setBusy] = useState<number | false>(false);
-  const [error, setError] = useState<string>();
-  const set = (patch: Partial<Picture>) => ed.edit(block.id, (b) => ({ ...b, ...patch }) as Node);
-  const upload = ed.uploadImage;
-
-  const onFile = async (file: File) => {
-    if (!upload) return;
-    setError(undefined);
-    setBusy(0);
-    try {
-      const image = await upload(file, setBusy);
-      set({ src: image.src, ref: image.ref, aspect: image.aspect });
-      ed.select(block.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const src = block.src;
-
-  return (
-    <BlockRow block={block} className="my-2" open={src === undefined ? undefined : () => window.open(src, "_blank", "noreferrer")}>
-      <ImageBlock
-        src={src}
-        placeholder={block.ref === undefined ? undefined : photoUrl(tripId, block.ref, "thumb")}
-        aspect={block.aspect}
-        width={block.width}
-        onWidthChange={(width) => set({ width })}
-        onFile={upload ? (file) => void onFile(file) : undefined}
-        onLink={(url) => {
-          const refused = ed.checkLink?.(url, "image") ?? null;
-          if (refused !== null) return setError(refused);
-          setError(undefined);
-          set({ src: url, ref: undefined, aspect: undefined });
-          ed.select(block.id);
-        }}
-        busy={busy}
-        error={error}
-        more={
-          <TripPhotoPicker
-            tripId={tripId}
-            onPick={(photo) => {
-              set({ src: photoUrl(tripId, photo.id, "display"), ref: photo.id, aspect: photo.width / photo.height });
-              ed.select(block.id);
-            }}
-          />
-        }
-        caption={src === undefined ? undefined : <Caption block={block} text={block.caption} />}
-      />
-    </BlockRow>
-  );
+export function tripImageExtras(tripId: string): ImageExtras {
+  return (block, set) => ({
+    placeholder: block.ref === undefined ? undefined : photoUrl(tripId, block.ref, "thumb"),
+    more: <TripPhotoPicker tripId={tripId} blockId={block.id} onPick={(photo) => set({ src: photoUrl(tripId, photo.id, "display"), ref: photo.id, aspect: photo.width / photo.height })} />,
+  });
 }
 
 /** The trip's own photos, to put one in a document without adding it again. */
-function TripPhotoPicker({ tripId, onPick }: { tripId: string; onPick: (photo: Photo) => void }) {
+function TripPhotoPicker({ tripId, blockId, onPick }: { tripId: string; blockId: number; onPick: (photo: Photo) => void }) {
+  const ed = useEditor();
   const [open, setOpen] = useState(false);
   const [photos, setPhotos] = useState<Photo[] | null>(null);
 
@@ -112,6 +50,8 @@ function TripPhotoPicker({ tripId, onPick }: { tripId: string; onPick: (photo: P
                   onClick={() => {
                     setOpen(false);
                     onPick(photo);
+                    // Selected, as the kit's own sources leave a picture, so Enter goes on writing below.
+                    ed.select(blockId);
                   }}
                   className="block aspect-square w-full overflow-hidden rounded-control bg-tint-hover transition-transform duration-150 hover:scale-[1.04]"
                 >

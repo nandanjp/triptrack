@@ -13,6 +13,11 @@ export function isWebUrl(value: string): boolean {
   }
 }
 
+/** A link in text a reader may follow: a web or mail address. Never `javascript:` or `data:`. */
+export function isSafeHref(value: string): boolean {
+  return /^mailto:/i.test(value) || isWebUrl(value);
+}
+
 /** The site a link is on, for showing in place of a missing name. */
 export function hostOf(url: string): string {
   try {

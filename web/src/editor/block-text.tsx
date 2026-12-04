@@ -215,6 +215,7 @@ export function BlockText({
         rev={ed.rev(block.id)}
         onChange={onChange}
         onKeyDown={onKeyDown}
+        onLink={ed.onLink}
         placeholder={placeholder}
         alwaysShowPlaceholder={alwaysShowPlaceholder}
         className={className}

@@ -1,4 +1,5 @@
 import { useState, type ComponentPropsWithoutRef, type CSSProperties } from "react";
+import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
 
 /* An image that arrives gracefully. Until it has loaded the box holds its
@@ -31,6 +32,23 @@ export function Image({
   imgClassName?: string;
 }) {
   const [loaded, setLoaded] = useState(false);
+  // A picture on someone else's site can vanish; say so rather than leave an empty box.
+  const [failed, setFailed] = useState<string | null>(null);
+
+  if (failed !== null && failed === src) {
+    return (
+      <span
+        role="img"
+        aria-label={alt ? `${alt} (could not be loaded)` : "A picture that could not be loaded"}
+        className={cn("@container flex flex-col items-center justify-center gap-1.5 bg-surface-sunken p-1 text-center text-caption text-ink-tertiary", className)}
+        style={{ ...(aspect !== undefined ? { aspectRatio: aspect } : null), ...style } as CSSProperties}
+      >
+        <ImageOff className="size-5 shrink-0" />
+        {/* Words only where there is room for them; a thumbnail gets the icon alone. */}
+        <span className="hidden px-2 @min-[9rem]:inline">This picture couldn't be loaded</span>
+      </span>
+    );
+  }
 
   return (
     <span
@@ -62,6 +80,7 @@ export function Image({
           setLoaded(true);
           onLoad?.(event);
         }}
+        onError={() => setFailed(typeof src === "string" ? src : null)}
         className={cn(
           "relative h-full w-full transition-[opacity,scale,filter] duration-300 ease-out-notion",
           fit === "cover" ? "object-cover" : "object-contain",

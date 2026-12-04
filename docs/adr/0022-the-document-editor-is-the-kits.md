@@ -15,7 +15,9 @@ wants that keyboard in every app, from one editor rather than a copy per app.
 The kit's editor holds the document and reports every change as
 `onChange(blocks, cause)`; saving is the owner's. Its picture block is
 `{ src, ref, aspect }` where this app stores `{ photoId }` or `{ url }`, and it draws
-its own picture block with no way to add this app's "From this trip" picker.
+its own picture block. At first it had no way to add this app's "From this trip"
+picker; the kit then gained the options this migration asked for (notion-ui#11),
+and this app uses them rather than working around their absence.
 
 ## Decision
 - **The kit's editor is copied in**, in this app's paths: `web/src/editor/`
@@ -32,10 +34,9 @@ its own picture block with no way to add this app's "From this trip" picker.
   picture is `url` ↔ `src`; `aspect` is not stored. A video or link card still
   waiting for its link is left out of the save, since the server takes only web
   addresses and an empty one refused the whole document.
-- **"From this trip" is kept by replacing the kit's picture block.** An extension
-  registered for the type `image` is drawn in place of the kit's own; it is the kit's
-  picture block, rebuilt from the parts the kit exports, with the picker in
-  ImageBlock's `more` slot and the photo's thumbnail shown while it loads.
+- **"From this trip" goes through the kit's `imageExtras`** (`editor/trip-picture.tsx`):
+  the picker in `more`, and a photo's thumbnail as the blurred `placeholder` while
+  it loads. A picked photo is selected, as the kit's own sources leave a picture.
 - **The margin controls get their full 3rem gutter.** They are 46px wide and hang
   left of each block; a Notes section pulls the editor left by 3rem to line its text
   up with the page, so the page now has 3rem of side padding from `sm` up (it was
@@ -43,24 +44,23 @@ its own picture block with no way to add this app's "From this trip" picker.
   pull and no controls, as in the kit.
 - **The public link still shows words only.** The server strips pictures, video and
   link cards (`wordsOnly`, now in `src/documents/model.ts`), and the shared page
-  strips them again before the kit's `DocumentView` draws the rest.
-- **Two things the kit's copy lacks are kept here**: a link is written and read back
-  only when it is a web or mail address, and pasting a web address makes a link.
+  strips them again before the kit's `DocumentView` draws the rest, in its compact
+  density.
+- **The kit's files are taken as they are**, import paths aside. Its copies now keep
+  only web and mail links in text and make a pasted web address a link, which this
+  app had added on its own.
 
 ## Consequences
-- **Overriding the picture block leans on an unpromised detail**: the kit draws an
-  extension before its own block of the same type. If the kit changes that, the
-  picker disappears without an error. The kit should take a way to pass `more`.
-- **Our copy of the kit's files differs from the kit's** in `rich-text-dom.ts` and
-  `editable-text.tsx` (the two additions above). Copying a newer kit over them
-  drops both unless they are carried across, and nothing checks.
+- **The picker selects the picture itself.** `imageExtras`'s `set` changes the block
+  but does not select it, so the picker reaches into the editor to do so; if the kit
+  starts selecting on `set`, that line becomes redundant, not wrong.
+- **A link pasted into text is not underlined until the line is redrawn.** The kit's
+  text field styles only the links it writes, not the bare one the browser inserts.
 - **The "/" menu describes a picture as the kit does** ("A picture"), not as "A
-  photo, or a picture from the web"; the kit's built-in entries cannot be relabelled.
+  photo, or a picture from the web". The kit's `kinds.labels` renames an entry but
+  cannot change its hint; the name, "Image", was already the same.
 - **An empty video or link card is not saved.** Reloading before giving it a link
   loses it. Nothing was in it.
-- **The shared page draws documents in the kit's reading style**: a heading is now
-  larger than the day's own label, and a quote larger than the text around it. The
-  kit's view has no denser size for a document shown inside a list.
 - **A picture's shape is known only while it is being edited.** `aspect` comes with an
   upload or a pick but is not stored, so a picture loads without reserving its height,
   as before.
