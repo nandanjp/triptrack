@@ -1,8 +1,9 @@
 import type { AnyBlock } from "@/lib/document.ts";
 import { plain } from "@/lib/rich-text.ts";
 import { BlockList } from "./blocks.tsx";
-import { DocumentProvider, useEditor, type CheckLink, type UploadImage } from "./editor-state.tsx";
-import { hasText, type AnyExtension } from "./kinds.ts";
+import { useImperativeHandle, useRef, type Ref } from "react";
+import { DocumentProvider, useEditor, type CheckLink, type ImageExtras, type OnLink, type ProviderProps, type UploadImage } from "./editor-state.tsx";
+import { hasText, toBlocks } from "./kinds.ts";
 
 /**
  * A Notion-style page of blocks, edited in place: text, headings, lists, to-dos,
@@ -14,36 +15,65 @@ import { hasText, type AnyExtension } from "./kinds.ts";
  * Remount it (with a `key`) to replace the document from outside, for example
  * with a newer version saved elsewhere.
  */
+/** What an owner can do to an editor from outside it: `ref={handle}`. */
+export type DocumentEditorHandle = {
+  /** Puts the caret in a block, the first when no id is given (from a title, on Enter). */
+  focus: (id?: number, at?: number | "end") => void;
+  /** The document as it stands, in its stored shape. */
+  blocks: () => AnyBlock[];
+};
+
 export function DocumentEditor({
   initial,
   onChange,
   uploadImage,
   checkLink,
+  onLink,
+  imageExtras,
   extensions,
+  kinds,
+  newId,
+  ref,
   placeholder = "Write, or type “/” for headings, pictures, video and links",
   className,
-}: {
-  initial: AnyBlock[];
-  /** Every edit, with whether it was typing (save after a pause) or a change of structure (save soon). */
-  onChange?: (blocks: AnyBlock[], cause: "typing" | "change") => void;
-  /** Turns a chosen, dropped or pasted file into a loadable picture. Without it, pictures are links only. */
-  uploadImage?: UploadImage;
-  /** The owner's rule for links to pictures, videos and pages: why one is refused, or null. */
-  checkLink?: CheckLink;
-  /** An app's own block types (see BlockExtension), offered alongside the kit's. */
-  extensions?: AnyExtension[];
+}: ProviderProps & {
+  ref?: Ref<DocumentEditorHandle>;
   placeholder?: string;
   className?: string;
 }) {
   return (
-    <DocumentProvider initial={initial} onChange={onChange} uploadImage={uploadImage} checkLink={checkLink} extensions={extensions}>
-      <Body placeholder={placeholder} className={className} />
+    <DocumentProvider
+      initial={initial}
+      onChange={onChange}
+      uploadImage={uploadImage}
+      checkLink={checkLink}
+      onLink={onLink}
+      imageExtras={imageExtras}
+      extensions={extensions}
+      kinds={kinds}
+      newId={newId}
+    >
+      <Body placeholder={placeholder} className={className} handle={ref} />
     </DocumentProvider>
   );
 }
 
-function Body({ placeholder, className }: { placeholder: string; className?: string }) {
+function Body({ placeholder, className, handle }: { placeholder: string; className?: string; handle?: Ref<DocumentEditorHandle> }) {
   const ed = useEditor();
+  const latest = useRef(ed);
+  latest.current = ed;
+  useImperativeHandle(
+    handle,
+    () => ({
+      focus: (id, at = 0) => {
+        const target = id ?? latest.current.blocks[0]?.id;
+        if (target !== undefined) latest.current.focus(target, at);
+        else latest.current.create(null, null, { type: "paragraph", text: [] }, { focus: true });
+      },
+      blocks: () => toBlocks(latest.current.blocks, latest.current.schema),
+    }),
+    [],
+  );
 
   // Clicking the empty space under the last block continues the page, as in Notion.
   const continuePage = () => {
@@ -57,7 +87,7 @@ function Body({ placeholder, className }: { placeholder: string; className?: str
     // The gutter is the margin controls' (HandleRow, 46px) and is always 3rem. A page may pull the
     // editor left to line its text up with a title, but by no more than its own padding, or the
     // controls land on whatever is beside the page. Phones have neither gutter nor controls.
-    <div className={`relative flex min-h-24 flex-col pl-12 max-sm:pl-0 ${className ?? ""}`}>
+    <div ref={ed.root} className={`relative flex min-h-24 flex-col pl-12 max-sm:pl-0 ${className ?? ""}`}>
       <BlockList blocks={ed.blocks} />
       <button type="button" aria-label="Continue writing" className="flex min-h-16 w-full flex-1 cursor-text items-start" onClick={continuePage}>
         {ed.blocks.length === 0 && <span className="mt-px px-0.5 py-[3px] text-left text-ink-tertiary">{placeholder}</span>}
@@ -66,4 +96,4 @@ function Body({ placeholder, className }: { placeholder: string; className?: str
   );
 }
 
-export type { CheckLink, UploadImage };
+export type { CheckLink, ImageExtras, OnLink, UploadImage };

@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { AnyBlock } from "@/lib/document.ts";
 import { contains, flat, insert, locate, remove, update } from "@/lib/tree.ts";
 import { setCaret } from "@/lib/rich-text-dom.ts";
-import { hasText, schemaFor, toBlocks, toNodes, type AnyExtension, type Draft, type Node, type Schema } from "./kinds.ts";
+import { hasText, schemaFor, toBlocks, toNodes, type AnyExtension, type Draft, type BuiltinNode, type KindOptions, type Node, type Schema } from "./kinds.ts";
 
 type FocusAt = number | "end";
 type Drop = { id: number; side: "before" | "after" };
@@ -13,10 +13,26 @@ export type UploadImage = (file: File, progress: (share: number) => void) => Pro
 /** Refuses a link a reader's browser would load or open: why, or null to take it. */
 export type CheckLink = (url: string, kind: "image" | "video" | "bookmark") => string | null;
 
+/** A click on a link or page mention in the text. Without it, links open in a new tab and mentions do nothing. */
+export type OnLink = (link: { href?: string; page?: string }) => void;
+
+export type ImageNode = Extract<BuiltinNode, { type: "image" }>;
+/**
+ * Extras for the kit's picture block, per block: `more` beside its file and link
+ * fields (a picker of the app's own pictures), `actions` over a picture once it
+ * has one (Replace), and `placeholder`, a tiny version shown blurred while it
+ * loads. `set` changes the block, as the picture block itself does.
+ */
+export type ImageExtras = (block: ImageNode, set: (patch: Partial<ImageNode>) => void) => { more?: ReactNode; actions?: ReactNode; placeholder?: string };
+
 type Editor = {
   schema: Schema;
   uploadImage?: UploadImage;
   checkLink?: CheckLink;
+  onLink?: OnLink;
+  imageExtras?: ImageExtras;
+  /** The editor's own element: keys and focus are looked for inside it only. */
+  root: RefObject<HTMLDivElement | null>;
   blocks: Node[];
   /** Bumped when a block's text is replaced from outside its own element. */
   rev: (id: number) => number;
@@ -25,6 +41,7 @@ type Editor = {
   create: (parentId: number | null, afterId: number | null, draft: Draft, opts?: { focus?: boolean }) => number;
   remove: (id: number) => void;
   move: (id: number, parentId: number | null, afterId: number | null) => void;
+  /** The caret into a block: its text, an extension's `focus`, or else the block selected whole. */
   focus: (id: number, at?: FocusAt) => void;
   /**
    * The block picked as a whole — a picture, video, link card or divider, which
@@ -55,23 +72,38 @@ const nextId = (nodes: Node[]): number => nodes.reduce((max, n) => Math.max(max,
  * the document in its stored shape and whether it was typing (save after a
  * pause) or a change of structure (save soon). Saving is the owner's.
  */
+export type ProviderProps = {
+  initial: AnyBlock[];
+  onChange?: (blocks: AnyBlock[], cause: "typing" | "change") => void;
+  uploadImage?: UploadImage;
+  checkLink?: CheckLink;
+  onLink?: OnLink;
+  imageExtras?: ImageExtras;
+  extensions?: AnyExtension[];
+  kinds?: KindOptions;
+  /**
+   * The id for a new block. By default one above the highest in the document,
+   * which is unique within it; give your own where ids must be unique more
+   * widely, for example a store that keeps every page's blocks in one table.
+   */
+  newId?: () => number;
+};
+
 export function DocumentProvider({
   initial,
   onChange,
   uploadImage,
   checkLink,
+  onLink,
+  imageExtras,
   extensions,
+  kinds,
+  newId,
   children,
-}: {
-  initial: AnyBlock[];
-  onChange?: (blocks: AnyBlock[], cause: "typing" | "change") => void;
-  uploadImage?: UploadImage;
-  checkLink?: CheckLink;
-  extensions?: AnyExtension[];
-  children: ReactNode;
-}) {
-  // Built once: an app's extensions are fixed for the life of an editor.
-  const [schema] = useState(() => schemaFor(extensions));
+}: ProviderProps & { children: ReactNode }) {
+  // Built once: an app's extensions and kinds are fixed for the life of an editor.
+  const [schema] = useState(() => schemaFor(extensions, kinds));
+  const root = useRef<HTMLDivElement>(null);
   const [blocks, setBlocks] = useState(() => toNodes(initial));
   const [revs, setRevs] = useState<Record<number, number>>({});
   const [dragId, setDragId] = useState<number | null>(null);
@@ -81,6 +113,9 @@ export function DocumentProvider({
 
   const tree = useRef(blocks);
   const counter = useRef(nextId(blocks));
+  const mint = useRef(newId);
+  mint.current = newId;
+  const fresh = useCallback(() => mint.current?.() ?? counter.current++, []);
   const listener = useRef(onChange);
   listener.current = onChange;
   const schedule = useCallback(
@@ -92,10 +127,17 @@ export function DocumentProvider({
 
   useEffect(() => {
     if (!pendingFocus) return;
-    const el = document.querySelector<HTMLElement>(`[data-text="${pendingFocus.id}"]`);
-    if (el) setCaret(el, pendingFocus.at);
     setPendingFocus(null);
-  }, [pendingFocus]);
+    const { id, at } = pendingFocus;
+    const el = root.current?.querySelector<HTMLElement>(`[data-text="${id}"]`);
+    if (el) return setCaret(el, at);
+    // A block without words: its extension may take the caret, or it is selected.
+    const node = locate(tree.current, id)?.node;
+    const block = root.current?.querySelector<HTMLElement>(`[data-block="${id}"]`);
+    const extension = node && schema.extension(node.type);
+    if (block && extension?.focus?.(block, at)) return;
+    if (node) setSelected(id);
+  }, [pendingFocus, schema]);
 
   const commit = useCallback((next: Node[]) => {
     tree.current = next;
@@ -116,8 +158,12 @@ export function DocumentProvider({
     if (selected === null) return;
     (document.activeElement as HTMLElement | null)?.blur?.();
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       // The target is an element when focus is somewhere, the window or document otherwise.
-      if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable=true]")) return;
+      // Keys meant for anything outside this editor, such as a dialog opened from the
+      // selected block, are not the selection's: only those on the page itself are.
+      if (e.target instanceof Element && e.target !== document.body && !root.current?.contains(e.target)) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]")) return;
       const order = flat(tree.current);
       const index = order.findIndex((n) => n.id === selected);
       const node = order[index];
@@ -135,14 +181,14 @@ export function DocumentProvider({
         if (before !== undefined) land(before, "end");
         else if (after !== undefined) land(after, 0);
         else {
-          const id = counter.current++;
+          const id = fresh();
           commit(insert(tree.current, null, null, { type: "paragraph", text: [], id, children: [] } as Node));
           schedule(CHANGE);
           setPendingFocus({ id, at: 0 });
         }
       } else if (e.key === "Enter") {
         e.preventDefault();
-        const id = counter.current++;
+        const id = fresh();
         commit(insert(tree.current, place.parent?.id ?? null, selected, { type: "paragraph", text: [], id, children: [] } as Node));
         schedule(CHANGE);
         setSelected(null);
@@ -164,13 +210,16 @@ export function DocumentProvider({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onDown);
     };
-  }, [selected, commit, land]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected, commit, land, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const editor = useMemo<Editor>(
     () => ({
       schema,
       uploadImage,
       checkLink,
+      onLink,
+      imageExtras,
+      root,
       blocks,
       rev: (id) => revs[id] ?? 0,
       edit: (id, fn, opts) => {
@@ -179,9 +228,9 @@ export function DocumentProvider({
         schedule(opts?.typing ? TYPING : CHANGE);
       },
       create: (parentId, afterId, draft, opts) => {
-        const id = counter.current++;
+        const id = fresh();
         commit(insert(tree.current, parentId, afterId, { ...draft, id, children: [] } as Node));
-        if (opts?.focus && "text" in draft) setPendingFocus({ id, at: 0 });
+        if (opts?.focus) setPendingFocus({ id, at: 0 });
         schedule(CHANGE);
         return id;
       },
@@ -212,7 +261,7 @@ export function DocumentProvider({
         },
       },
     }),
-    [schema, uploadImage, checkLink, blocks, revs, dragId, drop, commit, schedule, selected],
+    [schema, uploadImage, checkLink, onLink, imageExtras, blocks, revs, dragId, drop, commit, schedule, selected, fresh],
   );
 
   return <Ctx.Provider value={editor}>{children}</Ctx.Provider>;

@@ -6,7 +6,7 @@ import { Button } from "@/ui/button.tsx";
 import { DocumentEditor, type CheckLink, type UploadImage } from "./document-editor.tsx";
 import { documentSaver, type SaveState } from "./document-saver.ts";
 import { fromKit, toKit } from "./trip-blocks.ts";
-import { tripPicture } from "./trip-picture.tsx";
+import { tripImageExtras } from "./trip-picture.tsx";
 
 /** What the document is about: it decides where pictures are kept and where saves go. */
 export type DocumentOwner = { tripId: string; kind: "days" | "bookings"; id: string };
@@ -14,6 +14,9 @@ export type DocumentOwner = { tripId: string; kind: "days" | "bookings"; id: str
 type Loaded = { blocks: Block[]; revision: number; generation: number };
 
 const documentUrl = (owner: DocumentOwner) => `/api/trips/${owner.tripId}/${owner.kind}/${owner.id}/document`;
+
+/** A picture here is usually one of the trip's photos, so the "/" menu says so. */
+const kinds = { hints: { image: "A photo, or a picture from the web" } };
 
 /** The server takes web and mail addresses only (src/documents/schema.ts); refused here, it is said why. */
 const checkLink: CheckLink = (url) => (isSafeUrl(url) ? null : "That needs to be a web address, starting http:// or https://.");
@@ -77,7 +80,7 @@ function Editing({ owner, doc, onState }: { owner: DocumentOwner; doc: Loaded; o
   // Fixed for the life of this version: the editor reads its initial blocks and extensions once.
   const [saver] = useState(() => documentSaver({ url: documentUrl(owner), revision: doc.revision, onState }));
   const [initial] = useState(() => toKit(doc.blocks, (photoId) => photoUrl(tripId, photoId, "display")));
-  const [extensions] = useState(() => [tripPicture(tripId)]);
+  const [imageExtras] = useState(() => tripImageExtras(tripId));
 
   // Typing that has not been saved yet must not be lost to a closed tab or a new page.
   useEffect(() => {
@@ -104,7 +107,8 @@ function Editing({ owner, doc, onState }: { owner: DocumentOwner; doc: Loaded; o
       onChange={(blocks, cause) => saver.change(fromKit(blocks), cause)}
       uploadImage={uploadImage}
       checkLink={checkLink}
-      extensions={extensions}
+      imageExtras={imageExtras}
+      kinds={kinds}
       placeholder="Write about it, or type “/” for pictures, video and links"
     />
   );

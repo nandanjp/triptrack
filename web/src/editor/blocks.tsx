@@ -16,16 +16,18 @@ import { hasText, isListType, type BuiltinNode, type Node } from "./kinds.ts";
 
 type Of<T extends BuiltinNode["type"]> = Extract<BuiltinNode, { type: T }>;
 
-/** What a press on a selectable block leaves to the control it landed on. */
-const OWN_CLICK = "input, textarea, a, iframe, button:not(:disabled), [contenteditable=true], [role=slider]";
+/** What a press on a selectable block leaves to the control it landed on. An extension marks
+  any other area that handles its own presses (rows that open a dialog) with `data-own-press`. */
+const OWN_CLICK = "input, textarea, a, iframe, button:not(:disabled), [contenteditable=true], [role=slider], [data-own-press]";
 
 /* One block's own line, with Notion's margin controls from HandleRow: "+" adds a
    block below, and the grip drags it and, on a click, opens its menu. Blocks
    without words — pictures, videos, cards, dividers — are picked as a whole by a
    click and show it with an outline; see editor-state for what keys then do.
    A list item's children sit outside the row, so hovering a child never lights
-   up its parent's controls. */
-export function BlockRow({ block, className, children, open }: { block: Node; className?: string; children: ReactNode; open?: () => void }) {
+   up its parent's controls. `menu` adds an extension's own entries
+   (DropdownMenuItem elements) to the grip's menu, above Delete. */
+export function BlockRow({ block, className, children, open, menu }: { block: Node; className?: string; children: ReactNode; open?: () => void; menu?: ReactNode }) {
   const ed = useEditor();
   const place = locate(ed.blocks, block.id)!;
   const parentId = place.parent?.id ?? null;
@@ -75,6 +77,12 @@ export function BlockRow({ block, className, children, open }: { block: Node; cl
               <Maximize2 />
               Open picture
             </DropdownMenuItem>
+          )}
+          {menu !== undefined && (
+            <>
+              {menu}
+              <DropdownMenuSeparator />
+            </>
           )}
           <DropdownMenuItem danger onSelect={() => ed.remove(block.id)}>
             <Trash2 />
@@ -241,6 +249,7 @@ export function Caption({ block, text }: { block: Node; text: Text }) {
       text={text}
       rev={ed.rev(block.id)}
       placeholder="Add a caption"
+      onLink={ed.onLink}
       className="px-0.5 text-center"
       onChange={(caption) => ed.edit(block.id, (b) => ({ ...b, caption }) as Node, { typing: true })}
       onKeyDown={(e) => {
@@ -260,7 +269,7 @@ export function Caption({ block, text }: { block: Node; text: Text }) {
  * has a picture the block is selected, so Enter goes on writing below it. A click
  * selects it; opening it larger is in its menu.
  */
-function PictureBlock({ block }: { block: Of<"image"> }) {
+export function PictureBlock({ block }: { block: Of<"image"> }) {
   const ed = useEditor();
   const [busy, setBusy] = useState<number | false>(false);
   const [error, setError] = useState<string>();
@@ -284,6 +293,12 @@ function PictureBlock({ block }: { block: Of<"image"> }) {
 
   // Which addresses are fine to show is the owner's rule; the kit takes what it is given.
   const src = block.src;
+  // A picture an app's extra supplies is selected like one uploaded, so Enter writes below it.
+  const extras =
+    ed.imageExtras?.(block, (patch) => {
+      set(patch);
+      if (patch.src !== undefined) ed.select(block.id);
+    }) ?? {};
 
   return (
     <BlockRow block={block} className="my-2" open={src === undefined ? undefined : () => window.open(src, "_blank", "noreferrer")}>
@@ -302,6 +317,9 @@ function PictureBlock({ block }: { block: Of<"image"> }) {
         }}
         busy={busy === false ? false : busy}
         error={error}
+        more={extras.more}
+        actions={extras.actions}
+        placeholder={extras.placeholder}
         caption={src === undefined ? undefined : <Caption block={block} text={block.caption} />}
       />
     </BlockRow>

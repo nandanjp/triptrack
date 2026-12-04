@@ -43,7 +43,9 @@ export function BlockText({
     const empty = plain(text) === "" && block.children.length === 0;
     if (!("text" in made)) {
       setText(text);
-      const id = ed.create(parentId, block.id, made);
+      // An extension that can take the caret (a table's first cell) gets it; the kit's own
+      // pictures, videos and cards keep it in their address field instead.
+      const id = ed.create(parentId, block.id, made, { focus: schema.extension(made.type)?.focus !== undefined });
       if (empty) ed.remove(block.id);
       // A divider leaves the writing to go on below it.
       if (made.type === "divider") ed.create(parentId, id, { type: "paragraph", text: [] }, { focus: true });
@@ -215,6 +217,7 @@ export function BlockText({
         rev={ed.rev(block.id)}
         onChange={onChange}
         onKeyDown={onKeyDown}
+        onLink={ed.onLink}
         placeholder={placeholder}
         alwaysShowPlaceholder={alwaysShowPlaceholder}
         className={className}

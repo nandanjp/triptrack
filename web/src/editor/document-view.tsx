@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { ExternalLink, Globe } from "lucide-react";
 import type { AnyBlock, Block } from "@/lib/document.ts";
-import { hostOf, videoEmbed } from "@/lib/embed.ts";
+import { hostOf, isSafeHref, videoEmbed } from "@/lib/embed.ts";
 import type { Span, Text } from "@/lib/rich-text.ts";
 import { cn } from "@/lib/utils.ts";
 import { Image } from "@/ui/image.tsx";
@@ -15,7 +15,11 @@ import type { AnyExtension } from "./kinds.ts";
 
 const Extensions = createContext<Map<string, AnyExtension>>(new Map());
 
-const safe = (href: string) => /^(https?:\/\/|mailto:)/i.test(href);
+/** How much room a document takes: a page of its own, or `compact`, inside a list or card. */
+export type Density = "page" | "compact";
+const Dense = createContext<Density>("page");
+
+const safe = isSafeHref;
 
 export function Spans({ text }: { text: Text }) {
   return text.map((span, i) => <SpanView key={i} span={span} />);
@@ -38,16 +42,26 @@ function SpanView({ span }: { span: Span }) {
   return node;
 }
 
-const HEADINGS = { 1: "text-h1 mt-10 mb-1", 2: "text-h2 mt-8 mb-1", 3: "text-h3 mt-6 mb-0.5" } as const;
+const HEADINGS = {
+  page: { 1: "text-h1 mt-10 mb-1", 2: "text-h2 mt-8 mb-1", 3: "text-h3 mt-6 mb-0.5" },
+  // Inside a list, a heading ranks by weight more than size, so it never outgrows what holds it.
+  compact: { 1: "text-lg font-semibold mt-4 mb-0.5", 2: "text-base font-semibold mt-3 mb-0.5", 3: "text-sm font-semibold mt-2" },
+} as const;
+const SPACE = {
+  page: { p: "my-2 leading-relaxed", quote: "my-4 px-4 text-lg", figure: "my-6", divider: "my-6", list: "my-1" },
+  compact: { p: "my-1", quote: "my-2 px-3", figure: "my-3", divider: "my-3", list: "my-0.5" },
+} as const;
 const BULLETS = ["list-disc", "list-[circle]", "list-[square]"];
 
 /** Draws `blocks`. Pass the same `extensions` the editor was given, for an app's own blocks. */
-export function DocumentView({ blocks, extensions, className }: { blocks: AnyBlock[]; extensions?: AnyExtension[]; className?: string }) {
+export function DocumentView({ blocks, extensions, density = "page", className }: { blocks: AnyBlock[]; extensions?: AnyExtension[]; density?: Density; className?: string }) {
   return (
     <Extensions value={new Map((extensions ?? []).map((x) => [x.type, x]))}>
-      <div className={cn("text-ink", className)}>
-        <Blocks blocks={blocks} />
-      </div>
+      <Dense value={density}>
+        <div className={cn("text-ink", className)}>
+          <Blocks blocks={blocks} />
+        </div>
+      </Dense>
     </Extensions>
   );
 }
@@ -55,6 +69,7 @@ export function DocumentView({ blocks, extensions, className }: { blocks: AnyBlo
 /** The blocks of one level, lists run together. An extension's `View` uses this for its children. */
 export function Blocks({ blocks, depth = 0 }: { blocks: AnyBlock[]; depth?: number }) {
   const extensions = useContext(Extensions);
+  const space = SPACE[useContext(Dense)];
   const out: ReactNode[] = [];
   for (let i = 0; i < blocks.length; i += 1) {
     const block = blocks[i]!;
@@ -70,7 +85,7 @@ export function Blocks({ blocks, depth = 0 }: { blocks: AnyBlock[]; depth?: numb
       i -= 1;
       const List = b.type === "numbered" ? "ol" : "ul";
       out.push(
-        <List key={b.id} className={cn("my-1 pl-6", b.type === "numbered" ? "list-decimal" : b.type === "bullet" ? BULLETS[depth % 3] : "list-none pl-1")}>
+        <List key={b.id} className={cn(space.list, "pl-6", b.type === "numbered" ? "list-decimal" : b.type === "bullet" ? BULLETS[depth % 3] : "list-none pl-1")}>
           {run.map((item) => (
             <li key={item.id} className="py-0.5 pl-1">
               {item.type === "check" ? (
@@ -98,31 +113,33 @@ export function Blocks({ blocks, depth = 0 }: { blocks: AnyBlock[]; depth?: numb
 }
 
 function BlockView({ block }: { block: Block }) {
+  const density = useContext(Dense);
+  const space = SPACE[density];
   switch (block.type) {
     case "paragraph":
       return (
-        <p className="my-2 min-h-[1.5em] leading-relaxed">
+        <p className={cn("min-h-[1.5em]", space.p)}>
           <Spans text={block.text} />
         </p>
       );
     case "heading":
       return (
-        <div role="heading" aria-level={block.level + 1} className={cn("text-accent-text first:mt-0", HEADINGS[block.level])}>
+        <div role="heading" aria-level={block.level + 1} className={cn("text-accent-text first:mt-0", HEADINGS[density][block.level])}>
           <Spans text={block.text} />
         </div>
       );
     case "quote":
       return (
-        <blockquote className="my-4 border-l-[3px] border-ink px-4 text-lg leading-relaxed">
+        <blockquote className={cn("border-l-[3px] border-ink leading-relaxed", space.quote)}>
           <Spans text={block.text} />
         </blockquote>
       );
     case "divider":
-      return <hr className="my-6 border-hairline-strong" />;
+      return <hr className={cn("border-hairline-strong", space.divider)} />;
     case "image":
       if (block.src === undefined) return null;
       return (
-        <figure className="mx-auto my-6" style={{ width: `${block.width * 100}%` }}>
+        <figure className={cn("mx-auto", space.figure)} style={{ width: `${block.width * 100}%` }}>
           <Image src={block.src} aspect={block.aspect} alt="" loading="lazy" className="rounded-surface" />
           {block.caption.length > 0 && (
             <figcaption className="mt-2 text-center text-sm text-ink-secondary">
@@ -135,7 +152,7 @@ function BlockView({ block }: { block: Block }) {
       const embed = block.url === "" ? null : videoEmbed(block.url);
       if (embed === null) return null;
       return (
-        <figure className="my-6">
+        <figure className={space.figure}>
           <div className="aspect-video overflow-hidden rounded-surface bg-surface-sunken">
             <iframe
               src={embed}
@@ -158,7 +175,7 @@ function BlockView({ block }: { block: Block }) {
     case "bookmark":
       if (block.url === "" || !safe(block.url)) return null;
       return (
-        <a href={block.url} target="_blank" rel="noreferrer nofollow ugc" className="my-4 flex items-center gap-3 rounded-surface px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors duration-100 hover:bg-tint-hover">
+        <a href={block.url} target="_blank" rel="noreferrer nofollow ugc" className={cn(density === "compact" ? "my-2" : "my-4", "flex items-center gap-3 rounded-surface px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors duration-100 hover:bg-tint-hover")}>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-accent-tint text-accent-text">
             <Globe className="size-4" />
           </span>

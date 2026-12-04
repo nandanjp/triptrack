@@ -122,7 +122,7 @@ export function SharedTrip({ token }: { token: string }) {
                   )}
                 </div>
 
-                <DocumentView blocks={wordsOnly(day.document)} className="mt-1 max-w-prose" />
+                <DocumentView blocks={wordsOnly(day.document)} density="compact" className="mt-1 max-w-prose" />
 
                 {day.entries.length === 0 ? (
                   <p className="mt-2 text-sm text-ink-tertiary">Nothing planned</p>
