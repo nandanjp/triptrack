@@ -54,6 +54,10 @@ watched working.
       pictures, video and links (ADR-0020). A trip can wear one of its photos as its
       cover (ADR-0021), ⌘K jumps to any page, and a day can take photos already on the
       trip.
+- [x] **9a — The kit's document editor.** Days and bookings are edited with the kit's
+      `DocumentEditor`, so pictures, videos, link cards and dividers are selected and
+      removed from the keyboard as in Notion; saving and stored documents are unchanged
+      (ADR-0022).
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

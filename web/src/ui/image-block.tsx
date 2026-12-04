@@ -143,7 +143,7 @@ export function ImageBlock({
                 <input
                   value={link}
                   onChange={(e) => setLink(e.target.value)}
-                  placeholder="or paste a link to a picture"
+                  placeholder={onFile ? "or paste a link to a picture" : "Paste a link to a picture, then Enter"}
                   aria-label="Link to a picture"
                   className="h-8 min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-tertiary"
                 />

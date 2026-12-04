@@ -48,27 +48,8 @@ export const TEXT_KINDS = ["paragraph", "heading", "bullet", "numbered", "check"
 /** A web or mail address. Anything else in a link — `javascript:` above all — is refused. */
 export const isSafeUrl = (value: string): boolean => /^(https?:\/\/|mailto:)/i.test(value);
 
-/**
- * Where a video link plays, or null when it is not one this knows how to embed.
- * YouTube is embedded from its privacy-enhanced domain, which sets no cookie until
- * the video is played.
- */
-export function embedFor(url: string): string | null {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return null;
-  }
-  const host = u.hostname.replace(/^www\.|^m\./, "");
-  if (host === "youtu.be") return `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}`;
-  if (host === "youtube.com") {
-    const id = u.pathname === "/watch" ? u.searchParams.get("v") : (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] ?? null);
-    return id === null ? null : `https://www.youtube-nocookie.com/embed/${id}`;
-  }
-  if (host === "vimeo.com") {
-    const id = u.pathname.match(/^\/(\d+)/)?.[1];
-    return id === undefined ? null : `https://player.vimeo.com/video/${id}?dnt=1`;
-  }
-  return null;
-}
+/** A document with everything but its words taken out, at every depth: what a public link may show. */
+export const wordsOnly = (blocks: Block[]): Block[] =>
+  blocks
+    .filter((b) => (TEXT_KINDS as readonly string[]).includes(b.type))
+    .map((b) => ("children" in b ? { ...b, children: wordsOnly(b.children) } : b));

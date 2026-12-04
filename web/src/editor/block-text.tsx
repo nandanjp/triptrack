@@ -1,25 +1,36 @@
 import { useState, type KeyboardEvent } from "react";
-import type { Text } from "../../../src/documents/model.ts";
+import type { Text } from "@/lib/rich-text.ts";
 import { CommandMenu } from "@/ui/command-menu.tsx";
-import { caretOffset, caretRect } from "./dom.ts";
-import { EditableText } from "./editable-text.tsx";
-import { useEditor } from "./document.tsx";
-import { BLOCK_KINDS, MARKDOWN_SHORTCUTS, hasText, kindOf, nests, type BlockKind, type Draft, type Node, type TextNode } from "./kinds.ts";
-import { cut, normalize, plain, split } from "./spans.ts";
-import { flat, locate } from "./tree.ts";
+import { caretOffset, caretOnEdgeLine, caretRect } from "@/lib/rich-text-dom.ts";
+import { EditableText } from "@/ui/editable-text.tsx";
+import { useEditor } from "./editor-state.tsx";
+import { hasText, isListType, type BlockKind, type Draft, type Node, type TextNode } from "./kinds.ts";
+import { cut, normalize, plain, split } from "@/lib/rich-text.ts";
+import { flat, locate } from "@/lib/tree.ts";
 
 type Slash = { from: number; query: string; index: number; rect: DOMRect };
 
-const kind = (key: string) => BLOCK_KINDS.find((k) => k.key === key)!;
-
 /* The text of one block, with the keyboard behaviour that makes a column of
    separate elements feel like one document: Enter splits, Backspace at the start
-   joins, Tab nests, arrows cross block edges, "/" opens the list of blocks. From
-   endgame's editor. */
-export function BlockText({ block, placeholder, alwaysShowPlaceholder, className }: { block: TextNode; placeholder?: string; alwaysShowPlaceholder?: boolean; className?: string }) {
+   joins, Tab nests, arrows cross block edges, "/" opens the list of blocks.
+   Pictures, videos, cards and dividers above or below are selected by Backspace,
+   Delete and the arrows, as in Notion (see editor-state). */
+export function BlockText({
+  block,
+  placeholder,
+  alwaysShowPlaceholder,
+  className,
+}: {
+  block: TextNode;
+  placeholder?: string;
+  alwaysShowPlaceholder?: boolean;
+  className?: string;
+}) {
   const ed = useEditor();
+  const { schema } = ed;
+  const kind = (key: string) => schema.kind(key)!;
   const [slash, setSlash] = useState<Slash | null>(null);
-  const matches = slash ? BLOCK_KINDS.filter((k) => k.label.toLowerCase().includes(slash.query.toLowerCase())) : [];
+  const matches = slash ? schema.kinds.filter((k) => k.label.toLowerCase().includes(slash.query.toLowerCase())) : [];
 
   const place = locate(ed.blocks, block.id)!;
   const parentId = place.parent?.id ?? null;
@@ -36,7 +47,7 @@ export function BlockText({ block, placeholder, alwaysShowPlaceholder, className
       if (empty) ed.remove(block.id);
       // A divider leaves the writing to go on below it.
       if (made.type === "divider") ed.create(parentId, id, { type: "paragraph", text: [] }, { focus: true });
-    } else if (!nests(made.type) && block.children.length > 0) {
+    } else if (block.children.some((child) => !schema.holds(made.type, child.type))) {
       setText(text);
       ed.create(parentId, block.id, to.make([]), { focus: true });
     } else {
@@ -47,8 +58,8 @@ export function BlockText({ block, placeholder, alwaysShowPlaceholder, className
 
   const onChange = (text: Text, el: HTMLElement) => {
     const typed = plain(text);
-    const shortcut = MARKDOWN_SHORTCUTS[typed];
-    if (shortcut && kindOf(block).key !== shortcut) return turnInto(kind(shortcut), []);
+    const shortcut = schema.shortcuts[typed];
+    if (shortcut && schema.kind(shortcut) && schema.kindOf(block)?.key !== shortcut) return turnInto(kind(shortcut), []);
 
     ed.edit(block.id, (b) => ({ ...b, text }) as Node, { typing: true });
 
@@ -109,11 +120,23 @@ export function BlockText({ block, placeholder, alwaysShowPlaceholder, className
         else turnInto(kind("text"), []);
         return;
       }
+      // An empty last line inside a toggle steps back out of it, as Notion's do.
+      if (length === 0 && block.type === "paragraph" && place.parent !== null && schema.toggle(place.parent.type) && place.index === place.siblings.length - 1) {
+        outdent(0);
+        return;
+      }
       const [before, after] = split(block.text, caret);
-      const next: Draft = block.type === "check" ? { type: "check", checked: false, text: after } : nests(block.type) ? { type: block.type as "bullet" | "numbered", text: after } : { type: "paragraph", text: after };
+      const next: Draft =
+        block.type === "check"
+          ? { type: "check", checked: false, text: after }
+          : isListType(block.type)
+            ? { type: block.type as "bullet" | "numbered", text: after }
+            : { type: "paragraph", text: after };
       setText(before);
+      // A toggle's own line names it; what Enter starts goes inside it.
+      if (schema.toggle(block.type)) ed.create(block.id, null, next, { focus: true });
       // With children, the new item goes first among them, where the caret appears to be.
-      if (block.children.length > 0) ed.create(block.id, null, next, { focus: true });
+      else if (block.children.length > 0) ed.create(block.id, null, next, { focus: true });
       else ed.create(parentId, block.id, next, { focus: true });
       return;
     }
@@ -129,12 +152,10 @@ export function BlockText({ block, placeholder, alwaysShowPlaceholder, className
       if (!prev) return;
       e.preventDefault();
       if (!hasText(prev)) {
-        // A picture or a card above is removed by its own menu, not by a stray Backspace.
-        if (length === 0) {
-          ed.remove(block.id);
-          const before = order.slice(0, order.indexOf(prev) + 1).findLast(hasText);
-          if (before) ed.focus(before.id);
-        }
+        // As in Notion: an empty line goes, and the picture or card above is
+        // selected; a second Backspace removes that. A line with words keeps them.
+        if (length === 0) ed.remove(block.id);
+        ed.select(prev.id);
         return;
       }
       const joinAt = plain(prev.text).length;
@@ -149,19 +170,40 @@ export function BlockText({ block, placeholder, alwaysShowPlaceholder, className
       if (e.shiftKey) outdent(caret ?? "end");
       else {
         const above = place.siblings[place.index - 1];
-        if (!above || !nests(above.type) || !nests(block.type)) return;
+        if (!above || !schema.holds(above.type, block.type)) return;
         ed.move(block.id, above.id, above.children.at(-1)?.id ?? null);
         ed.focus(block.id, caret ?? "end");
       }
       return;
     }
 
-    if ((e.key === "ArrowUp" && caret === 0) || (e.key === "ArrowDown" && caret === length)) {
-      const order = flat(ed.blocks).filter(hasText);
+    // Delete at the end of a line takes in what follows: the next line's words,
+    // or, when a picture or card is next, selects it to be deleted.
+    if (e.key === "Delete" && caret === length && window.getSelection()?.isCollapsed) {
+      const order = flat(ed.blocks);
+      const next = order[order.findIndex((b) => b.id === block.id) + 1];
+      if (next === undefined || block.children.length > 0) return;
+      e.preventDefault();
+      if (!hasText(next)) return ed.select(next.id);
+      if (next.children.length > 0) return;
+      ed.edit(block.id, (b) => ({ ...b, text: normalize([...block.text, ...next.text]) }) as Node, { rewrite: true });
+      ed.remove(next.id);
+      ed.focus(block.id, length);
+      return;
+    }
+
+    // The arrows move through every block, landing on pictures and cards too. They
+    // leave from anywhere on a block's first or last line, not only its very ends.
+    if (
+      (e.key === "ArrowUp" && (caret === 0 || caretOnEdgeLine(e.currentTarget, "first"))) ||
+      (e.key === "ArrowDown" && (caret === length || caretOnEdgeLine(e.currentTarget, "last")))
+    ) {
+      const order = flat(ed.blocks);
       const to = order[order.findIndex((b) => b.id === block.id) + (e.key === "ArrowUp" ? -1 : 1)];
       if (!to) return;
       e.preventDefault();
-      ed.focus(to.id, e.key === "ArrowUp" ? "end" : 0);
+      if (hasText(to)) ed.focus(to.id, e.key === "ArrowUp" ? "end" : 0);
+      else ed.select(to.id);
     }
   };
 

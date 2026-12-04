@@ -9,7 +9,7 @@ import { Button } from "@/ui/button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu.tsx";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
-import { DocumentEditor } from "@/editor/document-editor.tsx";
+import { TripDocument } from "@/editor/trip-document.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
 import { PhotoStrip, STRIP_SIZES } from "@/components/photo-strip.tsx";
 import { ChooseTripPhotos } from "@/components/choose-trip-photos.tsx";
@@ -185,10 +185,10 @@ export function DayPage({
         <AddEntry className="mt-2" onAdd={(entry) => act(() => api.addEntry(tripId, day.id, entry))} />
       </section>
 
-      <section className="mt-9 -ml-12 max-md:-ml-10">
-        <h2 className={`${SECTION} pl-12 max-md:pl-10`}>Notes</h2>
+      <section className="mt-9 sm:-ml-12">
+        <h2 className={`${SECTION} sm:pl-12`}>Notes</h2>
         {/* Keyed by day: moving to the next day starts its own document. */}
-        <DocumentEditor key={day.id} owner={{ tripId, kind: "days", id: day.id }} />
+        <TripDocument key={day.id} owner={{ tripId, kind: "days", id: day.id }} />
       </section>
 
       <section className="mt-9">
