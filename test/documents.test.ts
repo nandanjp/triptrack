@@ -7,7 +7,7 @@ process.env.SESSION_SECRET ??= "test-secret-not-used-in-production";
 
 const h = await import("./helpers.ts");
 const { app, authed } = h;
-const { embedFor } = await import("../src/documents/model.ts");
+const { videoEmbed } = await import("../web/src/lib/embed.ts");
 
 after(async () => {
   if (!hasDb) return;
@@ -99,10 +99,11 @@ test("deleting a day takes its document with it", needsDb, async () => {
 });
 
 test("video links embed from YouTube and Vimeo, and nothing else", () => {
-  assert.equal(embedFor("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
-  assert.equal(embedFor("https://youtu.be/dQw4w9WgXcQ"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
-  assert.equal(embedFor("https://youtube.com/shorts/abc_123"), "https://www.youtube-nocookie.com/embed/abc_123");
-  assert.equal(embedFor("https://vimeo.com/76979871"), "https://player.vimeo.com/video/76979871?dnt=1");
-  assert.equal(embedFor("https://example.com/watch?v=1"), null);
-  assert.equal(embedFor("not a url"), null);
+  assert.equal(videoEmbed("https://youtu.be/dQw4w9WgXcQ?t=1m30s"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90");
+  assert.equal(videoEmbed("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+  assert.equal(videoEmbed("https://youtu.be/dQw4w9WgXcQ"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+  assert.equal(videoEmbed("https://youtube.com/shorts/abc_123"), "https://www.youtube-nocookie.com/embed/abc_123");
+  assert.equal(videoEmbed("https://vimeo.com/76979871"), "https://player.vimeo.com/video/76979871?dnt=1");
+  assert.equal(videoEmbed("https://example.com/watch?v=1"), null);
+  assert.equal(videoEmbed("not a url"), null);
 });

@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { defaultTripColor } from "./look.ts";
 import { publicScheme } from "../config.ts";
 import { getDb } from "../db/client.ts";
-import { TEXT_KINDS, type Block } from "../documents/model.ts";
+import { wordsOnly } from "../documents/model.ts";
 import {
   dayEntries,
   documents,
@@ -123,12 +123,6 @@ export const shareRoutes = new Hono()
       })),
     });
   });
-
-/** A document with everything but its words taken out, at every depth. */
-const wordsOnly = (blocks: Block[]): Block[] =>
-  blocks
-    .filter((b) => (TEXT_KINDS as readonly string[]).includes(b.type))
-    .map((b) => ("children" in b ? { ...b, children: wordsOnly(b.children) } : b));
 
 /** The link an owner copies. Built from configuration, not X-Forwarded-Proto. */
 export const shareUrlFor = (host: string, token: string): string =>

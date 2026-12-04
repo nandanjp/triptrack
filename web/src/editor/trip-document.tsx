@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useState } from "react";
+import { isSafeUrl, type Block } from "../../../src/documents/model.ts";
+import { photoUrl } from "../api.ts";
+import { uploadPhoto } from "@/lib/photo-prep.ts";
+import { Button } from "@/ui/button.tsx";
+import { DocumentEditor, type CheckLink, type UploadImage } from "./document-editor.tsx";
+import { documentSaver, type SaveState } from "./document-saver.ts";
+import { fromKit, toKit } from "./trip-blocks.ts";
+import { tripPicture } from "./trip-picture.tsx";
+
+/** What the document is about: it decides where pictures are kept and where saves go. */
+export type DocumentOwner = { tripId: string; kind: "days" | "bookings"; id: string };
+
+type Loaded = { blocks: Block[]; revision: number; generation: number };
+
+const documentUrl = (owner: DocumentOwner) => `/api/trips/${owner.tripId}/${owner.kind}/${owner.id}/document`;
+
+/** The server takes web and mail addresses only (src/documents/schema.ts); refused here, it is said why. */
+const checkLink: CheckLink = (url) => (isSafeUrl(url) ? null : "That needs to be a web address, starting http:// or https://.");
+
+/**
+ * A day's or a booking's document: the kit's editor (ADR-0022), saved this app's
+ * way (ADR-0020). Loads once; afterwards the page is the truth and the server is
+ * kept in step, until someone else's save gets there first.
+ */
+export function TripDocument({ owner }: { owner: DocumentOwner }) {
+  const [doc, setDoc] = useState<Loaded | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<SaveState>({ kind: "saved" });
+
+  useEffect(() => {
+    fetch(documentUrl(owner))
+      .then(async (res) => {
+        const body = (await res.json()) as { blocks: Block[]; revision: number; error?: string };
+        if (!res.ok) throw new Error(body.error ?? res.statusText);
+        setDoc({ blocks: body.blocks, revision: body.revision, generation: 0 });
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, [owner.tripId, owner.kind, owner.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (error !== null) return <p className="text-sm text-danger">{error}</p>;
+  if (doc === null) return <div className="h-24 animate-pulse rounded-control bg-tint-hover" />;
+
+  return (
+    <div className="relative">
+      {state.kind === "conflict" && (
+        <div role="alert" className="mb-3 ml-12 flex flex-wrap items-center gap-3 rounded-surface bg-tag-orange-bg px-3 py-2 text-sm text-tag-orange-ink max-md:ml-10">
+          <span className="min-w-0 flex-1">Someone else on the trip changed this page while you were writing, so your latest changes were not saved.</span>
+          <Button
+            size="sm"
+            onClick={() => {
+              // Their version replaces this one; a new generation remounts the editor on it.
+              setDoc({ blocks: state.blocks, revision: state.revision, generation: doc.generation + 1 });
+              setState({ kind: "saved" });
+            }}
+          >
+            Show their version
+          </Button>
+        </div>
+      )}
+      {state.kind === "failed" && (
+        <p role="alert" className="mb-3 ml-12 rounded-surface bg-danger-tint px-3 py-2 text-sm max-md:ml-10">
+          A change could not be saved ({state.message}). It will be tried again with your next edit.
+        </p>
+      )}
+      <Editing key={doc.generation} owner={owner} doc={doc} onState={setState} />
+      <span aria-live="polite" className="absolute top-0 right-0 text-caption text-ink-tertiary">
+        {state.kind === "saving" && "Saving…"}
+      </span>
+    </div>
+  );
+}
+
+/** One version of the document being edited; replaced whole when the owner takes someone else's. */
+function Editing({ owner, doc, onState }: { owner: DocumentOwner; doc: Loaded; onState: (state: SaveState) => void }) {
+  const { tripId, kind, id } = owner;
+  // Fixed for the life of this version: the editor reads its initial blocks and extensions once.
+  const [saver] = useState(() => documentSaver({ url: documentUrl(owner), revision: doc.revision, onState }));
+  const [initial] = useState(() => toKit(doc.blocks, (photoId) => photoUrl(tripId, photoId, "display")));
+  const [extensions] = useState(() => [tripPicture(tripId)]);
+
+  // Typing that has not been saved yet must not be lost to a closed tab or a new page.
+  useEffect(() => {
+    const flush = () => void saver.flush(true);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [saver]);
+
+  // A picture chosen or dropped in is kept as one of the trip's photos, out of the gallery (ADR-0020).
+  const uploadImage = useCallback<UploadImage>(
+    async (file, progress) => {
+      const photo = await uploadPhoto(tripId, file, { gallery: false, ...(kind === "days" ? { dayId: id } : {}) }, progress);
+      return { src: photoUrl(tripId, photo.id, "display"), ref: photo.id, aspect: photo.width / photo.height };
+    },
+    [tripId, kind, id],
+  );
+
+  return (
+    <DocumentEditor
+      initial={initial}
+      onChange={(blocks, cause) => saver.change(fromKit(blocks), cause)}
+      uploadImage={uploadImage}
+      checkLink={checkLink}
+      extensions={extensions}
+      placeholder="Write about it, or type “/” for pictures, video and links"
+    />
+  );
+}
