@@ -9,7 +9,9 @@ const control =
 export type DropSide = "before" | "after";
 
 /* A row with Notion's two margin controls, shown on hover to its left: "+" to add
-   below, and a grip that drags the row and, on a click, opens its menu.
+   below, and a grip that drags the row and, on a click, opens its menu. Together
+   they are 46px wide, so whatever holds the row leaves that much room to its left
+   (DocumentEditor's gutter is 3rem). Not shown on phones, which cannot hover.
 
    Dragging is the browser's own drag and drop, so it works with a mouse and not on
    touch screens. The row reports which half the pointer is over; the owner decides
@@ -66,7 +68,7 @@ export function HandleRow({
       <div
         contentEditable={false}
         data-open={open}
-        className="absolute top-0 right-full flex h-[calc(1lh+6px)] items-center pr-1 opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 focus-within:opacity-100 data-[open=true]:opacity-100"
+        className="absolute top-0 right-full flex h-[calc(1lh+6px)] items-center pr-1 opacity-0 max-sm:hidden transition-opacity duration-100 group-hover/row:opacity-100 focus-within:opacity-100 data-[open=true]:opacity-100"
       >
         {onAdd && (
           <button type="button" aria-label="Add below" className={cn(control, "w-6")} onClick={onAdd}>

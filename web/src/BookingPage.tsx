@@ -254,8 +254,8 @@ export function BookingPage({
         </Property>
       </PropertyList>
 
-      <section className="mt-9 -ml-12 max-md:-ml-10">
-        <h2 className={`${SECTION} pl-12 max-md:pl-10`}>Notes</h2>
+      <section className="mt-9 sm:-ml-12">
+        <h2 className={`${SECTION} sm:pl-12`}>Notes</h2>
         <TripDocument key={booking.id} owner={{ tripId, kind: "bookings", id: booking.id }} />
       </section>
 

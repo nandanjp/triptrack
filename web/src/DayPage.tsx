@@ -185,8 +185,8 @@ export function DayPage({
         <AddEntry className="mt-2" onAdd={(entry) => act(() => api.addEntry(tripId, day.id, entry))} />
       </section>
 
-      <section className="mt-9 -ml-12 max-md:-ml-10">
-        <h2 className={`${SECTION} pl-12 max-md:pl-10`}>Notes</h2>
+      <section className="mt-9 sm:-ml-12">
+        <h2 className={`${SECTION} sm:pl-12`}>Notes</h2>
         {/* Keyed by day: moving to the next day starts its own document. */}
         <TripDocument key={day.id} owner={{ tripId, kind: "days", id: day.id }} />
       </section>

@@ -54,7 +54,10 @@ function Body({ placeholder, className }: { placeholder: string; className?: str
 
   return (
     // Room on the left for the margin controls, which hang outside each block.
-    <div className={`relative flex min-h-24 flex-col pl-12 max-md:pl-10 ${className ?? ""}`}>
+    // The gutter is the margin controls' (HandleRow, 46px) and is always 3rem. A page may pull the
+    // editor left to line its text up with a title, but by no more than its own padding, or the
+    // controls land on whatever is beside the page. Phones have neither gutter nor controls.
+    <div className={`relative flex min-h-24 flex-col pl-12 max-sm:pl-0 ${className ?? ""}`}>
       <BlockList blocks={ed.blocks} />
       <button type="button" aria-label="Continue writing" className="flex min-h-16 w-full flex-1 cursor-text items-start" onClick={continuePage}>
         {ed.blocks.length === 0 && <span className="mt-px px-0.5 py-[3px] text-left text-ink-tertiary">{placeholder}</span>}

@@ -36,6 +36,11 @@ its own picture block with no way to add this app's "From this trip" picker.
   registered for the type `image` is drawn in place of the kit's own; it is the kit's
   picture block, rebuilt from the parts the kit exports, with the picker in
   ImageBlock's `more` slot and the photo's thumbnail shown while it loads.
+- **The margin controls get their full 3rem gutter.** They are 46px wide and hang
+  left of each block; a Notes section pulls the editor left by 3rem to line its text
+  up with the page, so the page now has 3rem of side padding from `sm` up (it was
+  2.5rem), or the controls sat on the sidebar. Below `sm` there is no gutter, no
+  pull and no controls, as in the kit.
 - **The public link still shows words only.** The server strips pictures, video and
   link cards (`wordsOnly`, now in `src/documents/model.ts`), and the shared page
   strips them again before the kit's `DocumentView` draws the rest.
@@ -59,5 +64,9 @@ its own picture block with no way to add this app's "From this trip" picker.
 - **A picture's shape is known only while it is being edited.** `aspect` comes with an
   upload or a pick but is not stored, so a picture loads without reserving its height,
   as before.
+- **Every page is 16px narrower from `sm` up**, for the padding above, not only the
+  pages with a document.
+- **On a phone a block cannot be dragged or given "+" below**; its menu is gone with
+  the grip. Enter, Backspace and "/" still do the work.
 - **Still no component tests in this app.** The save loop and the conversion have node
   tests; the editor itself was checked in a browser.

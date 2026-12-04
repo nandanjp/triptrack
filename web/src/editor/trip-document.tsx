@@ -44,7 +44,7 @@ export function TripDocument({ owner }: { owner: DocumentOwner }) {
   return (
     <div className="relative">
       {state.kind === "conflict" && (
-        <div role="alert" className="mb-3 ml-12 flex flex-wrap items-center gap-3 rounded-surface bg-tag-orange-bg px-3 py-2 text-sm text-tag-orange-ink max-md:ml-10">
+        <div role="alert" className="mb-3 ml-12 flex flex-wrap items-center gap-3 rounded-surface bg-tag-orange-bg px-3 py-2 text-sm text-tag-orange-ink max-sm:ml-0">
           <span className="min-w-0 flex-1">Someone else on the trip changed this page while you were writing, so your latest changes were not saved.</span>
           <Button
             size="sm"
@@ -59,7 +59,7 @@ export function TripDocument({ owner }: { owner: DocumentOwner }) {
         </div>
       )}
       {state.kind === "failed" && (
-        <p role="alert" className="mb-3 ml-12 rounded-surface bg-danger-tint px-3 py-2 text-sm max-md:ml-10">
+        <p role="alert" className="mb-3 ml-12 rounded-surface bg-danger-tint px-3 py-2 text-sm max-sm:ml-0">
           A change could not be saved ({state.message}). It will be tried again with your next edit.
         </p>
       )}
