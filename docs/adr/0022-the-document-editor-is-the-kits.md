@@ -36,12 +36,14 @@ and this app uses them rather than working around their absence.
   addresses and an empty one refused the whole document.
 - **"From this trip" goes through the kit's `imageExtras`** (`editor/trip-picture.tsx`):
   the picker in `more`, and a photo's thumbnail as the blurred `placeholder` while
-  it loads. A picked photo is selected, as the kit's own sources leave a picture.
+  it loads. The kit selects a picked photo, as it does its own sources.
 - **The margin controls get their full 3rem gutter.** They are 46px wide and hang
   left of each block; a Notes section pulls the editor left by 3rem to line its text
   up with the page, so the page now has 3rem of side padding from `sm` up (it was
   2.5rem), or the controls sat on the sidebar. Below `sm` there is no gutter, no
   pull and no controls, as in the kit.
+- **The "/" menu keeps this app's words for a picture**, "A photo, or a picture from
+  the web", through the kit's `kinds.hints`.
 - **The public link still shows words only.** The server strips pictures, video and
   link cards (`wordsOnly`, now in `src/documents/model.ts`), and the shared page
   strips them again before the kit's `DocumentView` draws the rest, in its compact
@@ -51,14 +53,6 @@ and this app uses them rather than working around their absence.
   app had added on its own.
 
 ## Consequences
-- **The picker selects the picture itself.** `imageExtras`'s `set` changes the block
-  but does not select it, so the picker reaches into the editor to do so; if the kit
-  starts selecting on `set`, that line becomes redundant, not wrong.
-- **A link pasted into text is not underlined until the line is redrawn.** The kit's
-  text field styles only the links it writes, not the bare one the browser inserts.
-- **The "/" menu describes a picture as the kit does** ("A picture"), not as "A
-  photo, or a picture from the web". The kit's `kinds.labels` renames an entry but
-  cannot change its hint; the name, "Image", was already the same.
 - **An empty video or link card is not saved.** Reloading before giving it a link
   loses it. Nothing was in it.
 - **A picture's shape is known only while it is being edited.** `aspect` comes with an

@@ -3,7 +3,6 @@ import { Images } from "lucide-react";
 import { api, photoUrl, type Photo } from "../api.ts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover.tsx";
 import type { ImageExtras } from "./document-editor.tsx";
-import { useEditor } from "./editor-state.tsx";
 
 /*
  * This app's additions to the kit's picture block (ADR-0020, ADR-0022): a third
@@ -13,13 +12,12 @@ import { useEditor } from "./editor-state.tsx";
 export function tripImageExtras(tripId: string): ImageExtras {
   return (block, set) => ({
     placeholder: block.ref === undefined ? undefined : photoUrl(tripId, block.ref, "thumb"),
-    more: <TripPhotoPicker tripId={tripId} blockId={block.id} onPick={(photo) => set({ src: photoUrl(tripId, photo.id, "display"), ref: photo.id, aspect: photo.width / photo.height })} />,
+    more: <TripPhotoPicker tripId={tripId} onPick={(photo) => set({ src: photoUrl(tripId, photo.id, "display"), ref: photo.id, aspect: photo.width / photo.height })} />,
   });
 }
 
 /** The trip's own photos, to put one in a document without adding it again. */
-function TripPhotoPicker({ tripId, blockId, onPick }: { tripId: string; blockId: number; onPick: (photo: Photo) => void }) {
-  const ed = useEditor();
+function TripPhotoPicker({ tripId, onPick }: { tripId: string; onPick: (photo: Photo) => void }) {
   const [open, setOpen] = useState(false);
   const [photos, setPhotos] = useState<Photo[] | null>(null);
 
@@ -50,8 +48,6 @@ function TripPhotoPicker({ tripId, blockId, onPick }: { tripId: string; blockId:
                   onClick={() => {
                     setOpen(false);
                     onPick(photo);
-                    // Selected, as the kit's own sources leave a picture, so Enter goes on writing below.
-                    ed.select(blockId);
                   }}
                   className="block aspect-square w-full overflow-hidden rounded-control bg-tint-hover transition-transform duration-150 hover:scale-[1.04]"
                 >

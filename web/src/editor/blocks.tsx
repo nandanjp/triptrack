@@ -16,8 +16,9 @@ import { hasText, isListType, type BuiltinNode, type Node } from "./kinds.ts";
 
 type Of<T extends BuiltinNode["type"]> = Extract<BuiltinNode, { type: T }>;
 
-/** What a press on a selectable block leaves to the control it landed on. */
-const OWN_CLICK = "input, textarea, a, iframe, button:not(:disabled), [contenteditable=true], [role=slider]";
+/** What a press on a selectable block leaves to the control it landed on. An extension marks
+  any other area that handles its own presses (rows that open a dialog) with `data-own-press`. */
+const OWN_CLICK = "input, textarea, a, iframe, button:not(:disabled), [contenteditable=true], [role=slider], [data-own-press]";
 
 /* One block's own line, with Notion's margin controls from HandleRow: "+" adds a
    block below, and the grip drags it and, on a click, opens its menu. Blocks
@@ -292,7 +293,12 @@ export function PictureBlock({ block }: { block: Of<"image"> }) {
 
   // Which addresses are fine to show is the owner's rule; the kit takes what it is given.
   const src = block.src;
-  const extras = ed.imageExtras?.(block, set) ?? {};
+  // A picture an app's extra supplies is selected like one uploaded, so Enter writes below it.
+  const extras =
+    ed.imageExtras?.(block, (patch) => {
+      set(patch);
+      if (patch.src !== undefined) ed.select(block.id);
+    }) ?? {};
 
   return (
     <BlockRow block={block} className="my-2" open={src === undefined ? undefined : () => window.open(src, "_blank", "noreferrer")}>

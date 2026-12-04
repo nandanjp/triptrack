@@ -60,7 +60,7 @@ export type BlockExtension<Fields extends object = Record<string, unknown>> = {
  * image, video, bookmark. A hidden entry's typed shortcut goes with it; blocks of
  * that kind already in a document are still drawn.
  */
-export type KindOptions = { hide?: string[]; labels?: Record<string, string> };
+export type KindOptions = { hide?: string[]; labels?: Record<string, string>; hints?: Record<string, string> };
 
 const BUILTIN_KINDS: BlockKind[] = [
   { key: "text", label: "Text", hint: "Plain words", icon: Type, make: (text) => ({ type: "paragraph", text }) },
@@ -110,9 +110,11 @@ export type AnyExtension = BlockExtension<any>;
 export function schemaFor(extensions: AnyExtension[] = [], options: KindOptions = {}): Schema {
   const byType = new Map(extensions.map((x) => [x.type, x]));
   const hidden = new Set(options.hide ?? []);
-  const builtin = BUILTIN_KINDS.filter((k) => !hidden.has(k.key) && byType.get(k.make([]).type)?.kinds === undefined).map((k) =>
-    options.labels?.[k.key] === undefined ? k : { ...k, label: options.labels[k.key]! },
-  );
+  const builtin = BUILTIN_KINDS.filter((k) => !hidden.has(k.key) && byType.get(k.make([]).type)?.kinds === undefined).map((k) => ({
+    ...k,
+    label: options.labels?.[k.key] ?? k.label,
+    hint: options.hints?.[k.key] ?? k.hint,
+  }));
   const kinds = [...builtin, ...extensions.flatMap((x) => x.kinds ?? [])];
   const offered = new Set(kinds.map((k) => k.key));
   const shortcuts = Object.fromEntries(

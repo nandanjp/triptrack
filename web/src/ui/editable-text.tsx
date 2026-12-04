@@ -81,7 +81,8 @@ export function EditableText({
       spellCheck
       data-placeholder={placeholder}
       className={cn(
-        "min-w-0 break-words whitespace-pre-wrap outline-none [&_b]:font-semibold",
+        // A link the browser inserts (a paste) is styled before the text is redrawn.
+        "min-w-0 break-words whitespace-pre-wrap outline-none [&_a]:underline [&_a]:decoration-accent/50 [&_a]:underline-offset-[3px] [&_b]:font-semibold",
         "empty:before:pointer-events-none empty:before:text-ink-tertiary",
         alwaysShowPlaceholder
           ? "empty:before:content-[attr(data-placeholder)]"

@@ -15,6 +15,9 @@ type Loaded = { blocks: Block[]; revision: number; generation: number };
 
 const documentUrl = (owner: DocumentOwner) => `/api/trips/${owner.tripId}/${owner.kind}/${owner.id}/document`;
 
+/** A picture here is usually one of the trip's photos, so the "/" menu says so. */
+const kinds = { hints: { image: "A photo, or a picture from the web" } };
+
 /** The server takes web and mail addresses only (src/documents/schema.ts); refused here, it is said why. */
 const checkLink: CheckLink = (url) => (isSafeUrl(url) ? null : "That needs to be a web address, starting http:// or https://.");
 
@@ -105,6 +108,7 @@ function Editing({ owner, doc, onState }: { owner: DocumentOwner; doc: Loaded; o
       uploadImage={uploadImage}
       checkLink={checkLink}
       imageExtras={imageExtras}
+      kinds={kinds}
       placeholder="Write about it, or type “/” for pictures, video and links"
     />
   );
