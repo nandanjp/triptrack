@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils.ts";
-import type { TagColor } from "@/ui/badge.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { type TagColor } from "@kujoforall/paper-ui";
 
 const SIZES = { sm: "size-6 rounded-[0.3125rem] [&_svg]:size-3.5", md: "size-9 rounded-surface [&_svg]:size-[1.125rem]", lg: "size-12 rounded-overlay [&_svg]:size-6" } as const;
 

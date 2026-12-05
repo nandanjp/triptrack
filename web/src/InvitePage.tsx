@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type InvitePreview } from "./api.ts";
 import { navigate } from "./routing.ts";
-import { Button } from "@/ui/button.tsx";
+import { Button } from "@kujoforall/paper-ui";
 
 const UNAVAILABLE: Record<Exclude<InvitePreview["state"], "valid">, string> = {
   revoked: "The trip owner has revoked this invite. Ask them for a new link.",

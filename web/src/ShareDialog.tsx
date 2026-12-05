@@ -1,17 +1,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { api, type TripShare } from "./api.ts";
-import { Button } from "@/ui/button.tsx";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog.tsx";
-import { Input } from "@/ui/input.tsx";
+import { Button, Callout, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from "@kujoforall/paper-ui";
 
 export function ShareDialog({
   tripId,
@@ -91,7 +81,11 @@ export function ShareDialog({
           </div>
         )}
 
-        {error !== null && <p className="text-sm text-danger">{error}</p>}
+        {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
 
         </DialogBody>
 

@@ -3,19 +3,16 @@ import { ArrowUpRight, CalendarDays, ImagePlus, MapPin, Plus, Sparkles, Trash2 }
 import { FirstDayDialog } from "./FirstDayDialog.tsx";
 import { api, type Participant } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
-import { Badge } from "@/ui/badge.tsx";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
+import { Badge, Button, Callout, DatePicker, EmptyState, Input, ProgressBar } from "@kujoforall/paper-ui";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
 import { PhotoStrip } from "@/components/photo-strip.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { ChooseTripPhotos } from "@/components/choose-trip-photos.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
-import { Button } from "@/ui/button.tsx";
-import { DatePicker } from "@/ui/date-picker.tsx";
-import { Input } from "@/ui/input.tsx";
-import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
+import { Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
 /** The whole trip, day by day: the overview each day's own page opens from. */
@@ -50,7 +47,7 @@ export function Itinerary({
   const [newArea, setNewArea] = useState("");
   const [newDayDate, setNewDayDate] = useState("");
   const [firstDay, setFirstDay] = useState(false);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
 
   // Once, when a just-made trip turns out to be empty, which it always is.
   const guided = useRef(false);
@@ -89,7 +86,7 @@ export function Itinerary({
             <span key={area.id} className="group inline-flex h-7 animate-pop items-center gap-1.5 rounded-control px-2.5 text-sm font-medium" style={tint(area.name)}>
               <MapPin className="size-3.5 shrink-0" />
               <span>{area.name}</span>
-              <span className="numeric text-caption font-normal opacity-75">
+              <span className="tabular-nums text-caption font-normal opacity-75">
                 {area.dayCount} {area.dayCount === 1 ? "day" : "days"}
               </span>
               {area.dayCount === 0 && (
@@ -131,10 +128,8 @@ export function Itinerary({
             {planned > 0 && (
               // How much of the plan has happened, once any of it has been planned.
               <span className="flex items-center gap-2 text-caption text-ink-secondary">
-                <span className="h-1.5 w-20 overflow-hidden rounded-full bg-tint-active">
-                  <span className="block h-full rounded-full bg-accent transition-[width] duration-500 ease-out-notion" style={{ width: `${(done / planned) * 100}%` }} />
-                </span>
-                <span className="numeric">
+                <ProgressBar value={done} max={planned} label="Plans done" className="w-20" />
+                <span className="tabular-nums">
                   {done} of {planned} done
                 </span>
               </span>
@@ -143,21 +138,16 @@ export function Itinerary({
           {days.length > 0 && (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-ink-secondary">Trip moved?</span>
-              <div className="flex overflow-hidden rounded-control border border-hairline">
+              <div role="group" aria-label="Move every day" className="flex">
                 {[
-                  { label: "−1w", by: -7 },
-                  { label: "−1d", by: -1 },
-                  { label: "+1d", by: 1 },
-                  { label: "+1w", by: 7 },
+                  { label: "−1w", by: -7, said: "A week earlier" },
+                  { label: "−1d", by: -1, said: "A day earlier" },
+                  { label: "+1d", by: 1, said: "A day later" },
+                  { label: "+1w", by: 7, said: "A week later" },
                 ].map((shift) => (
-                  <button
-                    key={shift.label}
-                    type="button"
-                    onClick={() => act(() => api.shiftDays(tripId, shift.by))}
-                    className="numeric border-r border-hairline px-2 py-1 text-caption text-ink-secondary transition-colors last:border-r-0 hover:bg-tint-hover hover:text-ink"
-                  >
+                  <Button key={shift.label} variant="ghost" size="sm" aria-label={shift.said} onClick={() => act(() => api.shiftDays(tripId, shift.by))} className="px-2 tabular-nums text-ink-secondary">
                     {shift.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -166,9 +156,10 @@ export function Itinerary({
 
         {days.length === 0 ? (
           <Panel>
-            <Empty
+            <EmptyState
               icon={CalendarDays}
-              color="orange"
+              title="No days yet"
+              description="Days are the backbone of a trip. Add one for each day you will be away — a date is optional, so an unscheduled trip still gets an itinerary."
               action={
                 <div className="flex flex-wrap gap-2">
                   <Button variant="primary" onClick={() => setFirstDay(true)}>
@@ -180,9 +171,7 @@ export function Itinerary({
                   </Button>
                 </div>
               }
-            >
-              Days are the backbone of a trip. Add one for each day you will be away — a date is optional, so an unscheduled trip still gets an itinerary.
-            </Empty>
+            />
           </Panel>
         ) : (
           <ol className="grid">
@@ -199,7 +188,7 @@ export function Itinerary({
                   {/* The day's number, in the colour of where it is spent. Today is ringed. */}
                   <span
                     className={cn(
-                      "numeric z-10 grid size-8 place-items-center self-start rounded-full text-sm font-medium",
+                      "tabular-nums z-10 grid size-8 place-items-center self-start rounded-full text-sm font-medium",
                       day.locations.length === 0 && "bg-surface text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]",
                       day.date === now && "outline-2 outline-offset-2 outline-accent",
                     )}
@@ -210,7 +199,7 @@ export function Itinerary({
 
                   <div className="min-w-0 pt-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <h3 className="numeric flex items-center gap-2 font-medium text-ink">
+                      <h3 className="tabular-nums flex items-center gap-2 font-medium text-ink">
                         <Link href={page} className="-mx-1 rounded-control px-1 underline-offset-[3px] transition-colors hover:bg-tint-hover hover:underline hover:decoration-hairline-strong">
                           {dayLabel(day)}
                         </Link>
@@ -232,7 +221,7 @@ export function Itinerary({
                             const remove = () => act(() => api.removeDay(tripId, day.id));
                             // An empty day is one click to put back; its plans are not.
                             if (day.entries.length === 0) return void remove();
-                            setConfirming({
+                            void ask({
                               title: `Delete ${dayLabel(day)}?`,
                               description: `Its ${day.entries.length === 1 ? "plan goes" : `${day.entries.length} plans go`} with it.`,
                               label: "Delete day",
@@ -325,7 +314,11 @@ export function Itinerary({
         )}
       </section>
 
-      {error !== null && <p className="text-sm text-danger">{error}</p>}
+      {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
 
       {/* One per day, so a batch for one day cannot be finished under another's name. */}
       {addingTo !== null && (
@@ -367,8 +360,6 @@ export function Itinerary({
           onChange();
         }}
       />
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
       <FirstDayDialog
         tripId={tripId}

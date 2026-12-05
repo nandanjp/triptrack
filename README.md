@@ -58,6 +58,18 @@ watched working.
       `DocumentEditor`, so pictures, videos, link cards and dividers are selected and
       removed from the keyboard as in Notion; saving and stored documents are unchanged
       (ADR-0022).
+- [x] **10 — The kit as a package.** `@kujoforall/paper-ui` replaces the copied kit:
+      its components, editor, helpers, stylesheet and theme (ADR-0023).
+- [x] **10a — The kit's shell.** The sidebar, its phone drawer, ⌘\, the header bar and the
+      breadcrumbs are the kit's sidebar app; trips keep their own colour and icon.
+- [x] **10b — The kit's photos.** A photo opens in the kit's `ImageViewer`, with its day and
+      plan beside it; the two small copies are the kit's `prepareImage`, the board is its
+      masonry, and picking photos from the trip uses its `ImageCard`.
+- [x] **10c — The kit's states, dialogs and basics.** Confirmations are the kit's
+      `useConfirm`, failures its `Callout`, `ErrorState` and toast, empty screens its
+      `EmptyState`, loading its `Skeleton`; fields, checkboxes, avatars, selects, progress,
+      the save status and the sign-in frame are the kit's. This app keeps only its own
+      patterns: the trip's look, the plan kinds, the route art and the front page.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

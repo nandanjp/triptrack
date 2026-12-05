@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { photoUrl, type Photo } from "../api.ts";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Image } from "@kujoforall/paper-ui";
 
 /** `square` crops every photo to the same tile; the others keep each photo's own shape at the row's height. */
 export const STRIP_SIZES = { square: "size-24", md: "h-28", lg: "h-32 md:h-44" } as const;
@@ -33,12 +34,12 @@ export function PhotoStrip({
             onClick={() => onOpen(photo)}
             aria-label={photo.takenAt === null ? "Open photo" : `Open photo taken at ${photo.takenAt.slice(11, 16)}`}
             className={cn(
-              "block overflow-hidden rounded-control bg-tint-hover transition-[transform,box-shadow] duration-150 ease-out-notion hover:scale-[1.03] hover:shadow-md active:scale-100",
+              "block overflow-hidden rounded-control bg-tint-hover transition-[transform,box-shadow] duration-(--duration-base) ease-out-notion hover:scale-[1.03] hover:shadow-md active:scale-100",
               STRIP_SIZES[size],
             )}
             style={size === "square" ? undefined : { aspectRatio: `${photo.width} / ${photo.height}` }}
           >
-            <img src={photoUrl(tripId, photo.id, "thumb")} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+            <Image src={photoUrl(tripId, photo.id, "thumb")} alt="" loading="lazy" decoding="async" className="size-full rounded-none" />
           </button>
         </li>
       ))}

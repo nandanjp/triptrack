@@ -2,18 +2,13 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Ticket, Trash2 } from "lucide-react";
 import { api, type Booking, type NewBooking } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
-import { cn } from "@/lib/utils.ts";
-import { Badge } from "@/ui/badge.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Badge, Button, Callout, DateTimePicker, EmptyState, Field, Input, StepDialog } from "@kujoforall/paper-ui";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { BOOKING_KINDS, nightsBooked, when } from "@/components/booking-kinds.ts";
-import { Button } from "@/ui/button.tsx";
-import { StepDialog } from "@/ui/step-dialog.tsx";
-import { finePointer } from "@/lib/pointer.ts";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
-import { Field } from "@/components/field.tsx";
-import { DateTimePicker } from "@/ui/date-time-picker.tsx";
-import { Input } from "@/ui/input.tsx";
-import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
+import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
+import { Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
 const STEPS = ["Kind", "Details"] as const;
@@ -38,7 +33,7 @@ export function Bookings({
   const [draft, setDraft] = useState<NewBooking>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
 
   const load = () => {
     api
@@ -87,10 +82,7 @@ export function Bookings({
         />
 
         {bookings.length === 0 ? (
-          <Empty icon={Ticket} color="purple">
-            Nothing booked yet. Add a flight or a first night somewhere, and it will show up
-            against the days you assign it to.
-          </Empty>
+          <EmptyState compact icon={Ticket} title="Nothing booked yet" description="Add a flight or a first night somewhere, and it will show up against the days you assign it to." />
         ) : (
           <div className="divide-y divide-hairline">
             {BOOKING_KINDS.filter((kind) => bookings.some((b) => b.kind === kind.value)).map((kind) => (
@@ -129,7 +121,7 @@ export function Bookings({
                                 {booking.status}
                               </Badge>
                             )}
-                            <span className="numeric mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">
+                            <span className="tabular-nums mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">
                               <span>{when(booking)}</span>
                               {booking.provider !== null && <span>{booking.provider}</span>}
                               {booking.confirmationCode !== null && (
@@ -139,7 +131,7 @@ export function Bookings({
                             {partlyUsed && (
                               // Information, not a correction: booking long and
                               // using briefly is a legitimate thing to have done.
-                              <span className="numeric mt-0.5 block text-sm text-tag-orange-ink">
+                              <span className="tabular-nums mt-0.5 block text-sm text-tag-orange-ink">
                                 {nights} nights booked, {booking.usedDayCount} assigned to days
                               </span>
                             )}
@@ -160,7 +152,7 @@ export function Bookings({
                               size="icon"
                               aria-label={`Delete ${booking.title}`}
                               onClick={() =>
-                                setConfirming({
+                                void ask({
                                   title: `Delete ${booking.title}?`,
                                   description:
                                     booking.usedDayCount > 0
@@ -184,9 +176,11 @@ export function Bookings({
         )}
       </Panel>
 
-      {error !== null && <p className="text-sm text-danger">{error}</p>}
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
+      {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
 
       <StepDialog
         open={open}
@@ -209,8 +203,8 @@ export function Bookings({
               Cancel
             </Button>
             {step === 1 && (
-              <Button variant="primary" type="submit" form="new-booking" disabled={busy || draft.title.trim() === "" || draft.startsAt === ""}>
-                {busy ? "Working" : "Add booking"}
+              <Button variant="primary" type="submit" form="new-booking" loading={busy} disabled={draft.title.trim() === "" || draft.startsAt === ""}>
+                Add booking
               </Button>
             )}
           </>
@@ -226,10 +220,10 @@ export function Bookings({
                   setDraft({ ...draft, kind: kind.value });
                   setStep(1);
                 }}
-                className="group flex animate-rise-in items-center gap-3 rounded-surface p-3 text-left font-medium shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background-color,transform] duration-150 ease-out-notion hover:bg-tint-hover active:scale-[0.98] sm:flex-col sm:items-start sm:py-5"
+                className="group flex animate-rise-in items-center gap-3 rounded-surface p-3 text-left font-medium shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background-color,transform] duration-(--duration-base) ease-out-notion hover:bg-tint-hover active:scale-[0.98] sm:flex-col sm:items-start sm:py-5"
                 style={{ animationDelay: `${i * 50}ms`, animationFillMode: "both" }}
               >
-                <IconTile icon={kind.icon} color={kind.color} size="lg" className="transition-transform duration-200 ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
+                <IconTile icon={kind.icon} color={kind.color} size="lg" className="transition-transform duration-(--duration-slow) ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
                 {kind.label}
               </button>
             ))}

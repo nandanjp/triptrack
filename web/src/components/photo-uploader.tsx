@@ -1,8 +1,7 @@
 import { useCallback } from "react";
 import { Images } from "lucide-react";
 import { uploadPhoto } from "@/lib/photo-prep.ts";
-import { Button } from "@/ui/button.tsx";
-import { FileUploader } from "@/ui/file-uploader.tsx";
+import { Button, FileUploader } from "@kujoforall/paper-ui";
 
 /* The kit's four-step upload dialog, with this app's meaning of "upload": resize in
    the browser, send the two small copies (ADR-0018). One at a time on purpose. Each

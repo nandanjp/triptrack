@@ -1,5 +1,5 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select.tsx";
-import { cn } from "@/lib/utils.ts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kujoforall/paper-ui";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 
 export type Option = { value: string; label: string };
 

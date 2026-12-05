@@ -3,11 +3,9 @@ import { ChevronLeft, ChevronRight, ImagePlus, MoreHorizontal, Trash2 } from "lu
 import { api, type Participant } from "./api.ts";
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
-import { cn } from "@/lib/utils.ts";
-import { Badge } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu.tsx";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Badge, Button, Callout, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState } from "@kujoforall/paper-ui";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
 import { TripDocument } from "@/editor/trip-document.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
@@ -43,7 +41,7 @@ export function DayPage({
   const [viewing, setViewing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
 
   const index = data?.days.findIndex((d) => d.id === dayId) ?? -1;
   const day = data?.days[index];
@@ -68,7 +66,7 @@ export function DayPage({
     }
   };
 
-  if (data === null) return error === null ? <PagePlaceholder /> : <p className="text-danger">{error}</p>;
+  if (data === null) return error === null ? <PagePlaceholder /> : <ErrorState title="This page could not be loaded" detail={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
 
   if (day === undefined) {
     return (
@@ -117,7 +115,7 @@ export function DayPage({
       <header className="flex items-start gap-4">
         <span
           className={cn(
-            "numeric grid size-12 shrink-0 animate-pop place-items-center rounded-full text-lg font-semibold",
+            "tabular-nums grid size-12 shrink-0 animate-pop place-items-center rounded-full text-lg font-semibold",
             area === undefined && "bg-surface text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]",
             day.date === today() && "outline-2 outline-offset-2 outline-accent",
           )}
@@ -126,8 +124,8 @@ export function DayPage({
           {day.dayNumber}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="numeric text-title text-balance text-accent-text">{dayLabel(day)}</h1>
-          <p className="numeric mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
+          <h1 className="tabular-nums text-title text-balance text-accent-text">{dayLabel(day)}</h1>
+          <p className="tabular-nums mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
             Day {day.dayNumber} of {days.length}
             {day.date === today() && <Badge color="blue">today</Badge>}
             <span aria-hidden className="text-ink-tertiary">
@@ -148,7 +146,7 @@ export function DayPage({
             <DropdownMenuItem
               danger
               onSelect={() =>
-                setConfirming({
+                void ask({
                   title: `Delete ${dayLabel(day)}?`,
                   description: day.entries.length === 0 ? "The days after it move up one." : `Its ${day.entries.length === 1 ? "plan goes" : `${day.entries.length} plans go`} with it, and the days after it move up one.`,
                   label: "Delete day",
@@ -215,7 +213,11 @@ export function DayPage({
         <Costs tripId={tripId} participants={participants} myParticipantId={myParticipantId} against={{ label: dayLabel(day), dayId: day.id }} version={version} onChange={onChange} />
       </section>
 
-      {error !== null && <p className="mt-6 text-sm text-danger">{error}</p>}
+      {error !== null && (
+        <Callout tone="danger" role="alert" className="mt-6">
+          {error}
+        </Callout>
+      )}
 
       <PhotoUploader
         key={day.id}
@@ -252,8 +254,6 @@ export function DayPage({
           onChange();
         }}
       />
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
     </article>
   );
 }

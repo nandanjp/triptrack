@@ -1,24 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Ban, BedDouble, Camera, Check, CornerDownRight, MapPin, MoreHorizontal, Plane, Trash2 } from "lucide-react";
 import { api, type Booking, type Day, type Entry, type EntryKind, type ItineraryLocation } from "../api.ts";
-import { cn } from "@/lib/utils.ts";
-import { fromISODate, toISODate } from "@/lib/dates.ts";
-import { Badge, tagColorFor } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
-import { Calendar, focusCalendarDay } from "@/ui/calendar.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu.tsx";
-import { Input } from "@/ui/input.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover.tsx";
-import { TimePicker } from "@/ui/time-picker.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { fromISODate, toISODate } from "@kujoforall/paper-ui/lib/dates";
+import { Badge, Button, Calendar, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, focusCalendarDay, Input, Popover, PopoverContent, PopoverTrigger, tagColorFor, TimePicker } from "@kujoforall/paper-ui";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { ENTRY_KINDS, KindPicker } from "@/components/kind-picker.tsx";
 
@@ -295,7 +280,7 @@ export function EntryRow({
           type="button"
           aria-label={`Mark ${entry.title} done`}
           onClick={onDone}
-          className="group/tick flex size-4.5 shrink-0 items-center justify-center rounded-full text-transparent shadow-[inset_0_0_0_1.5px_var(--hairline-strong)] transition-[color,box-shadow,transform] duration-150 hover:text-accent-text hover:shadow-[inset_0_0_0_1.5px_var(--accent)] active:scale-90"
+          className="group/tick flex size-4.5 shrink-0 items-center justify-center rounded-full text-transparent shadow-[inset_0_0_0_1.5px_var(--hairline-strong)] transition-[color,box-shadow,transform] duration-(--duration-base) hover:text-accent-text hover:shadow-[inset_0_0_0_1.5px_var(--accent)] active:scale-90"
         >
           <Check className="size-3" strokeWidth={3} />
         </button>
@@ -309,16 +294,16 @@ export function EntryRow({
         </span>
       )}
 
-      <IconTile icon={kind.icon} color={kind.color} size="sm" className={cn("transition-[opacity,filter] duration-200", entry.status !== "planned" && "opacity-60", struck && "saturate-0")} />
+      <IconTile icon={kind.icon} color={kind.color} size="sm" className={cn("transition-[opacity,filter] duration-(--duration-slow)", entry.status !== "planned" && "opacity-60", struck && "saturate-0")} />
 
-      {entry.startsAt !== null && <span className="numeric shrink-0 text-sm text-ink-secondary">{entry.startsAt.slice(0, 5)}</span>}
+      {entry.startsAt !== null && <span className="tabular-nums shrink-0 text-sm text-ink-secondary">{entry.startsAt.slice(0, 5)}</span>}
 
       <span className="min-w-0 flex-1">
-        <span className={cn("text-ink transition-colors duration-200", struck && "text-ink-tertiary line-through", entry.status === "done" && "text-ink-secondary")}>{entry.title}</span>
+        <span className={cn("text-ink transition-colors duration-(--duration-slow)", struck && "text-ink-tertiary line-through", entry.status === "done" && "text-ink-secondary")}>{entry.title}</span>
         {entry.placeName !== null && <span className="ml-2 text-sm text-ink-secondary">{entry.placeName}</span>}
         {partial && <span className="ml-2 text-sm text-ink-secondary">{entry.attendees.map((a) => a.displayName).join(", ")}</span>}
         {photoCount > 0 && (
-          <span className="numeric ml-2 inline-flex items-center gap-1 align-middle text-caption text-ink-tertiary" title={`${photoCount} ${photoCount === 1 ? "photo" : "photos"}`}>
+          <span className="tabular-nums ml-2 inline-flex items-center gap-1 align-middle text-caption text-ink-tertiary" title={`${photoCount} ${photoCount === 1 ? "photo" : "photos"}`}>
             <Camera className="size-3.5" />
             {photoCount}
           </span>

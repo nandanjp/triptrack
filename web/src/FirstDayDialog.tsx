@@ -1,14 +1,9 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { api, type EntryKind, type ItineraryLocation } from "./api.ts";
-import { Field } from "@/components/field.tsx";
 import { KindPicker } from "@/components/kind-picker.tsx";
-import { finePointer } from "@/lib/pointer.ts";
-import { Button } from "@/ui/button.tsx";
-import { DatePicker } from "@/ui/date-picker.tsx";
-import { Input } from "@/ui/input.tsx";
-import { TimePicker } from "@/ui/time-picker.tsx";
-import { StepDialog } from "@/ui/step-dialog.tsx";
+import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
+import { Button, Callout, DatePicker, Field, Input, StepDialog, TimePicker } from "@kujoforall/paper-ui";
 
 const STEPS = ["Where", "When", "First plan"] as const;
 const TITLES = ["Where does it start?", "When is day one?", "What is the first thing you do?"];
@@ -91,9 +86,9 @@ export function FirstDayDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Not now
           </Button>
-          <Button variant="primary" type="submit" form="first-day" disabled={busy}>
+          <Button variant="primary" type="submit" form="first-day" loading={busy}>
             {last ? <Sparkles /> : null}
-            {last ? (busy ? "Working" : "Add day one") : "Next"}
+            {last ? "Add day one" : "Next"}
             {!last && <ArrowRight />}
           </Button>
         </>
@@ -145,7 +140,11 @@ export function FirstDayDialog({
           </>
         )}
 
-        {error !== null && <p className="text-sm text-danger">{error}</p>}
+        {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
       </form>
     </StepDialog>
   );

@@ -6,7 +6,7 @@ import { bookingKind } from "@/components/booking-kinds.ts";
 import { dayLabel } from "@/components/day-parts.tsx";
 import { SECTIONS } from "@/components/trip-sections.ts";
 import { TRIP_ICON, tripLook } from "@/lib/trip-look.ts";
-import { Spotlight, type SpotlightItem } from "@/ui/spotlight.tsx";
+import { Spotlight, type SpotlightItem } from "@kujoforall/paper-ui";
 
 /** Other words people use for a section, so "expenses" finds Money. */
 const SECTION_WORDS: Record<string, string[]> = {

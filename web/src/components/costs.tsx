@@ -3,10 +3,8 @@ import { EyeOff, Plus } from "lucide-react";
 import { formatMinor } from "../../../src/expenses/money.ts";
 import { api, type Expense, type Participant } from "../api.ts";
 import { Link, tripPath } from "../routing.ts";
-import { Avatar } from "@/components/avatar.tsx";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
-import { Badge } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
+import { Avatar, Badge, Button } from "@kujoforall/paper-ui";
 
 /**
  * What a day or a booking cost: the expenses held against it, their total in
@@ -49,7 +47,7 @@ export function Costs({
         <ul className="grid gap-0.5">
           {mine.map((expense) => (
             <li key={expense.id} className="flex animate-rise-in items-center gap-2.5 rounded-control px-1.5 py-1.5 text-sm transition-colors hover:bg-tint-hover">
-              <Avatar name={expense.paidByName} size="sm" />
+              <Avatar name={expense.paidByName} size="xs" />
               <span className="min-w-0 flex-1 truncate">
                 {expense.description}
                 <span className="ml-2 text-ink-tertiary">{expense.paidByName} paid</span>
@@ -60,7 +58,7 @@ export function Costs({
                   </Badge>
                 )}
               </span>
-              <span className="numeric shrink-0 font-medium">{formatMinor(expense.amountMinor, expense.currency)}</span>
+              <span className="tabular-nums shrink-0 font-medium">{formatMinor(expense.amountMinor, expense.currency)}</span>
             </li>
           ))}
         </ul>
@@ -71,7 +69,7 @@ export function Costs({
           Add a cost
         </Button>
         {totals.size > 0 && (
-          <span className="numeric text-sm text-ink-secondary">
+          <span className="tabular-nums text-sm text-ink-secondary">
             {[...totals].map(([currency, minor]) => formatMinor(minor, currency)).join(" · ")} in all
           </span>
         )}

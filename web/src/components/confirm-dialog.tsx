@@ -1,14 +1,4 @@
-import { useState } from "react";
-import { Button } from "@/ui/button.tsx";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog.tsx";
+import { useConfirm, useToast } from "@kujoforall/paper-ui";
 
 export type Confirmation = {
   title: string;
@@ -19,47 +9,18 @@ export type Confirmation = {
 };
 
 /**
- * The pause before a delete that takes other things with it. Open while
- * `request` is set; a failure stays on screen instead of closing over it.
+ * The pause before a delete that takes other things with it: the kit's confirm,
+ * then the work, and the kit's toast if the work fails.
  */
-export function ConfirmDialog({ request, onClose }: { request: Confirmation | null; onClose: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const close = () => {
-    setError(null);
-    onClose();
+export function useConfirmed(): (request: Confirmation) => Promise<void> {
+  const confirm = useConfirm();
+  const toast = useToast();
+  return async ({ title, description, label, run }) => {
+    if (!(await confirm({ title, description, confirmLabel: label, cancelLabel: "Keep it", danger: true }))) return;
+    try {
+      await run();
+    } catch (e: unknown) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : String(e) });
+    }
   };
-
-  return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{request?.title}</DialogTitle>
-          <DialogDescription>{request?.description}</DialogDescription>
-        </DialogHeader>
-        <DialogBody className="py-2">{error !== null && <p className="text-sm text-danger">{error}</p>}</DialogBody>
-        <DialogFooter>
-          <Button variant="secondary" onClick={close}>
-            Keep it
-          </Button>
-          <Button
-            variant="danger"
-            disabled={busy}
-            onClick={() => {
-              if (request === null) return;
-              setBusy(true);
-              request
-                .run()
-                .then(close)
-                .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-                .finally(() => setBusy(false));
-            }}
-          >
-            {busy ? "Working" : request?.label}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
 }

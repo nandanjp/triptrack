@@ -1,5 +1,5 @@
-import type { TagColor } from "@/ui/badge.tsx";
-import { cn } from "@/lib/utils.ts";
+import { type TagColor } from "@kujoforall/paper-ui";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 
 /* A dashed route between three stops: the app's one piece of scenery, drawn in
    whichever tag colour the thing it decorates has. */

@@ -1,10 +1,8 @@
 import { ArrowRight, BedDouble, CalendarDays, Check, Coins, Link2, MapPin, PenLine, Receipt, Ship, Ticket, TrainFront, Users, Utensils, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { navigate } from "./routing.ts";
-import { cn } from "@/lib/utils.ts";
-import { ThemeToggle } from "@/components/theme-toggle.tsx";
-import { Badge, TAG_COLORS, type TagColor } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Badge, Button, TAG_COLORS, type TagColor, ThemeToggle } from "@kujoforall/paper-ui";
 
 /* The public front page. It tells one trip from the first idea to the last
    payment, a chapter at a time as the page scrolls, with a small working picture
@@ -161,7 +159,7 @@ function DaysScene({ lived = false }: { lived?: boolean }) {
       {DAYS.map((d, i) => (
         <li key={d.day} className="relative grid grid-cols-[1.75rem_1fr] gap-x-3 pb-4 last:pb-0">
           {i < DAYS.length - 1 && <span aria-hidden className="absolute top-7 bottom-0 left-3.5 -ml-px w-px bg-hairline-strong" />}
-          <span className="numeric z-10 flex size-7 animate-pop items-center justify-center rounded-full bg-surface text-caption text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]" style={after(i * 260)}>
+          <span className="tabular-nums z-10 flex size-7 animate-pop items-center justify-center rounded-full bg-surface text-caption text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]" style={after(i * 260)}>
             {i + 1}
           </span>
           <div className="min-w-0">
@@ -183,7 +181,7 @@ function DaysScene({ lived = false }: { lived?: boolean }) {
                     ) : (
                       <Icon className="size-3.5 shrink-0 text-ink-tertiary" />
                     )}
-                    <span className="numeric w-10 shrink-0 text-ink-tertiary">{time}</span>
+                    <span className="tabular-nums w-10 shrink-0 text-ink-tertiary">{time}</span>
                     <span className={cn("min-w-0 flex-1 truncate", done && "text-ink-secondary")}>{title}</span>
                   </Row>
                 );
@@ -217,10 +215,10 @@ function BookingsScene() {
           </span>
           <span className="min-w-0 flex-1 px-3 py-2">
             <span className="block truncate text-sm font-medium">{title}</span>
-            <span className="numeric block truncate text-caption text-ink-secondary">{when}</span>
+            <span className="tabular-nums block truncate text-caption text-ink-secondary">{when}</span>
           </span>
           {/* The stub: a dashed tear line and the code you would be asked for. */}
-          <span className="numeric flex shrink-0 items-center border-l border-dashed border-hairline-strong px-3 font-mono text-caption text-ink-secondary max-sm:hidden">{code}</span>
+          <span className="tabular-nums flex shrink-0 items-center border-l border-dashed border-hairline-strong px-3 font-mono text-caption text-ink-secondary max-sm:hidden">{code}</span>
         </li>
       ))}
     </ul>
@@ -242,7 +240,7 @@ function MoneyScene() {
             <Receipt className="size-3.5 shrink-0 text-ink-tertiary" />
             <span className="min-w-0 flex-1 truncate">{what}</span>
             <span className="text-caption text-ink-tertiary max-sm:hidden">{who}</span>
-            <span className="numeric font-medium">{amount}</span>
+            <span className="tabular-nums font-medium">{amount}</span>
             <span className="h-1 basis-full overflow-hidden rounded-full bg-tint-active">
               <span className="block h-full origin-left animate-grow rounded-full bg-accent" style={{ width: `${share * 100}%`, ...after(300 + i * 180) }} />
             </span>
@@ -259,7 +257,7 @@ function MoneyScene() {
             <Avatar name={name!} color={color as TagColor} className="size-6 text-caption" />
             <ArrowRight className="size-3.5 text-ink-tertiary" />
             <Avatar name="Joseph" color="yellow" className="size-6 text-caption" />
-            <span className="numeric min-w-0 flex-1 font-medium whitespace-nowrap text-tag-green-ink">{amount}</span>
+            <span className="tabular-nums min-w-0 flex-1 font-medium whitespace-nowrap text-tag-green-ink">{amount}</span>
             <Badge color="gray" className="max-[24rem]:hidden">
               mark paid
             </Badge>
@@ -282,7 +280,7 @@ function ShareScene() {
       </div>
       <div className="mt-3 animate-rise rounded-surface bg-surface p-3 shadow-sm" style={after(350)}>
         <p className="text-body font-semibold">{TRIP}</p>
-        <p className="numeric text-caption text-ink-secondary">16 Jan to 27 Jan · Aswan, Luxor, Cairo</p>
+        <p className="tabular-nums text-caption text-ink-secondary">16 Jan to 27 Jan · Aswan, Luxor, Cairo</p>
         <ul className="mt-2 text-sm">
           {["Ferry across the Nile", "Valley of the Kings", "Find the mansion"].map((t, i) => (
             <Row key={t} delay={600 + i * 120}>
@@ -438,13 +436,13 @@ export function Landing() {
             <Scrap className="top-[4%] left-[2%] max-sm:-top-[8%]" style={after(1300)}>
               <span className="flex items-center gap-2">
                 <TrainFront className="size-4 text-tag-blue-ink" />
-                <span className="numeric font-medium">Sleeper 21:15</span>
+                <span className="tabular-nums font-medium">Sleeper 21:15</span>
               </span>
             </Scrap>
             <Scrap className="right-[2%] bottom-[6%] max-sm:-bottom-[6%]" style={after(1700)}>
               <span className="flex items-center gap-2">
                 <Receipt className="size-4 text-tag-orange-ink" />
-                <span className="numeric font-medium">E£1,500</span>
+                <span className="tabular-nums font-medium">E£1,500</span>
                 <span className="text-ink-tertiary">÷ 5</span>
               </span>
             </Scrap>
@@ -489,7 +487,7 @@ export function Landing() {
                     <chapter.icon className="size-5" />
                   </span>
                   <div className={cn("min-w-0 flex-1 transition-opacity duration-300", i !== active && "lg:opacity-40")}>
-                    <p className="numeric text-caption font-medium text-ink-tertiary">
+                    <p className="tabular-nums text-caption font-medium text-ink-tertiary">
                       {i + 1} of {CHAPTERS.length}
                     </p>
                     <h3 className="text-h2">{chapter.title}</h3>

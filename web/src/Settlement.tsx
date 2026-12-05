@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, Lock, Scale, Undo2 } from "lucide-react";
 import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type SettlementView } from "./api.ts";
-import { Avatar } from "@/components/avatar.tsx";
-import { Button } from "@/ui/button.tsx";
-import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
+import { Avatar, Button, Callout, EmptyState } from "@kujoforall/paper-ui";
+import { Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
 export function Settlement({
@@ -91,25 +90,27 @@ export function Settlement({
         )}
 
         {view.perCurrency.length === 0 ? (
-          <Empty icon={Scale} color="yellow">
-            Nothing shared yet. Once there are expenses with more than one person on them, the
-            balances and the shortest set of payments that clears them show up here.
-          </Empty>
+          <EmptyState
+            compact
+            icon={Scale}
+            title="Nothing shared yet"
+            description="Once there are expenses with more than one person on them, the balances and the shortest set of payments that clears them show up here."
+          />
         ) : (
           <div className="divide-y divide-hairline">
             {view.perCurrency.map((group) => (
               <section key={group.currency} className="px-4 py-3">
                 {view.perCurrency.length > 1 && (
-                  <h3 className="numeric mb-2 text-sm font-medium text-ink-secondary">{group.currency}</h3>
+                  <h3 className="tabular-nums mb-2 text-sm font-medium text-ink-secondary">{group.currency}</h3>
                 )}
 
                 {group.inconsistency !== null && (
                   // Impossible by construction, so silence would be worse than
                   // an alarming message.
-                  <p className="mb-2 rounded-control bg-danger/10 px-2.5 py-1.5 text-sm text-danger">
+                  <Callout tone="danger" role="alert" className="mb-2">
                     These balances do not add up ({group.inconsistency}). Something is wrong with
                     the recorded spending.
-                  </p>
+                  </Callout>
                 )}
 
                 {group.balances.length === 0 ? (
@@ -122,15 +123,15 @@ export function Settlement({
                     <ul className="grid gap-1">
                       {group.balances.map((balance) => (
                         <li key={balance.participantId} className="flex animate-rise-in items-center gap-2 text-sm">
-                          <Avatar name={nameFor(balance.participantId)} />
+                          <Avatar name={nameFor(balance.participantId)} size="sm" />
                           <span className="min-w-0 flex-1 truncate text-ink">
                             {nameFor(balance.participantId)}
                           </span>
                           <span
                             className={
                               balance.netMinor > 0
-                                ? "numeric text-tag-green-ink"
-                                : "numeric text-tag-orange-ink"
+                                ? "tabular-nums text-tag-green-ink"
+                                : "tabular-nums text-tag-orange-ink"
                             }
                           >
                             {balance.netMinor > 0
@@ -155,16 +156,16 @@ export function Settlement({
                               className="flex flex-wrap items-center gap-2 text-sm"
                             >
                               <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                                <Avatar name={nameFor(transfer.fromParticipantId)} size="sm" />
+                                <Avatar name={nameFor(transfer.fromParticipantId)} size="xs" />
                                 <span className="truncate text-ink">
                                   {nameFor(transfer.fromParticipantId)}
                                 </span>
                                 <ArrowRight className="size-3.5 shrink-0 text-ink-tertiary" />
-                                <Avatar name={nameFor(transfer.toParticipantId)} size="sm" />
+                                <Avatar name={nameFor(transfer.toParticipantId)} size="xs" />
                                 <span className="truncate text-ink">
                                   {nameFor(transfer.toParticipantId)}
                                 </span>
-                                <span className="numeric shrink-0 font-medium text-ink">
+                                <span className="tabular-nums shrink-0 font-medium text-ink">
                                   {formatMinor(transfer.amountMinor, group.currency)}
                                 </span>
                               </span>
@@ -204,13 +205,13 @@ export function Settlement({
                 key={payment.id}
                 className="group flex flex-wrap items-center gap-x-3 px-4 py-2 text-sm"
               >
-                <span className="numeric text-ink-secondary">{payment.settledOn}</span>
+                <span className="tabular-nums text-ink-secondary">{payment.settledOn}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <span className="truncate text-ink">{nameFor(payment.fromParticipantId)}</span>
                   <ArrowRight className="size-3.5 shrink-0 text-ink-tertiary" />
                   <span className="truncate text-ink">{nameFor(payment.toParticipantId)}</span>
                 </span>
-                <span className="numeric text-ink">
+                <span className="tabular-nums text-ink">
                   {formatMinor(payment.amountMinor, payment.currency)}
                 </span>
                 {!settled && (
@@ -229,7 +230,11 @@ export function Settlement({
         </details>
       )}
 
-      {error !== null && <p className="text-sm text-danger">{error}</p>}
+      {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
     </div>
   );
 }

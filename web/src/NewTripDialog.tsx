@@ -1,15 +1,10 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import { api, type TripSummary } from "./api.ts";
-import { Avatar } from "@/components/avatar.tsx";
-import { Field } from "@/components/field.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
 import { CURRENCIES } from "@/lib/currencies.ts";
-import { finePointer } from "@/lib/pointer.ts";
-import { Button } from "@/ui/button.tsx";
-import { DateRangePicker } from "@/ui/date-picker.tsx";
-import { Input } from "@/ui/input.tsx";
-import { StepDialog } from "@/ui/step-dialog.tsx";
+import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
+import { Avatar, Button, Callout, DateRangePicker, Field, Input, StepDialog } from "@kujoforall/paper-ui";
 
 const CURRENCY_OPTIONS = CURRENCIES.map((code) => ({ value: code, label: code }));
 
@@ -105,8 +100,8 @@ export function NewTripDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" form="new-trip" disabled={busy || name.trim() === ""}>
-            {last ? (busy ? "Working" : "Create trip") : "Next"}
+          <Button variant="primary" type="submit" form="new-trip" loading={busy} disabled={name.trim() === ""}>
+            {last ? "Create trip" : "Next"}
             {!last && <ArrowRight />}
           </Button>
         </>
@@ -147,12 +142,12 @@ export function NewTripDialog({
             </div>
             <ul className="flex flex-wrap gap-2">
               <li className="flex h-9 items-center gap-2 rounded-full bg-tint-hover pr-3 pl-1 text-sm font-medium">
-                <Avatar name="You" color="blue" />
+                <Avatar name="You" size="sm" />
                 You
               </li>
               {people.map((p) => (
                 <li key={p} className="flex h-9 animate-pop items-center gap-2 rounded-full bg-tint-hover pr-1 pl-1 text-sm font-medium">
-                  <Avatar name={p} />
+                  <Avatar name={p} size="sm" />
                   {p}
                   <Button type="button" variant="ghost" size="icon-sm" className="rounded-full" aria-label={`Remove ${p}`} onClick={() => setPeople(people.filter((x) => x !== p))}>
                     <X />
@@ -163,7 +158,11 @@ export function NewTripDialog({
           </>
         )}
 
-        {error !== null && <p className="text-sm text-danger">{error}</p>}
+        {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
       </form>
     </StepDialog>
   );

@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { Check, Copy, Link2, Pencil, Trash2, UserPlus } from "lucide-react";
 import { api, type Participant } from "./api.ts";
-import { Avatar } from "@/components/avatar.tsx";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
-import { Badge } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
-import { Input } from "@/ui/input.tsx";
-import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
+import { Avatar, Badge, Button, Callout, Input } from "@kujoforall/paper-ui";
+import { Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 
 export function People({
   tripId,
@@ -27,7 +24,7 @@ export function People({
   /** Keyed by seat. The token is shown once and cannot be fetched again. */
   const [links, setLinks] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
 
   const act = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -91,7 +88,7 @@ export function People({
                   </form>
                 ) : (
                   <>
-                    <Avatar name={person.displayName} size="lg" />
+                    <Avatar name={person.displayName} size="md" />
                     <span className="min-w-0 flex-1">
                       <span className="font-medium text-ink">{person.displayName}</span>
                       {person.id === myParticipantId && (
@@ -136,7 +133,7 @@ export function People({
                             size="icon"
                             aria-label={`Remove ${person.displayName}`}
                             onClick={() =>
-                              setConfirming({
+                              void ask({
                                 title: `Remove ${person.displayName}?`,
                                 description: "They come off the trip and off every plan they were down for.",
                                 label: "Remove",
@@ -203,13 +200,15 @@ export function People({
             </form>
           </PanelBody>
         ) : (
-          <Empty>Only an owner can add or remove people.</Empty>
+          <p className="px-4 py-3 text-sm text-ink-secondary">Only an owner can add or remove people.</p>
         )}
       </Panel>
 
-      {error !== null && <p className="text-sm text-danger">{error}</p>}
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
+      {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
     </div>
   );
 }

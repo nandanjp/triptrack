@@ -1,8 +1,5 @@
-import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils.ts";
+import { Skeleton as Bone } from "@kujoforall/paper-ui";
 import { Deferred } from "./loading.tsx";
-
-export const Bone = ({ className, ...props }: ComponentProps<"div">) => <div className={cn("animate-pulse rounded-control bg-tint-active", className)} {...props} />;
 
 /**
  * Wrapped in Deferred, so a load that finishes quickly — which is most of them
