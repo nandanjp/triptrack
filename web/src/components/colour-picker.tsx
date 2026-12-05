@@ -1,7 +1,7 @@
 import { ChevronsUpDown } from "lucide-react";
 import { useEffect, useState } from "react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/ui/dropdown-menu.tsx";
-import { ACCENTS, ACCENT_KEY, type Accent } from "@/lib/accent.ts";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@kujoforall/paper-ui";
+import { type Accent, ACCENT_KEY, ACCENTS } from "@kujoforall/paper-ui/lib/accent";
 
 const label = (accent: Accent) => accent.charAt(0).toUpperCase() + accent.slice(1);
 

@@ -1,5 +1,5 @@
 import type { Block } from "../../../src/documents/model.ts";
-import type { AnyBlock, Block as KitBlock } from "@/lib/document.ts";
+import { type AnyBlock, type Block as KitBlock } from "@kujoforall/paper-ui/lib/document";
 
 /*
  * The boundary between a trip's stored documents (src/documents/model.ts, ADR-0020)

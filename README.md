@@ -58,6 +58,8 @@ watched working.
       `DocumentEditor`, so pictures, videos, link cards and dividers are selected and
       removed from the keyboard as in Notion; saving and stored documents are unchanged
       (ADR-0022).
+- [x] **10 — The kit as a package.** `@kujoforall/paper-ui` replaces the copied kit:
+      its components, editor, helpers, stylesheet and theme (ADR-0023).
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

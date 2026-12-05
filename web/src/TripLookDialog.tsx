@@ -5,20 +5,11 @@ import { api, photoUrl, type Photo, type TripDetail } from "./api.ts";
 import { CoverArt } from "@/components/cover-art.tsx";
 import { Field } from "@/components/field.tsx";
 import { TripCover } from "@/components/trip-cover.tsx";
-import { pickFiles } from "@/lib/files.ts";
+import { pickFiles } from "@kujoforall/paper-ui/lib/files";
 import { uploadPhoto } from "@/lib/photo-prep.ts";
 import { TRIP_ICON, tripLook, type TripLook } from "@/lib/trip-look.ts";
-import { cn } from "@/lib/utils.ts";
-import { Button } from "@/ui/button.tsx";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kujoforall/paper-ui";
 
 const COVER_NAMES: Record<Cover, string> = {
   route: "Route",

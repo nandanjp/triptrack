@@ -3,10 +3,8 @@ import { ChevronLeft, ChevronRight, ImagePlus, MoreHorizontal, Trash2 } from "lu
 import { api, type Participant } from "./api.ts";
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
-import { cn } from "@/lib/utils.ts";
-import { Badge } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kujoforall/paper-ui";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
 import { TripDocument } from "@/editor/trip-document.tsx";
@@ -117,7 +115,7 @@ export function DayPage({
       <header className="flex items-start gap-4">
         <span
           className={cn(
-            "numeric grid size-12 shrink-0 animate-pop place-items-center rounded-full text-lg font-semibold",
+            "tabular-nums grid size-12 shrink-0 animate-pop place-items-center rounded-full text-lg font-semibold",
             area === undefined && "bg-surface text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]",
             day.date === today() && "outline-2 outline-offset-2 outline-accent",
           )}
@@ -126,8 +124,8 @@ export function DayPage({
           {day.dayNumber}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="numeric text-title text-balance text-accent-text">{dayLabel(day)}</h1>
-          <p className="numeric mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
+          <h1 className="tabular-nums text-title text-balance text-accent-text">{dayLabel(day)}</h1>
+          <p className="tabular-nums mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
             Day {day.dayNumber} of {days.length}
             {day.date === today() && <Badge color="blue">today</Badge>}
             <span aria-hidden className="text-ink-tertiary">

@@ -5,8 +5,7 @@ import { api, type CurrencyTotal, type Expense, type ExpenseSummary, type Partic
 import { Avatar } from "@/components/avatar.tsx";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
-import { Badge, type TagColor } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
+import { Badge, Button, type TagColor } from "@kujoforall/paper-ui";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
 import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
@@ -18,7 +17,7 @@ function Total({ label, totals, note, icon, color }: { label: string; totals: Cu
       <IconTile icon={icon} color={color} />
       <div className="min-w-0 flex-1">
       <p className="text-sm text-ink-secondary">{label}</p>
-      <p className="numeric mt-0.5 flex flex-wrap items-baseline gap-x-3 text-xl text-ink">
+      <p className="tabular-nums mt-0.5 flex flex-wrap items-baseline gap-x-3 text-xl text-ink">
         {totals.length === 0 ? <span className="text-ink-tertiary">Nothing yet</span> : null}
         {totals.map((t) => (
           <span key={t.currency}>{formatMinor(t.totalMinor, t.currency)}</span>
@@ -129,7 +128,7 @@ export function Expenses({
                   </span>
                 </span>
 
-                <span className="numeric shrink-0 font-medium text-ink">
+                <span className="tabular-nums shrink-0 font-medium text-ink">
                   {formatMinor(expense.amountMinor, expense.currency)}
                 </span>
 

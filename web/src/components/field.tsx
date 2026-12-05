@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils.ts";
-import { Label } from "@/ui/input.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Label } from "@kujoforall/paper-ui";
 
 /**
  * Label above control, hint or error below. Sentence case, never all caps — a

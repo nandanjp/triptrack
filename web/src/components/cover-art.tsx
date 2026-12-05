@@ -1,6 +1,6 @@
 import type { TripColor, TripCover } from "../../../src/trips/look.ts";
 import { RouteArt } from "@/components/route-art.tsx";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 
 const SKYLINE = [
   [96, 18, 30],

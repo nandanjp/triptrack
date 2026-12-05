@@ -1,12 +1,12 @@
 import { TripCover } from "@/components/trip-cover.tsx";
 import { useEffect, useState } from "react";
 import { Ban, Check, Circle, CornerDownRight } from "lucide-react";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { wordsOnly } from "../../src/documents/model.ts";
-import { DocumentView } from "@/editor/document-view.tsx";
+import { DocumentView } from "@kujoforall/paper-ui/editor";
 import { api, type SharedEntry, type SharedTrip as Shared } from "./api.ts";
 import { Deferred } from "@/components/loading.tsx";
-import { Badge } from "@/ui/badge.tsx";
+import { Badge } from "@kujoforall/paper-ui";
 import { Bone as Skeleton } from "@/components/placeholders.tsx";
 
 const STATUS_ICON = {
@@ -85,7 +85,7 @@ export function SharedTrip({ token }: { token: string }) {
       <header>
         <TripCover look={{ color: trip.color, icon: trip.icon ?? "map", cover: trip.cover ?? "route" }} />
         <h1 className="text-title break-words">{trip.name}</h1>
-        <p className="numeric mt-1 flex flex-wrap items-center gap-x-4 text-ink-secondary">
+        <p className="tabular-nums mt-1 flex flex-wrap items-center gap-x-4 text-ink-secondary">
           {dates !== null && <span>{dates}</span>}
           {trip.areas.map((area) => (
             <span key={area.name}>{area.name}</span>
@@ -106,13 +106,13 @@ export function SharedTrip({ token }: { token: string }) {
                 <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-border" aria-hidden />
               )}
 
-              <span className="numeric z-10 grid size-8 place-items-center self-start rounded-full border bg-surface-raised text-sm text-ink-secondary">
+              <span className="tabular-nums z-10 grid size-8 place-items-center self-start rounded-full border bg-surface-raised text-sm text-ink-secondary">
                 {day.dayNumber}
               </span>
 
               <div className="min-w-0 pt-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <h2 className="numeric font-medium">
+                  <h2 className="tabular-nums font-medium">
                     {day.date === null ? `Day ${day.dayNumber}` : weekday(day.date)}
                   </h2>
                   {day.locations.length > 0 && (
@@ -160,7 +160,7 @@ function SharedEntryRow({ entry }: { entry: SharedEntry }) {
         )}
         strokeWidth={entry.status === "done" ? 3 : 2}
       />
-      <span className="numeric w-11 shrink-0 text-sm text-ink-secondary">
+      <span className="tabular-nums w-11 shrink-0 text-sm text-ink-secondary">
         {entry.startsAt?.slice(0, 5) ?? ""}
       </span>
       <span className="min-w-0 flex-1">

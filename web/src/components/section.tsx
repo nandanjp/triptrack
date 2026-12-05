@@ -1,9 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { IconTile } from "@/components/icon-tile.tsx";
-import type { TagColor } from "@/ui/badge.tsx";
-import { Card } from "@/ui/card.tsx";
+import { Card, type TagColor } from "@kujoforall/paper-ui";
 
 /**
  * A bounded region: the kit's card, which is a hairline ring and a whisper of

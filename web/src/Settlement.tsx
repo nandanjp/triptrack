@@ -3,7 +3,7 @@ import { ArrowRight, Check, Lock, Scale, Undo2 } from "lucide-react";
 import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type SettlementView } from "./api.ts";
 import { Avatar } from "@/components/avatar.tsx";
-import { Button } from "@/ui/button.tsx";
+import { Button } from "@kujoforall/paper-ui";
 import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
@@ -100,7 +100,7 @@ export function Settlement({
             {view.perCurrency.map((group) => (
               <section key={group.currency} className="px-4 py-3">
                 {view.perCurrency.length > 1 && (
-                  <h3 className="numeric mb-2 text-sm font-medium text-ink-secondary">{group.currency}</h3>
+                  <h3 className="tabular-nums mb-2 text-sm font-medium text-ink-secondary">{group.currency}</h3>
                 )}
 
                 {group.inconsistency !== null && (
@@ -129,8 +129,8 @@ export function Settlement({
                           <span
                             className={
                               balance.netMinor > 0
-                                ? "numeric text-tag-green-ink"
-                                : "numeric text-tag-orange-ink"
+                                ? "tabular-nums text-tag-green-ink"
+                                : "tabular-nums text-tag-orange-ink"
                             }
                           >
                             {balance.netMinor > 0
@@ -164,7 +164,7 @@ export function Settlement({
                                 <span className="truncate text-ink">
                                   {nameFor(transfer.toParticipantId)}
                                 </span>
-                                <span className="numeric shrink-0 font-medium text-ink">
+                                <span className="tabular-nums shrink-0 font-medium text-ink">
                                   {formatMinor(transfer.amountMinor, group.currency)}
                                 </span>
                               </span>
@@ -204,13 +204,13 @@ export function Settlement({
                 key={payment.id}
                 className="group flex flex-wrap items-center gap-x-3 px-4 py-2 text-sm"
               >
-                <span className="numeric text-ink-secondary">{payment.settledOn}</span>
+                <span className="tabular-nums text-ink-secondary">{payment.settledOn}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <span className="truncate text-ink">{nameFor(payment.fromParticipantId)}</span>
                   <ArrowRight className="size-3.5 shrink-0 text-ink-tertiary" />
                   <span className="truncate text-ink">{nameFor(payment.toParticipantId)}</span>
                 </span>
-                <span className="numeric text-ink">
+                <span className="tabular-nums text-ink">
                   {formatMinor(payment.amountMinor, payment.currency)}
                 </span>
                 {!settled && (

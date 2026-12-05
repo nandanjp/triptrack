@@ -5,11 +5,8 @@ import { Avatar } from "@/components/avatar.tsx";
 import { Field } from "@/components/field.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
 import { CURRENCIES } from "@/lib/currencies.ts";
-import { finePointer } from "@/lib/pointer.ts";
-import { Button } from "@/ui/button.tsx";
-import { DateRangePicker } from "@/ui/date-picker.tsx";
-import { Input } from "@/ui/input.tsx";
-import { StepDialog } from "@/ui/step-dialog.tsx";
+import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
+import { Button, DateRangePicker, Input, StepDialog } from "@kujoforall/paper-ui";
 
 const CURRENCY_OPTIONS = CURRENCIES.map((code) => ({ value: code, label: code }));
 

@@ -8,13 +8,11 @@ import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 import { Empty, Panel } from "@/components/section.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
-import { carriesFiles, filesFromDrop } from "@/lib/files.ts";
-import { bento } from "@/lib/bento.ts";
+import { carriesFiles, filesFromDrop } from "@kujoforall/paper-ui/lib/files";
+import { bento } from "@kujoforall/paper-ui/lib/bento";
 import { masonry } from "@/lib/masonry.ts";
-import { cn } from "@/lib/utils.ts";
-import { Button } from "@/ui/button.tsx";
-import { Image } from "@/ui/image.tsx";
-import { Segmented } from "@/ui/segmented.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Button, Image, Segmented } from "@kujoforall/paper-ui";
 
 const LAYOUTS = [
   { value: "bento", label: "Bento" },
@@ -105,7 +103,7 @@ export function Photos({ tripId, version, onChange }: { tripId: string; version:
       }}
     >
       <header className="flex flex-wrap items-center gap-3">
-        <p className="numeric min-w-0 flex-1 text-sm text-ink-secondary">
+        <p className="tabular-nums min-w-0 flex-1 text-sm text-ink-secondary">
           {photos.length === 0 ? "Small copies are kept here; the full-size ones stay wherever you took them." : `${photos.length} ${photos.length === 1 ? "photo" : "photos"}${dayCount === 0 ? "" : ` from ${dayCount} ${dayCount === 1 ? "day" : "days"}`}`}
         </p>
         {photos.length > 0 && <Segmented label="Layout" options={LAYOUTS} value={layout} onChange={choose} className="w-full sm:w-64" />}
@@ -162,7 +160,7 @@ export function Photos({ tripId, version, onChange }: { tripId: string; version:
 function GroupHeading({ tripId, group }: { tripId: string; group: Group }) {
   const area = group.day?.locations[0];
   return (
-    <h3 className="numeric mb-2.5 flex flex-wrap items-center gap-2 text-sm font-medium text-ink-secondary">
+    <h3 className="tabular-nums mb-2.5 flex flex-wrap items-center gap-2 text-sm font-medium text-ink-secondary">
       {group.day === null ? (
         "Not on a day"
       ) : (
@@ -278,7 +276,7 @@ function Tile({ tripId, photo, onOpen, className, caption }: { tripId: string; p
         // A scrim, so white text reads on any photo.
         <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/55 to-transparent px-2.5 pt-6 pb-2 text-left text-caption font-medium text-white opacity-0 transition-opacity duration-150 group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
           <span className="truncate">{caption}</span>
-          {photo.takenAt !== null && <span className="numeric shrink-0">{photo.takenAt.slice(11, 16)}</span>}
+          {photo.takenAt !== null && <span className="tabular-nums shrink-0">{photo.takenAt.slice(11, 16)}</span>}
         </span>
       )}
     </button>

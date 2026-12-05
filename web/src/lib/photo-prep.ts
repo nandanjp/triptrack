@@ -1,6 +1,6 @@
 import { readPhotoFacts } from "../../../src/photos/exif.ts";
 import type { Photo } from "../api.ts";
-import { sendWithProgress } from "@/lib/files.ts";
+import { sendWithProgress } from "@kujoforall/paper-ui/lib/files";
 
 /**
  * Turns a photo off a phone or a camera into what is actually uploaded: two

@@ -3,12 +3,8 @@ import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { api, type EntryKind, type ItineraryLocation } from "./api.ts";
 import { Field } from "@/components/field.tsx";
 import { KindPicker } from "@/components/kind-picker.tsx";
-import { finePointer } from "@/lib/pointer.ts";
-import { Button } from "@/ui/button.tsx";
-import { DatePicker } from "@/ui/date-picker.tsx";
-import { Input } from "@/ui/input.tsx";
-import { TimePicker } from "@/ui/time-picker.tsx";
-import { StepDialog } from "@/ui/step-dialog.tsx";
+import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
+import { Button, DatePicker, Input, StepDialog, TimePicker } from "@kujoforall/paper-ui";
 
 const STEPS = ["Where", "When", "First plan"] as const;
 const TITLES = ["Where does it start?", "When is day one?", "What is the first thing you do?"];

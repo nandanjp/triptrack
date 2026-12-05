@@ -1,14 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/ui/button.tsx";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog.tsx";
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kujoforall/paper-ui";
 
 export type Confirmation = {
   title: string;

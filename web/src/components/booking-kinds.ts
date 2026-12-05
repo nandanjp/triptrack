@@ -1,6 +1,6 @@
 import { BedDouble, CalendarCheck, Plane, type LucideIcon } from "lucide-react";
 import type { Booking, BookingKind } from "../api.ts";
-import type { TagColor } from "@/ui/badge.tsx";
+import { type TagColor } from "@kujoforall/paper-ui";
 
 /* What each kind of booking looks like and is called, everywhere one is drawn. */
 export const BOOKING_KINDS: { value: BookingKind; label: string; plural: string; icon: LucideIcon; color: TagColor }[] = [

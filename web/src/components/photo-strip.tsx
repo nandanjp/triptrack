@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { photoUrl, type Photo } from "../api.ts";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 
 /** `square` crops every photo to the same tile; the others keep each photo's own shape at the row's height. */
 export const STRIP_SIZES = { square: "size-24", md: "h-28", lg: "h-32 md:h-44" } as const;

@@ -10,13 +10,10 @@ import { Sidebar } from "./Sidebar.tsx";
 import { TripLayout } from "./TripLayout.tsx";
 import { TripsHome } from "./TripsHome.tsx";
 import { CrumbsContext, Link, navigate, parseTripPath, tripPath, usePath, type Crumb } from "./routing.ts";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { JumpTo } from "@/components/jump-to.tsx";
 import { Sheet } from "@/components/sheet.tsx";
-import { ThemeToggle } from "@/components/theme-toggle.tsx";
-import { Button } from "@/ui/button.tsx";
-import { Tooltip } from "@/ui/tooltip.tsx";
-import { useSpotlightShortcut } from "@/ui/spotlight.tsx";
+import { Button, ThemeToggle, Tooltip, useSpotlightShortcut } from "@kujoforall/paper-ui";
 
 export function App() {
   const [account, setAccount] = useState<Account | null>(null);

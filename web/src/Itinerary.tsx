@@ -3,18 +3,15 @@ import { ArrowUpRight, CalendarDays, ImagePlus, MapPin, Plus, Sparkles, Trash2 }
 import { FirstDayDialog } from "./FirstDayDialog.tsx";
 import { api, type Participant } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
-import { Badge } from "@/ui/badge.tsx";
+import { Badge, Button, DatePicker, Input } from "@kujoforall/paper-ui";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
 import { PhotoStrip } from "@/components/photo-strip.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { ChooseTripPhotos } from "@/components/choose-trip-photos.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
-import { Button } from "@/ui/button.tsx";
-import { DatePicker } from "@/ui/date-picker.tsx";
-import { Input } from "@/ui/input.tsx";
 import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
@@ -89,7 +86,7 @@ export function Itinerary({
             <span key={area.id} className="group inline-flex h-7 animate-pop items-center gap-1.5 rounded-control px-2.5 text-sm font-medium" style={tint(area.name)}>
               <MapPin className="size-3.5 shrink-0" />
               <span>{area.name}</span>
-              <span className="numeric text-caption font-normal opacity-75">
+              <span className="tabular-nums text-caption font-normal opacity-75">
                 {area.dayCount} {area.dayCount === 1 ? "day" : "days"}
               </span>
               {area.dayCount === 0 && (
@@ -134,7 +131,7 @@ export function Itinerary({
                 <span className="h-1.5 w-20 overflow-hidden rounded-full bg-tint-active">
                   <span className="block h-full rounded-full bg-accent transition-[width] duration-500 ease-out-notion" style={{ width: `${(done / planned) * 100}%` }} />
                 </span>
-                <span className="numeric">
+                <span className="tabular-nums">
                   {done} of {planned} done
                 </span>
               </span>
@@ -154,7 +151,7 @@ export function Itinerary({
                     key={shift.label}
                     type="button"
                     onClick={() => act(() => api.shiftDays(tripId, shift.by))}
-                    className="numeric border-r border-hairline px-2 py-1 text-caption text-ink-secondary transition-colors last:border-r-0 hover:bg-tint-hover hover:text-ink"
+                    className="tabular-nums border-r border-hairline px-2 py-1 text-caption text-ink-secondary transition-colors last:border-r-0 hover:bg-tint-hover hover:text-ink"
                   >
                     {shift.label}
                   </button>
@@ -199,7 +196,7 @@ export function Itinerary({
                   {/* The day's number, in the colour of where it is spent. Today is ringed. */}
                   <span
                     className={cn(
-                      "numeric z-10 grid size-8 place-items-center self-start rounded-full text-sm font-medium",
+                      "tabular-nums z-10 grid size-8 place-items-center self-start rounded-full text-sm font-medium",
                       day.locations.length === 0 && "bg-surface text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]",
                       day.date === now && "outline-2 outline-offset-2 outline-accent",
                     )}
@@ -210,7 +207,7 @@ export function Itinerary({
 
                   <div className="min-w-0 pt-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <h3 className="numeric flex items-center gap-2 font-medium text-ink">
+                      <h3 className="tabular-nums flex items-center gap-2 font-medium text-ink">
                         <Link href={page} className="-mx-1 rounded-control px-1 underline-offset-[3px] transition-colors hover:bg-tint-hover hover:underline hover:decoration-hairline-strong">
                           {dayLabel(day)}
                         </Link>

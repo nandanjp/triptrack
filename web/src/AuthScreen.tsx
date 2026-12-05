@@ -2,9 +2,8 @@ import { RouteArt } from "@/components/route-art.tsx";
 import { useState } from "react";
 import { api, type Account } from "./api.ts";
 import { navigate } from "./routing.ts";
-import { Button } from "@/ui/button.tsx";
+import { Button, Input } from "@kujoforall/paper-ui";
 import { Field } from "@/components/field.tsx";
-import { Input } from "@/ui/input.tsx";
 
 const MIN_PASSWORD_LENGTH = 12;
 

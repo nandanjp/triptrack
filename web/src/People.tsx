@@ -3,9 +3,7 @@ import { Check, Copy, Link2, Pencil, Trash2, UserPlus } from "lucide-react";
 import { api, type Participant } from "./api.ts";
 import { Avatar } from "@/components/avatar.tsx";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
-import { Badge } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
-import { Input } from "@/ui/input.tsx";
+import { Badge, Button, Input } from "@kujoforall/paper-ui";
 import { Empty, Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 
 export function People({

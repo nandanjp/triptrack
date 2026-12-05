@@ -3,9 +3,8 @@ import { ChevronLeft, ChevronRight, MapPin, Trash2 } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "../api.ts";
 import { dayLabel } from "@/components/day-parts.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
-import { cn } from "@/lib/utils.ts";
-import { Button } from "@/ui/button.tsx";
-import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Button, Dialog, DialogContent, DialogTitle } from "@kujoforall/paper-ui";
 
 /** Radix keeps the empty string for "nothing chosen", so absence needs a name. */
 const NONE = "__none__";
@@ -114,7 +113,7 @@ export function PhotoViewer({
             </div>
 
             <div className="grid gap-3 border-t border-hairline px-5 py-4">
-              <p className="numeric flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-secondary">
+              <p className="tabular-nums flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-secondary">
                 <span>{photo.takenAt === null ? "No time recorded" : taken(photo.takenAt)}</span>
                 {photo.lat !== null && photo.lng !== null && (
                   <a

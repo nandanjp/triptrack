@@ -2,11 +2,10 @@ import { ChevronsLeft, LogOut, Plus } from "lucide-react";
 import { type Account, type TripSummary } from "./api.ts";
 import { navigate, tripPath, type TripRoute } from "./routing.ts";
 import { SECTIONS } from "@/components/trip-sections.ts";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { TRIP_ICON, tripLook } from "@/lib/trip-look.ts";
 import { ColourPicker } from "@/components/colour-picker.tsx";
-import { Button } from "@/ui/button.tsx";
-import { Tooltip } from "@/ui/tooltip.tsx";
+import { Button, Tooltip } from "@kujoforall/paper-ui";
 
 /** Short form, because the sidebar is narrow: "12 Apr" beats "2027-04-12". */
 const shortDate = (iso: string): string => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -85,7 +84,7 @@ export function Sidebar({
                       <Icon className="size-4" style={{ color: `var(--tag-${look.color}-ink)` }} />
                     </span>
                     <span className="min-w-0 flex-1 truncate">{trip.name}</span>
-                    {trip.startDate !== null && <span className="numeric shrink-0 text-caption font-normal text-ink-tertiary">{shortDate(trip.startDate)}</span>}
+                    {trip.startDate !== null && <span className="tabular-nums shrink-0 text-caption font-normal text-ink-tertiary">{shortDate(trip.startDate)}</span>}
                   </button>
                   {/* The open trip's sections, nested under it as a page's sub-pages are. */}
                   {open && (

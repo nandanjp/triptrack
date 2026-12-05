@@ -2,17 +2,13 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Ticket, Trash2 } from "lucide-react";
 import { api, type Booking, type NewBooking } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
-import { cn } from "@/lib/utils.ts";
-import { Badge } from "@/ui/badge.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Badge, Button, DateTimePicker, Input, StepDialog } from "@kujoforall/paper-ui";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { BOOKING_KINDS, nightsBooked, when } from "@/components/booking-kinds.ts";
-import { Button } from "@/ui/button.tsx";
-import { StepDialog } from "@/ui/step-dialog.tsx";
-import { finePointer } from "@/lib/pointer.ts";
+import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Field } from "@/components/field.tsx";
-import { DateTimePicker } from "@/ui/date-time-picker.tsx";
-import { Input } from "@/ui/input.tsx";
 import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
@@ -129,7 +125,7 @@ export function Bookings({
                                 {booking.status}
                               </Badge>
                             )}
-                            <span className="numeric mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">
+                            <span className="tabular-nums mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">
                               <span>{when(booking)}</span>
                               {booking.provider !== null && <span>{booking.provider}</span>}
                               {booking.confirmationCode !== null && (
@@ -139,7 +135,7 @@ export function Bookings({
                             {partlyUsed && (
                               // Information, not a correction: booking long and
                               // using briefly is a legitimate thing to have done.
-                              <span className="numeric mt-0.5 block text-sm text-tag-orange-ink">
+                              <span className="tabular-nums mt-0.5 block text-sm text-tag-orange-ink">
                                 {nights} nights booked, {booking.usedDayCount} assigned to days
                               </span>
                             )}

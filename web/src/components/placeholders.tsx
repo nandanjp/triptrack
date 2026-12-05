@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { Deferred } from "./loading.tsx";
 
 export const Bone = ({ className, ...props }: ComponentProps<"div">) => <div className={cn("animate-pulse rounded-control bg-tint-active", className)} {...props} />;

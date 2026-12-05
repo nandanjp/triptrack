@@ -2,9 +2,7 @@ import { useState } from "react";
 import { parseAmount } from "../../../src/expenses/money.ts";
 import { api, type Participant } from "../api.ts";
 import { CURRENCIES } from "@/lib/currencies.ts";
-import { Button } from "@/ui/button.tsx";
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog.tsx";
-import { Input } from "@/ui/input.tsx";
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from "@kujoforall/paper-ui";
 import { Field } from "@/components/field.tsx";
 import { LabeledCheckbox } from "@/components/labeled-checkbox.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
@@ -103,7 +101,7 @@ export function ExpenseDialog({
 
             <div className="grid grid-cols-[1fr_6rem] gap-3">
               <Field label="Amount">
-                <Input value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="0.00" inputMode="decimal" className="numeric text-right" required />
+                <Input value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="0.00" inputMode="decimal" className="tabular-nums text-right" required />
               </Field>
               <Field label="Currency">
                 <OptionSelect value={draft.currency} onValueChange={(currency) => setDraft({ ...draft, currency })} options={CURRENCIES.map((code) => ({ value: code, label: code }))} />

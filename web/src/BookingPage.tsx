@@ -3,19 +3,8 @@ import { CalendarDays, ChevronLeft, CircleDot, Clock, Hash, MoreHorizontal, Shap
 import { api, type BookingStatus, type NewBooking, type Participant } from "./api.ts";
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
-import { cn } from "@/lib/utils.ts";
-import { Badge } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
-import { DateTimePicker } from "@/ui/date-time-picker.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu.tsx";
-import { Property, PropertyList, QuietInput, quietField } from "@/ui/property.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Badge, Button, DateTimePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Property, PropertyList, quietField, QuietInput } from "@kujoforall/paper-ui";
 import { BOOKING_KINDS, bookingKind, nightsBooked, toLocalInput } from "@/components/booking-kinds.ts";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
@@ -239,7 +228,7 @@ export function BookingPage({
             <span className="px-1.5 py-1 text-sm text-ink-tertiary">No days yet. Pick it from a day's {lodging ? "“where you sleep”" : "“travel”"}.</span>
           ) : (
             usedOn.map((d) => (
-              <Link key={d.id} href={tripPath(tripId, "days", d.id)} className="numeric rounded-control px-1.5 py-1 text-sm transition-colors hover:bg-tint-hover">
+              <Link key={d.id} href={tripPath(tripId, "days", d.id)} className="tabular-nums rounded-control px-1.5 py-1 text-sm transition-colors hover:bg-tint-hover">
                 {dayLabel(d)}
               </Link>
             ))
@@ -247,7 +236,7 @@ export function BookingPage({
           {nights !== null && usedOn.length > 0 && usedOn.length < nights && (
             // Information, not a correction: booking long and using briefly is a
             // legitimate thing to have done.
-            <span className="numeric px-1.5 text-sm text-tag-orange-ink">
+            <span className="tabular-nums px-1.5 text-sm text-tag-orange-ink">
               {nights} nights booked, {usedOn.length} used
             </span>
           )}

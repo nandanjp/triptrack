@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { cn } from "@/lib/utils.ts";
-import { tagColorFor, type TagColor } from "@/ui/badge.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { type TagColor, tagColorFor } from "@kujoforall/paper-ui";
 
 const SIZES = { sm: "size-5 text-[0.625rem]", md: "size-7 text-caption", lg: "size-9 text-sm" } as const;
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Images } from "lucide-react";
 import { api, photoUrl, type Photo } from "../api.ts";
-import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover.tsx";
-import type { ImageExtras } from "./document-editor.tsx";
+import { Popover, PopoverContent, PopoverTrigger } from "@kujoforall/paper-ui";
+import { type ImageExtras } from "@kujoforall/paper-ui/editor";
 
 /*
  * This app's additions to the kit's picture block (ADR-0020, ADR-0022): a third

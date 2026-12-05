@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { CoverArt } from "@/components/cover-art.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { TRIP_ICON, type TripLook } from "@/lib/trip-look.ts";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
 
 /* A trip's cover: a picture of the trip when one is chosen, otherwise its colour as
    a soft band with its scenery along it; its icon sits on the bottom edge either

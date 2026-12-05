@@ -3,18 +3,7 @@ import { api, type TripDetail } from "./api.ts";
 import { Field } from "@/components/field.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
 import { CURRENCIES } from "@/lib/currencies.ts";
-import { Button } from "@/ui/button.tsx";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog.tsx";
-import { DateRangePicker } from "@/ui/date-picker.tsx";
-import { Input } from "@/ui/input.tsx";
+import { Button, DateRangePicker, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from "@kujoforall/paper-ui";
 
 /** A trip's own name, dates and currency. The days keep the dates they have. */
 export function EditTripDialog({

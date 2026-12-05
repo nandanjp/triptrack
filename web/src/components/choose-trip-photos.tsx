@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "../api.ts";
 import { dayLabel } from "@/components/day-parts.tsx";
-import { cn } from "@/lib/utils.ts";
-import { Button } from "@/ui/button.tsx";
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kujoforall/paper-ui";
 
 /**
  * Photos already on the trip, put on a day without uploading them again: the ones
@@ -82,7 +81,7 @@ export function ChooseTripPhotos({
           {groups.map((group) => (
             <section key={group.key}>
               <h3 className="mb-2 text-caption font-medium text-ink-tertiary">
-                {group.label} <span className="numeric">{group.photos.length}</span>
+                {group.label} <span className="tabular-nums">{group.photos.length}</span>
               </h3>
               <ul className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
                 {group.photos.map((photo) => {

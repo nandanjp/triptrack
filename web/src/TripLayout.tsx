@@ -13,21 +13,13 @@ import { Photos } from "./Photos.tsx";
 import { Settlement } from "./Settlement.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Link, navigate, tripPath, useCrumbs, type Crumb, type TripRoute, type TripSection } from "./routing.ts";
-import { cn } from "@/lib/utils.ts";
-import { Button } from "@/ui/button.tsx";
-import { Badge } from "@/ui/badge.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@kujoforall/paper-ui";
 import { tripLook } from "@/lib/trip-look.ts";
 import { TripCover } from "@/components/trip-cover.tsx";
 import { TripLookDialog } from "./TripLookDialog.tsx";
 import { AvatarStack } from "@/components/avatar.tsx";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu.tsx";
 import { PagePlaceholder } from "@/components/placeholders.tsx";
 
 const longDate = (iso: string): string =>
@@ -135,7 +127,7 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-title text-balance break-words text-accent-text">{trip.name}</h1>
-          <p className="numeric mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-secondary">
+          <p className="tabular-nums mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-secondary">
             <span className="flex items-center gap-1.5">
               <CalendarDays className="size-4 text-tag-blue-ink" />
               {dates}

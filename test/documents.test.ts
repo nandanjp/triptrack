@@ -7,7 +7,7 @@ process.env.SESSION_SECRET ??= "test-secret-not-used-in-production";
 
 const h = await import("./helpers.ts");
 const { app, authed } = h;
-const { videoEmbed } = await import("../web/src/lib/embed.ts");
+const { videoEmbed } = await import("@kujoforall/paper-ui/lib/embed");
 
 after(async () => {
   if (!hasDb) return;

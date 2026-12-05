@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils.ts";
-import { Checkbox } from "@/ui/checkbox.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Checkbox } from "@kujoforall/paper-ui";
 
 /**
  * The kit's Checkbox is the box alone. These appear in groups — who was there,

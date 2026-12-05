@@ -1,7 +1,7 @@
 import { Footprints, MapPin, Utensils, type LucideIcon } from "lucide-react";
 import type { EntryKind } from "../api.ts";
-import { cn } from "@/lib/utils.ts";
-import type { TagColor } from "@/ui/badge.tsx";
+import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { type TagColor } from "@kujoforall/paper-ui";
 
 /* What each kind of plan looks like, everywhere one is drawn. */
 export const ENTRY_KINDS: Record<EntryKind, { label: string; icon: LucideIcon; color: TagColor }> = {

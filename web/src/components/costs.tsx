@@ -5,8 +5,7 @@ import { api, type Expense, type Participant } from "../api.ts";
 import { Link, tripPath } from "../routing.ts";
 import { Avatar } from "@/components/avatar.tsx";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
-import { Badge } from "@/ui/badge.tsx";
-import { Button } from "@/ui/button.tsx";
+import { Badge, Button } from "@kujoforall/paper-ui";
 
 /**
  * What a day or a booking cost: the expenses held against it, their total in
@@ -60,7 +59,7 @@ export function Costs({
                   </Badge>
                 )}
               </span>
-              <span className="numeric shrink-0 font-medium">{formatMinor(expense.amountMinor, expense.currency)}</span>
+              <span className="tabular-nums shrink-0 font-medium">{formatMinor(expense.amountMinor, expense.currency)}</span>
             </li>
           ))}
         </ul>
@@ -71,7 +70,7 @@ export function Costs({
           Add a cost
         </Button>
         {totals.size > 0 && (
-          <span className="numeric text-sm text-ink-secondary">
+          <span className="tabular-nums text-sm text-ink-secondary">
             {[...totals].map(([currency, minor]) => formatMinor(minor, currency)).join(" · ")} in all
           </span>
         )}
