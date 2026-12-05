@@ -1,3 +1,4 @@
+import { masonry } from "@kujoforall/paper-ui/lib/justified";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Camera, ImagePlus } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "./api.ts";
@@ -10,7 +11,6 @@ import { Empty, Panel } from "@/components/section.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { carriesFiles, filesFromDrop } from "@kujoforall/paper-ui/lib/files";
 import { bento } from "@kujoforall/paper-ui/lib/bento";
-import { masonry } from "@/lib/masonry.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { Button, Image, Segmented } from "@kujoforall/paper-ui";
 

@@ -62,6 +62,9 @@ watched working.
       its components, editor, helpers, stylesheet and theme (ADR-0023).
 - [x] **10a — The kit's shell.** The sidebar, its phone drawer, ⌘\, the header bar and the
       breadcrumbs are the kit's sidebar app; trips keep their own colour and icon.
+- [x] **10b — The kit's photos.** A photo opens in the kit's `ImageViewer`, with its day and
+      plan beside it; the two small copies are the kit's `prepareImage`, the board is its
+      masonry, and picking photos from the trip uses its `ImageCard`.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

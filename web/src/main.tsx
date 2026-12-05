@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
-import { ThemeProvider, TooltipProvider } from "@kujoforall/paper-ui";
+import { ConfirmProvider, ThemeProvider, ToastProvider, TooltipProvider } from "@kujoforall/paper-ui";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(
@@ -9,7 +9,11 @@ createRoot(document.getElementById("root")!).render(
     {/* The key this app has always used, so a saved choice carries over. */}
     <ThemeProvider storageKey="triptrack-theme">
       <TooltipProvider delayDuration={400}>
-        <App />
+        <ToastProvider>
+          <ConfirmProvider>
+            <App />
+          </ConfirmProvider>
+        </ToastProvider>
       </TooltipProvider>
     </ThemeProvider>
   </StrictMode>,

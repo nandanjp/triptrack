@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Images } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "../api.ts";
 import { dayLabel } from "@/components/day-parts.tsx";
-import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kujoforall/paper-ui";
+import { Button, Callout, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EmptyState, Image, ImageCard, Skeleton } from "@kujoforall/paper-ui";
 
 /**
  * Photos already on the trip, put on a day without uploading them again: the ones
@@ -74,9 +73,22 @@ export function ChooseTripPhotos({
           <DialogDescription>For {day.label}. A photo is kept on one day, so one from another day moves here.</DialogDescription>
         </DialogHeader>
         <DialogBody className="grid min-h-0 gap-5 overflow-y-auto">
-          {photos === null && error === null && <div className="h-40 animate-pulse rounded-surface bg-tint-hover" />}
+          {photos === null && error === null && (
+            <ul aria-label="Loading" className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+              {Array.from({ length: 12 }, (_, i) => (
+                <li key={i}>
+                  <Skeleton className="aspect-square rounded-overlay" />
+                </li>
+              ))}
+            </ul>
+          )}
           {photos !== null && groups.length === 0 && (
-            <p className="py-8 text-center text-sm text-ink-secondary">{photos.length === 0 ? "This trip has no photos yet." : `Every photo on this trip is already on ${day.label}.`}</p>
+            <EmptyState
+              compact
+              icon={Images}
+              title={photos.length === 0 ? "This trip has no photos yet" : "Nothing else to add"}
+              description={photos.length === 0 ? "Upload some first, from the trip's Photos." : `Every photo on this trip is already on ${day.label}.`}
+            />
           )}
           {groups.map((group) => (
             <section key={group.key}>
@@ -88,35 +100,32 @@ export function ChooseTripPhotos({
                   const on = chosen.has(photo.id);
                   return (
                     <li key={photo.id}>
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        aria-label={photo.takenAt === null ? "Photo" : `Photo taken at ${photo.takenAt.slice(11, 16)}`}
-                        onClick={() => toggle(photo.id)}
-                        className={cn("relative block aspect-square w-full overflow-hidden rounded-control bg-tint-hover transition-[box-shadow,transform] duration-100 active:scale-[0.97]", on && "outline-2 outline-offset-2 outline-accent")}
-                      >
-                        <img src={photoUrl(tripId, photo.id, "thumb")} alt="" loading="lazy" className={cn("size-full object-cover transition-opacity", on && "opacity-80")} />
-                        {on && (
-                          <span className="absolute top-1.5 right-1.5 flex size-5 animate-pop items-center justify-center rounded-full bg-accent text-white">
-                            <Check className="size-3" strokeWidth={3} />
-                          </span>
-                        )}
-                      </button>
+                      {/* The kit's card, always picking: a press ticks it, and the button
+                          inside keeps it in reach of the keyboard. */}
+                      <ImageCard selecting selected={on} onSelect={() => toggle(photo.id)}>
+                        <button type="button" aria-pressed={on} aria-label={photo.takenAt === null ? "Photo" : `Photo taken at ${photo.takenAt.slice(11, 16)}`} className="block w-full">
+                          <Image src={photoUrl(tripId, photo.id, "thumb")} alt="" ratio="square" loading="lazy" />
+                        </button>
+                      </ImageCard>
                     </li>
                   );
                 })}
               </ul>
             </section>
           ))}
-          {error !== null && <p className="text-sm text-danger">{error}</p>}
+          {error !== null && (
+            <Callout tone="danger" role="alert">
+              {error}
+            </Callout>
+          )}
         </DialogBody>
         <DialogFooter>
           {moving > 0 && <span className="mr-auto text-caption text-ink-tertiary">{moving === 1 ? "1 moves from another day" : `${moving} move from other days`}</span>}
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={busy || chosen.size === 0} onClick={() => void add()}>
-            {busy ? "Working" : chosen.size === 0 ? `Add to ${day.label}` : `Add ${chosen.size} to ${day.label}`}
+          <Button variant="primary" loading={busy} disabled={chosen.size === 0} onClick={() => void add()}>
+            {chosen.size === 0 ? `Add to ${day.label}` : `Add ${chosen.size} to ${day.label}`}
           </Button>
         </DialogFooter>
       </DialogContent>
