@@ -60,6 +60,8 @@ watched working.
       (ADR-0022).
 - [x] **10 — The kit as a package.** `@kujoforall/paper-ui` replaces the copied kit:
       its components, editor, helpers, stylesheet and theme (ADR-0023).
+- [x] **10a — The kit's shell.** The sidebar, its phone drawer, ⌘\, the header bar and the
+      breadcrumbs are the kit's sidebar app; trips keep their own colour and icon.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and
