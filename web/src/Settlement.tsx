@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, Lock, Scale, Undo2 } from "lucide-react";
 import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type SettlementView } from "./api.ts";
-import { Avatar, Button, Callout, EmptyState } from "@kujoforall/paper-ui";
+import { Avatar, Button, Callout, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, useToast } from "@kujoforall/paper-ui";
 import { Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
-import { ListPlaceholder } from "@/components/placeholders.tsx";
+import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
 
 export function Settlement({
   tripId,
@@ -29,18 +29,19 @@ export function Settlement({
 
   useEffect(load, [tripId, version]);
 
+  const toast = useToast();
+  // An action that fails says so beside you, in the kit's toast, not at the foot of the page.
   const act = async (fn: () => Promise<unknown>) => {
-    setError(null);
     try {
       await fn();
       load();
       onChange();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      toast({ tone: "error", message: e instanceof Error ? e.message : String(e) });
     }
   };
 
-  if (view === null) return <ListPlaceholder />;
+  if (view === null) return error === null ? <ListPlaceholder /> : <LoadFailed what="The balances" error={error} retry={() => { setError(null); load(); }} />;
 
   const nameFor = (id: string) => view.participants.find((p) => p.id === id)?.displayName ?? "someone";
   const settled = view.settledAt !== null;
@@ -63,16 +64,24 @@ export function Settlement({
                 Reopen
               </Button>
             ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={view.outstanding}
-                title={view.outstanding ? "Record the remaining payments first" : undefined}
-                onClick={() => act(() => api.settleTrip(tripId))}
-              >
-                <Lock />
-                Mark settled
-              </Button>
+              <span className="flex flex-col items-end gap-1">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={view.outstanding}
+                  aria-describedby={view.outstanding ? "settle-first" : undefined}
+                  onClick={() => act(() => api.settleTrip(tripId))}
+                >
+                  <Lock />
+                  Mark settled
+                </Button>
+                {/* A disabled button shows no tooltip, so why it is disabled is said in words. */}
+                {view.outstanding && (
+                  <span id="settle-first" className="text-caption text-ink-tertiary">
+                    Record the remaining payments first
+                  </span>
+                )}
+              </span>
             ))
           }
         />
@@ -195,10 +204,11 @@ export function Settlement({
       </Panel>
 
       {view.recorded.length > 0 && (
-        <details className="rounded-surface border border-hairline bg-surface-raised">
-          <summary className="cursor-pointer px-4 py-2.5 text-sm text-ink-secondary select-none">
+        <Collapsible className="rounded-surface border border-hairline bg-surface-raised">
+          <CollapsibleTrigger className="px-4 py-2.5 text-sm text-ink-secondary">
             {view.recorded.length} payment{view.recorded.length === 1 ? "" : "s"} recorded
-          </summary>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
           <ul className="divide-y divide-hairline border-t border-hairline">
             {view.recorded.map((payment) => (
               <li
@@ -227,7 +237,8 @@ export function Settlement({
               </li>
             ))}
           </ul>
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
       )}
 
       {error !== null && (

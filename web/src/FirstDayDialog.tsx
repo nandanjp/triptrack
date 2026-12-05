@@ -106,7 +106,7 @@ export function FirstDayDialog({
         {step === 0 && (
           <>
             <Field label="Area">
-              <Input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Seoul" autoFocus={finePointer()} className="h-11 text-lg" />
+              <Input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Seoul" autoFocus={finePointer()} size="lg" />
             </Field>
             {locations.length > 0 && (
               <div className="flex flex-wrap gap-1.5">

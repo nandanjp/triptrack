@@ -3,7 +3,7 @@ import { api, type BookingStatus, type NewBooking, type Participant } from "./ap
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, Callout, DateTimePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState, Property, PropertyList, QuietInput, SelectMenu } from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, DateTimePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState, NotFound, Property, PropertyList, QuietInput, SelectMenu } from "@kujoforall/paper-ui";
 import { BOOKING_KINDS, bookingKind, nightsBooked, toLocalInput } from "@/components/booking-kinds.ts";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
@@ -46,10 +46,10 @@ export function BookingPage({
   const booking = data?.bookings.find((b) => b.id === bookingId);
 
   useCrumbs([
-    { label: "Trips", href: "/" },
-    { label: tripName, href: tripPath(tripId) },
-    { label: "Bookings", href: tripPath(tripId, "bookings") },
-    { label: booking?.title ?? "Booking" },
+    { title: "Trips", href: "/" },
+    { title: tripName, href: tripPath(tripId) },
+    { title: "Bookings", href: tripPath(tripId, "bookings") },
+    { title: booking?.title ?? "Booking" },
   ]);
 
   const save = (patch: Partial<NewBooking> & { status?: BookingStatus }) => {
@@ -67,16 +67,18 @@ export function BookingPage({
 
   if (booking === undefined) {
     return (
-      <div className="max-w-prose">
-        <h1 className="text-h1 text-ink">This booking is not on the trip any more</h1>
-        <p className="mt-2 text-ink-secondary">It may have been deleted by someone else on the trip.</p>
-        <Button variant="secondary" className="mt-5" asChild>
-          <Link href={tripPath(tripId, "bookings")}>
-            <ChevronLeft />
-            All bookings
-          </Link>
-        </Button>
-      </div>
+      <NotFound
+        title="This booking is not on the trip any more"
+        description="It may have been deleted by someone else on the trip."
+        action={
+          <Button variant="secondary" asChild>
+            <Link href={tripPath(tripId, "bookings")}>
+              <ChevronLeft />
+              All bookings
+            </Link>
+          </Button>
+        }
+      />
     );
   }
 

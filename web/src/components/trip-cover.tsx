@@ -3,6 +3,7 @@ import { CoverArt } from "@/components/cover-art.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { TRIP_ICON, type TripLook } from "@/lib/trip-look.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
+import { Image } from "@kujoforall/paper-ui";
 
 /* A trip's cover: a picture of the trip when one is chosen, otherwise its colour as
    a soft band with its scenery along it; its icon sits on the bottom edge either
@@ -16,7 +17,7 @@ export function TripCover({ look, photo, className, children }: { look: TripLook
         </div>
       ) : (
         <div aria-hidden className="relative h-40 overflow-hidden rounded-overlay md:h-56" style={{ backgroundColor: `var(--tag-${look.color}-bg)` }}>
-          <img key={photo} src={photo} alt="" decoding="async" className="size-full animate-fade-in object-cover" />
+          <Image key={photo} src={photo} alt="" decoding="async" className="size-full rounded-none" />
         </div>
       )}
       {children !== undefined && <div className="absolute top-2 right-2">{children}</div>}

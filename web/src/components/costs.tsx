@@ -4,7 +4,7 @@ import { formatMinor } from "../../../src/expenses/money.ts";
 import { api, type Expense, type Participant } from "../api.ts";
 import { Link, tripPath } from "../routing.ts";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
-import { Avatar, Badge, Button } from "@kujoforall/paper-ui";
+import { Avatar, Badge, Button, TextLink, useToast } from "@kujoforall/paper-ui";
 
 /**
  * What a day or a booking cost: the expenses held against it, their total in
@@ -29,11 +29,12 @@ export function Costs({
   const [expenses, setExpenses] = useState<Expense[] | null>(null);
   const [open, setOpen] = useState(false);
 
+  const toast = useToast();
   const load = () => {
     api
       .expenses(tripId)
       .then(setExpenses)
-      .catch(() => setExpenses([]));
+      .catch(() => toast({ tone: "error", message: "The costs could not be loaded.", action: { label: "Try again", onAction: load } }));
   };
   useEffect(load, [tripId, version]);
 
@@ -73,9 +74,9 @@ export function Costs({
             {[...totals].map(([currency, minor]) => formatMinor(minor, currency)).join(" · ")} in all
           </span>
         )}
-        <Link href={tripPath(tripId, "money")} className="ml-auto text-sm text-ink-tertiary hover:text-ink">
-          All spending
-        </Link>
+        <TextLink asChild variant="action" className="ml-auto text-sm">
+          <Link href={tripPath(tripId, "money")}>All spending</Link>
+        </TextLink>
       </div>
       <ExpenseDialog
         tripId={tripId}

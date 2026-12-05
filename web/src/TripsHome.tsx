@@ -1,17 +1,14 @@
 import { ArrowRight, Plus } from "lucide-react";
 import type { TripSummary } from "./api.ts";
-import { navigate } from "./routing.ts";
+import { Link, tripPath } from "./routing.ts";
 import { Badge, Button } from "@kujoforall/paper-ui";
 import { TRIP_ICON, tripLook } from "@/lib/trip-look.ts";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { RouteArt } from "@/components/route-art.tsx";
+import { formatShortDay, fromISODate } from "@kujoforall/paper-ui/lib/dates";
 
-const longDate = (iso: string): string =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+/** "14 Dec 2026" */
+const longDate = (iso: string): string => formatShortDay(fromISODate(iso)!);
 
 const range = (trip: TripSummary): string => {
   if (trip.startDate === null) return "No dates yet";
@@ -75,14 +72,10 @@ export function TripsHome({
         <RouteArt color="blue" className="h-16 w-64 shrink-0 max-md:hidden" />
       </div>
 
-      <ul className="mt-7 grid gap-px overflow-hidden rounded-surface border border-hairline bg-border">
+      <ul className="mt-7 grid gap-px overflow-hidden rounded-surface border border-hairline bg-hairline">
         {trips.map((trip, i) => (
           <li key={trip.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 40}ms`, animationFillMode: "both" }}>
-            <button
-              type="button"
-              onClick={() => navigate(`/trips/${trip.id}`)}
-              className="group flex w-full items-center gap-4 bg-surface-raised px-4 py-3.5 text-left transition-colors hover:bg-tint-hover"
-            >
+            <Link href={tripPath(trip.id)} className="group flex w-full items-center gap-4 bg-surface-raised px-4 py-3.5 text-left transition-colors hover:bg-tint-hover">
               <IconTile icon={TRIP_ICON[tripLook(trip).icon]} color={tripLook(trip).color} className="transition-transform duration-(--duration-slow) ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{trip.name}</span>
@@ -97,7 +90,7 @@ export function TripsHome({
               {trip.role === "owner" && <Badge color="blue">owner</Badge>}
 
               <ArrowRight className="size-4 shrink-0 text-ink-tertiary transition-transform group-hover:translate-x-0.5" />
-            </button>
+            </Link>
           </li>
         ))}
       </ul>

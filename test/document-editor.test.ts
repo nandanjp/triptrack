@@ -2,7 +2,7 @@ import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import type { Block } from "../src/documents/model.ts";
 import { fromKit, toKit } from "../web/src/editor/trip-blocks.ts";
-import { documentSaver, TYPING_DELAY_MS, CHANGE_DELAY_MS, type SaveState } from "../web/src/editor/document-saver.ts";
+import { documentSaver, TYPING_DELAY_MS, CHANGE_DELAY_MS, type DocumentSaveState } from "../web/src/editor/document-saver.ts";
 
 /* The two boundaries between the kit's editor and a trip's stored documents
    (ADR-0022): the picture's shape, and the save loop of ADR-0020. */
@@ -85,8 +85,8 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 function saver(statuses: number[] = []) {
   const { send, sent } = server(statuses);
-  const states: SaveState["kind"][] = [];
-  let last: SaveState | undefined;
+  const states: DocumentSaveState["kind"][] = [];
+  let last: DocumentSaveState | undefined;
   const s = documentSaver({ url: "/doc", revision: 0, send, onState: (st) => (states.push(st.kind), (last = st)) });
   return { s, sent, states, last: () => last };
 }

@@ -15,11 +15,8 @@ export const tint = (name: string) => {
   return { backgroundColor: `var(--tag-${color}-bg)`, color: `var(--tag-${color}-ink)` };
 };
 
-/** Today, as the same `YYYY-MM-DD` a day's date is stored in. */
-export const today = (): string => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-};
+/** Today, as the same `YYYY-MM-DD` a day's date is stored in: the kit's. */
+export { today } from "@kujoforall/paper-ui/lib/dates";
 
 export const weekday = (iso: string): string =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -53,7 +50,7 @@ export function DayDate({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" title="Change the date" aria-label={children === undefined ? undefined : "Change the date"} className={cn("rounded-control transition-colors hover:bg-tint-hover data-[state=open]:bg-tint-hover", className)}>
+        <button type="button" aria-label={children === undefined ? undefined : "Change the date"} className={cn("rounded-control transition-colors hover:bg-tint-hover data-[state=open]:bg-tint-hover", className)}>
           {children ?? dayLabel(day)}
         </button>
       </PopoverTrigger>
@@ -124,9 +121,9 @@ export function DayFacts({
               ) : (
                 <span className="flex flex-wrap gap-1">
                   {day.locations.map((l) => (
-                    <span key={l.id} className="animate-pop rounded-[0.1875rem] px-1.5 text-caption font-medium" style={tint(l.name)}>
+                    <Badge key={l.id} color={tagColorFor(l.name)} className="animate-pop">
                       {l.name}
-                    </span>
+                    </Badge>
                   ))}
                 </span>
               )}
@@ -240,9 +237,10 @@ export function AddEntry({ onAdd, className }: { onAdd: (entry: { kind: EntryKin
         onChange={(next) => setDraft({ ...draft, startsAt: next ?? "" })}
         placeholder="Time"
         aria-label="Time"
-        className="w-28 [&>button]:h-7"
+        size="sm"
+        className="w-28"
       />
-      <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="What are you doing?" className="h-7 min-w-44 flex-1 py-0.5 text-sm" />
+      <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="What are you doing?" size="sm" className="min-w-44 flex-1" />
       <Button type="submit" size="sm" variant="ghost" disabled={draft.title.trim() === ""}>
         Add
       </Button>

@@ -93,7 +93,7 @@ export type InvitePreview = {
   signedIn: boolean;
 };
 
-export type NewTrip = {
+type NewTrip = {
   name: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -178,7 +178,7 @@ export type Photo = {
   duplicate?: boolean;
 };
 
-export type ExpenseShareView = { participantId: string; displayName: string; amountMinor: number };
+type ExpenseShareView = { participantId: string; displayName: string; amountMinor: number };
 
 export type Expense = {
   id: string;
@@ -205,7 +205,7 @@ export type ExpenseSummary = {
   perDay: { dayId: string; currency: string; totalMinor: number }[];
 };
 
-export type NewExpense = {
+type NewExpense = {
   description: string;
   amountMinor: number;
   currency: string;
@@ -221,7 +221,7 @@ export type NewExpense = {
 
 export type Transfer = { fromParticipantId: string; toParticipantId: string; amountMinor: number };
 
-export type CurrencySettlement = {
+type CurrencySettlement = {
   currency: string;
   balances: { participantId: string; netMinor: number }[];
   plan: Transfer[];
@@ -229,7 +229,7 @@ export type CurrencySettlement = {
   inconsistency: string | null;
 };
 
-export type RecordedSettlement = {
+type RecordedSettlement = {
   id: string;
   fromParticipantId: string;
   toParticipantId: string;

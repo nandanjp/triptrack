@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
 import { api, type TripShare } from "./api.ts";
-import { Button, Callout, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from "@kujoforall/paper-ui";
+import { Button, Callout, CopyButton, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from "@kujoforall/paper-ui";
 
 export function ShareDialog({
   tripId,
@@ -18,7 +17,6 @@ export function ShareDialog({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const act = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -30,17 +28,6 @@ export function ShareDialog({
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
-    }
-  };
-
-  const copy = async () => {
-    if (share === null) return;
-    try {
-      await navigator.clipboard.writeText(share.url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError("Could not copy. Select the link and copy it manually.");
     }
   };
 
@@ -67,12 +54,11 @@ export function ShareDialog({
                 readOnly
                 value={share.url}
                 onFocus={(e) => e.currentTarget.select()}
-                className="font-mono text-caption"
+                className="font-mono"
               />
-              <Button variant="secondary" onClick={copy}>
-                {copied ? <Check /> : <Copy />}
-                {copied ? "Copied" : "Copy"}
-              </Button>
+              <CopyButton variant="secondary" size="md" value={share.url}>
+                Copy
+              </CopyButton>
             </div>
             <p className="text-sm text-ink-secondary">
               Anyone who has this link keeps access until you turn sharing off or make a new
@@ -92,8 +78,8 @@ export function ShareDialog({
         <DialogFooter>
           {share !== null && (
             <Button
-              variant="ghost"
-              className="mr-auto text-danger"
+              variant="danger-ghost"
+              className="mr-auto"
               disabled={busy}
               onClick={() => act(() => api.stopSharing(tripId))}
             >

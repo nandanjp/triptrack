@@ -95,7 +95,7 @@ export function Sidebar({ account, trips, route, onNewTrip, onSignOut }: { accou
         <AccentPicker />
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Sign out" onClick={onSignOut} title={account.email}>
+            <SidebarMenuButton tooltip="Sign out" onClick={onSignOut}>
               <LogOut />
               <span>Sign out</span>
             </SidebarMenuButton>

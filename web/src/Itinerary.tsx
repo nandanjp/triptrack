@@ -5,7 +5,7 @@ import { api, type Participant } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
-import { Badge, Button, Callout, DatePicker, EmptyState, Input, ProgressBar } from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, DatePicker, EmptyState, Input, ProgressBar, Tooltip, useToast } from "@kujoforall/paper-ui";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
 import { PhotoStrip } from "@/components/photo-strip.tsx";
@@ -13,7 +13,7 @@ import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { ChooseTripPhotos } from "@/components/choose-trip-photos.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
-import { ListPlaceholder } from "@/components/placeholders.tsx";
+import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
 
 /** The whole trip, day by day: the overview each day's own page opens from. */
 export function Itinerary({
@@ -57,20 +57,21 @@ export function Itinerary({
     if (data.days.length === 0) setFirstDay(true);
   }, [guide, data]);
 
+  const toast = useToast();
+  // An action that fails says so beside you, in the kit's toast, not at the foot of the page.
   const act = async (fn: () => Promise<unknown>) => {
-    setError(null);
     try {
       await fn();
       reload();
       onChange();
       return true;
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      toast({ tone: "error", message: e instanceof Error ? e.message : String(e) });
       return false;
     }
   };
 
-  if (data === null) return <ListPlaceholder rows={4} />;
+  if (data === null) return error === null ? <ListPlaceholder rows={4} /> : <LoadFailed what="The days" error={error} retry={() => { setError(null); reload(); }} />;
   const { days, locations, bookings, photos } = data;
 
   const now = today();
@@ -113,7 +114,7 @@ export function Itinerary({
               void act(() => api.addLocation(tripId, name)).then((ok) => !ok && setNewArea(name));
             }}
           >
-            <Input value={newArea} onChange={(e) => setNewArea(e.target.value)} placeholder={locations.length === 0 ? "Seoul" : "Add an area"} className="h-7 w-32 py-0.5 text-sm" />
+            <Input value={newArea} onChange={(e) => setNewArea(e.target.value)} placeholder={locations.length === 0 ? "Seoul" : "Add an area"} size="sm" className="w-32" />
             <Button type="submit" size="icon" variant="ghost" aria-label="Add area" disabled={newArea.trim() === ""}>
               <Plus />
             </Button>
@@ -124,7 +125,7 @@ export function Itinerary({
       <section>
         <header className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <h2 className="text-lg font-medium text-ink">Day by day</h2>
+            <h2 className="text-lead font-medium text-ink">Day by day</h2>
             {planned > 0 && (
               // How much of the plan has happened, once any of it has been planned.
               <span className="flex items-center gap-2 text-caption text-ink-secondary">
@@ -183,13 +184,13 @@ export function Itinerary({
               return (
                 <li key={day.id} className="group/day relative grid animate-rise-in grid-cols-[2rem_1fr] gap-x-4 pb-7">
                   {/* The spine: a continuous rule that stops at the last day. */}
-                  {!last && <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-border" aria-hidden />}
+                  {!last && <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-hairline" aria-hidden />}
 
                   {/* The day's number, in the colour of where it is spent. Today is ringed. */}
                   <span
                     className={cn(
                       "tabular-nums z-10 grid size-8 place-items-center self-start rounded-full text-sm font-medium",
-                      day.locations.length === 0 && "bg-surface text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]",
+                      day.locations.length === 0 && "bg-surface text-ink-secondary inset-shadow-field",
                       day.date === now && "outline-2 outline-offset-2 outline-accent",
                     )}
                     style={day.locations[0] === undefined ? undefined : tint(day.locations[0].name)}
@@ -210,9 +211,11 @@ export function Itinerary({
                         <DayDate day={day} days={days} startDate={startDate} onPick={(date) => act(() => api.patchDay(tripId, day.id, { date }))} className="flex size-8 items-center justify-center text-ink-secondary">
                           <CalendarDays className="size-4" />
                         </DayDate>
-                        <Button variant="ghost" size="icon" aria-label="Insert a day before this one" title="Insert a day before this one" onClick={() => act(() => api.addDay(tripId, { atDayNumber: day.dayNumber }))}>
+                        <Tooltip content="Insert a day before this one">
+                          <Button variant="ghost" size="icon" aria-label="Insert a day before this one" onClick={() => act(() => api.addDay(tripId, { atDayNumber: day.dayNumber }))}>
                           <Plus />
                         </Button>
+                        </Tooltip>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -264,7 +267,6 @@ export function Itinerary({
                       <button
                         type="button"
                         aria-label={`Add photos to ${dayLabel(day)}`}
-                        title="Add photos to this day"
                         onClick={() => {
                           setAddingTo({ id: day.id, label: dayLabel(day) });
                           setAddingOpen(true);
@@ -289,7 +291,7 @@ export function Itinerary({
 
         {days.length > 0 && (
           <form
-            className="ml-[3rem] flex flex-wrap items-center gap-2"
+            className="ml-12 flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const date = newDayDate;

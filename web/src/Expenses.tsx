@@ -4,10 +4,10 @@ import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type CurrencyTotal, type Expense, type ExpenseSummary, type Participant } from "./api.ts";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
-import { Avatar, Badge, Button, Callout, EmptyState, type TagColor } from "@kujoforall/paper-ui";
+import { Avatar, Badge, Button, Callout, EmptyState, type TagColor, useToast } from "@kujoforall/paper-ui";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
 import { Panel, PanelHeader } from "@/components/section.tsx";
-import { ListPlaceholder } from "@/components/placeholders.tsx";
+import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
 
 /** One figure per currency. Converting would let a rate change the past. */
 function Total({ label, totals, note, icon, color }: { label: string; totals: CurrencyTotal[]; note: string; icon: LucideIcon; color: TagColor }) {
@@ -16,7 +16,7 @@ function Total({ label, totals, note, icon, color }: { label: string; totals: Cu
       <IconTile icon={icon} color={color} />
       <div className="min-w-0 flex-1">
       <p className="text-sm text-ink-secondary">{label}</p>
-      <p className="tabular-nums mt-0.5 flex flex-wrap items-baseline gap-x-3 text-xl text-ink">
+      <p className="tabular-nums mt-0.5 flex flex-wrap items-baseline gap-x-3 text-h3 text-ink">
         {totals.length === 0 ? <span className="text-ink-tertiary">Nothing yet</span> : null}
         {totals.map((t) => (
           <span key={t.currency}>{formatMinor(t.totalMinor, t.currency)}</span>
@@ -58,22 +58,22 @@ export function Expenses({
 
   useEffect(load, [tripId, version]);
 
+  const toast = useToast();
+  // An action that fails says so beside you, in the kit's toast, not at the foot of the page.
   const act = async (fn: () => Promise<unknown>) => {
-    setError(null);
     try {
       await fn();
       load();
       onChange();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      toast({ tone: "error", message: err instanceof Error ? err.message : String(err) });
     }
   };
 
-  if (expenses === null || summary === null) return <ListPlaceholder rows={4} />;
+  if (expenses === null || summary === null) return error === null ? <ListPlaceholder rows={4} /> : <LoadFailed what="The spending" error={error} retry={() => { setError(null); load(); }} />;
 
   return (
     <div className="grid animate-rise-in gap-7">
-      {/* flex-row explicitly: shadcn's Card is flex-col, and twMerge keeps both. */}
       <Panel className="flex flex-row flex-wrap divide-x divide-hairline">
         <Total
           icon={Wallet}

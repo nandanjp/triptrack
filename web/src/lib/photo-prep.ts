@@ -8,7 +8,7 @@ import { prepareImage } from "@kujoforall/paper-ui/lib/prepare-image";
  * small JPEGs and a few facts read from the original (ADR-0018). The original
  * itself never leaves this function.
  */
-export type PreparedPhoto = {
+type PreparedPhoto = {
   display: Blob;
   thumb: Blob;
   width: number;
@@ -28,7 +28,7 @@ const EXIF_WINDOW = 262_144;
  * ceilings (1 MiB and 150 KiB) with room for it to be exact about them. The facts
  * (when and where it was taken) are read here, from the original's EXIF.
  */
-export async function preparePhoto(file: File): Promise<PreparedPhoto> {
+async function preparePhoto(file: File): Promise<PreparedPhoto> {
   const facts = readPhotoFacts(await file.slice(0, EXIF_WINDOW).arrayBuffer());
   const prepared = await prepareImage(file, {
     display: { edge: 1600, bytes: 1_000_000 },

@@ -1,7 +1,7 @@
 import { Footprints, MapPin, Utensils, type LucideIcon } from "lucide-react";
 import type { EntryKind } from "../api.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { type TagColor } from "@kujoforall/paper-ui";
+import { type TagColor, Tooltip } from "@kujoforall/paper-ui";
 
 /* What each kind of plan looks like, everywhere one is drawn. */
 export const ENTRY_KINDS: Record<EntryKind, { label: string; icon: LucideIcon; color: TagColor }> = {
@@ -18,14 +18,13 @@ export function KindPicker({ value, onChange, size = "sm" }: { value: EntryKind;
       {(Object.keys(ENTRY_KINDS) as EntryKind[]).map((kind) => {
         const { label, icon: Icon, color } = ENTRY_KINDS[kind];
         const chosen = kind === value;
-        return (
+        const tile = (
           <button
             key={kind}
             type="button"
             role="radio"
             aria-checked={chosen}
             aria-label={size === "sm" ? label : undefined}
-            title={size === "sm" ? label : undefined}
             onClick={() => onChange(kind)}
             className={cn(
               "flex items-center justify-center transition-[background-color,color,box-shadow,transform] duration-(--duration-base) ease-out-notion active:scale-95",
@@ -37,6 +36,13 @@ export function KindPicker({ value, onChange, size = "sm" }: { value: EntryKind;
             <Icon />
             {size === "lg" && label}
           </button>
+        );
+        return size === "sm" ? (
+          <Tooltip key={kind} content={label}>
+            {tile}
+          </Tooltip>
+        ) : (
+          tile
         );
       })}
     </div>

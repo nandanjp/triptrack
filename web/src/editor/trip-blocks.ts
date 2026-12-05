@@ -12,7 +12,7 @@ import { type AnyBlock, type Block as KitBlock } from "@kujoforall/paper-ui/lib/
 type KitImage = Extract<KitBlock, { type: "image" }>;
 
 /** Where the browser loads one of the trip's photos. */
-export type PhotoSrc = (photoId: string) => string;
+type PhotoSrc = (photoId: string) => string;
 
 export function toKit(blocks: Block[], photoSrc: PhotoSrc): AnyBlock[] {
   return blocks.map((b): AnyBlock => {

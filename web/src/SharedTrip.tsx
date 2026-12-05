@@ -6,7 +6,9 @@ import { wordsOnly } from "../../src/documents/model.ts";
 import { DocumentView } from "@kujoforall/paper-ui/editor";
 import { api, type SharedEntry, type SharedTrip as Shared } from "./api.ts";
 import { Deferred } from "@/components/loading.tsx";
-import { Badge, Skeleton } from "@kujoforall/paper-ui";
+import { Badge, FocusShell, NotFound, Skeleton } from "@kujoforall/paper-ui";
+import { Wordmark } from "@/components/wordmark.tsx";
+import { formatShortDay, fromISODate } from "@kujoforall/paper-ui/lib/dates";
 
 const STATUS_ICON = {
   planned: Circle,
@@ -22,12 +24,8 @@ const weekday = (iso: string): string =>
     month: "short",
   });
 
-const longDate = (iso: string): string =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+/** "14 Dec 2026" */
+const longDate = (iso: string): string => formatShortDay(fromISODate(iso)!);
 
 /**
  * A trip as anyone holding the link sees it. Read-only, and deliberately
@@ -46,15 +44,13 @@ export function SharedTrip({ token }: { token: string }) {
 
   if (error !== null) {
     return (
-      <main className="mx-auto grid min-h-dvh max-w-prose place-items-center px-4">
-        <div>
-          <h1 className="text-h1">This itinerary is not available</h1>
-          <p className="mt-2 text-ink-secondary">
-            The link may have been turned off, or it was never quite right. Ask whoever sent it
-            for a new one.
-          </p>
-        </div>
-      </main>
+      <FocusShell brand={<Wordmark />}>
+        <NotFound
+          title="This itinerary is not available"
+          description="The link may have been turned off, or it was never quite right. Ask whoever sent it for a new one."
+          className="py-0"
+        />
+      </FocusShell>
     );
   }
 
@@ -102,7 +98,7 @@ export function SharedTrip({ token }: { token: string }) {
               className="relative grid grid-cols-[2rem_1fr] gap-x-4 pb-7"
             >
               {index < trip.days.length - 1 && (
-                <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-border" aria-hidden />
+                <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-hairline" aria-hidden />
               )}
 
               <span className="tabular-nums z-10 grid size-8 place-items-center self-start rounded-full border bg-surface-raised text-sm text-ink-secondary">
