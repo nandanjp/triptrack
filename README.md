@@ -65,6 +65,11 @@ watched working.
 - [x] **10b — The kit's photos.** A photo opens in the kit's `ImageViewer`, with its day and
       plan beside it; the two small copies are the kit's `prepareImage`, the board is its
       masonry, and picking photos from the trip uses its `ImageCard`.
+- [x] **10c — The kit's states, dialogs and basics.** Confirmations are the kit's
+      `useConfirm`, failures its `Callout`, `ErrorState` and toast, empty screens its
+      `EmptyState`, loading its `Skeleton`; fields, checkboxes, avatars, selects, progress,
+      the save status and the sign-in frame are the kit's. This app keeps only its own
+      patterns: the trip's look, the plan kinds, the route art and the front page.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

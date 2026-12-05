@@ -6,8 +6,7 @@ import { wordsOnly } from "../../src/documents/model.ts";
 import { DocumentView } from "@kujoforall/paper-ui/editor";
 import { api, type SharedEntry, type SharedTrip as Shared } from "./api.ts";
 import { Deferred } from "@/components/loading.tsx";
-import { Badge } from "@kujoforall/paper-ui";
-import { Bone as Skeleton } from "@/components/placeholders.tsx";
+import { Badge, Skeleton } from "@kujoforall/paper-ui";
 
 const STATUS_ICON = {
   planned: Circle,

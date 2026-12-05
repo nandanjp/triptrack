@@ -83,7 +83,7 @@ export function TripsHome({
               onClick={() => navigate(`/trips/${trip.id}`)}
               className="group flex w-full items-center gap-4 bg-surface-raised px-4 py-3.5 text-left transition-colors hover:bg-tint-hover"
             >
-              <IconTile icon={TRIP_ICON[tripLook(trip).icon]} color={tripLook(trip).color} className="transition-transform duration-200 ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
+              <IconTile icon={TRIP_ICON[tripLook(trip).icon]} color={tripLook(trip).color} className="transition-transform duration-(--duration-slow) ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{trip.name}</span>
                 <span className="tabular-nums mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">

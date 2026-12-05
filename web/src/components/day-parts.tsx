@@ -280,7 +280,7 @@ export function EntryRow({
           type="button"
           aria-label={`Mark ${entry.title} done`}
           onClick={onDone}
-          className="group/tick flex size-4.5 shrink-0 items-center justify-center rounded-full text-transparent shadow-[inset_0_0_0_1.5px_var(--hairline-strong)] transition-[color,box-shadow,transform] duration-150 hover:text-accent-text hover:shadow-[inset_0_0_0_1.5px_var(--accent)] active:scale-90"
+          className="group/tick flex size-4.5 shrink-0 items-center justify-center rounded-full text-transparent shadow-[inset_0_0_0_1.5px_var(--hairline-strong)] transition-[color,box-shadow,transform] duration-(--duration-base) hover:text-accent-text hover:shadow-[inset_0_0_0_1.5px_var(--accent)] active:scale-90"
         >
           <Check className="size-3" strokeWidth={3} />
         </button>
@@ -294,12 +294,12 @@ export function EntryRow({
         </span>
       )}
 
-      <IconTile icon={kind.icon} color={kind.color} size="sm" className={cn("transition-[opacity,filter] duration-200", entry.status !== "planned" && "opacity-60", struck && "saturate-0")} />
+      <IconTile icon={kind.icon} color={kind.color} size="sm" className={cn("transition-[opacity,filter] duration-(--duration-slow)", entry.status !== "planned" && "opacity-60", struck && "saturate-0")} />
 
       {entry.startsAt !== null && <span className="tabular-nums shrink-0 text-sm text-ink-secondary">{entry.startsAt.slice(0, 5)}</span>}
 
       <span className="min-w-0 flex-1">
-        <span className={cn("text-ink transition-colors duration-200", struck && "text-ink-tertiary line-through", entry.status === "done" && "text-ink-secondary")}>{entry.title}</span>
+        <span className={cn("text-ink transition-colors duration-(--duration-slow)", struck && "text-ink-tertiary line-through", entry.status === "done" && "text-ink-secondary")}>{entry.title}</span>
         {entry.placeName !== null && <span className="ml-2 text-sm text-ink-secondary">{entry.placeName}</span>}
         {partial && <span className="ml-2 text-sm text-ink-secondary">{entry.attendees.map((a) => a.displayName).join(", ")}</span>}
         {photoCount > 0 && (

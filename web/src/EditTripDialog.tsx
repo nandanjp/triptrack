@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, type TripDetail } from "./api.ts";
-import { Field } from "@/components/field.tsx";
 import { OptionSelect } from "@/components/option-select.tsx";
 import { CURRENCIES } from "@/lib/currencies.ts";
-import { Button, DateRangePicker, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from "@kujoforall/paper-ui";
+import { Button, Callout, DateRangePicker, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input } from "@kujoforall/paper-ui";
 
 /** A trip's own name, dates and currency. The days keep the dates they have. */
 export function EditTripDialog({
@@ -89,15 +88,19 @@ export function EditTripDialog({
                 options={currencies.map((code) => ({ value: code, label: code }))}
               />
             </Field>
-            {error !== null && <p className="text-sm text-danger">{error}</p>}
+            {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
           </form>
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" form="edit-trip" disabled={busy || name.trim() === ""}>
-            {busy ? "Working" : "Save"}
+          <Button variant="primary" type="submit" form="edit-trip" loading={busy} disabled={name.trim() === ""}>
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>

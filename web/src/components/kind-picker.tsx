@@ -28,7 +28,7 @@ export function KindPicker({ value, onChange, size = "sm" }: { value: EntryKind;
             title={size === "sm" ? label : undefined}
             onClick={() => onChange(kind)}
             className={cn(
-              "flex items-center justify-center transition-[background-color,color,box-shadow,transform] duration-150 ease-out-notion active:scale-95",
+              "flex items-center justify-center transition-[background-color,color,box-shadow,transform] duration-(--duration-base) ease-out-notion active:scale-95",
               size === "sm" ? "size-7 rounded-control [&_svg]:size-3.5" : "flex-1 flex-col gap-1.5 rounded-surface px-3 py-4 text-sm font-medium [&_svg]:size-5",
               !chosen && "text-ink-tertiary hover:bg-tint-hover hover:text-ink",
             )}

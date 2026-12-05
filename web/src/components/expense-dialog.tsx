@@ -2,9 +2,7 @@ import { useState } from "react";
 import { parseAmount } from "../../../src/expenses/money.ts";
 import { api, type Participant } from "../api.ts";
 import { CURRENCIES } from "@/lib/currencies.ts";
-import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } from "@kujoforall/paper-ui";
-import { Field } from "@/components/field.tsx";
-import { LabeledCheckbox } from "@/components/labeled-checkbox.tsx";
+import { Button, Callout, Checkbox, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input } from "@kujoforall/paper-ui";
 import { OptionSelect } from "@/components/option-select.tsx";
 
 type Draft = {
@@ -118,28 +116,31 @@ export function ExpenseDialog({
 
             {!draft.isPrivate && (
               <Field label="Split between" hint={payerOutside ? `${nameFor(draft.paidByParticipantId)} is owed the whole amount.` : "Anything that will not divide evenly goes to whoever paid."}>
-                <div className="flex flex-wrap gap-x-1 gap-y-0.5">
+                <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
                   {participants.map((p) => {
                     const on = draft.consumerIds.includes(p.id);
                     return (
-                      <LabeledCheckbox
+                      <Checkbox
                         key={p.id}
+                        // Its own id: in a Field the boxes would otherwise all take the field's.
+                        id={`split-${p.id}`}
                         checked={on}
                         onCheckedChange={() => setDraft({ ...draft, consumerIds: on ? draft.consumerIds.filter((id) => id !== p.id) : [...draft.consumerIds, p.id] })}
-                      >
-                        {p.displayName}
-                      </LabeledCheckbox>
+                        label={p.displayName}
+                      />
                     );
                   })}
                 </div>
               </Field>
             )}
 
-            <LabeledCheckbox checked={draft.isPrivate} onCheckedChange={(value) => setDraft({ ...draft, isPrivate: value })} className="-ml-1.5">
-              <span className="text-ink-secondary">Private — only you see it, and it stays out of the split</span>
-            </LabeledCheckbox>
+            <Checkbox checked={draft.isPrivate} onCheckedChange={(value) => setDraft({ ...draft, isPrivate: value })} label="Private — only you see it, and it stays out of the split" />
 
-            {error !== null && <p className="text-sm text-danger">{error}</p>}
+            {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
           </form>
         </DialogBody>
 
@@ -151,9 +152,10 @@ export function ExpenseDialog({
             variant="primary"
             type="submit"
             form="new-expense"
-            disabled={busy || draft.description.trim() === "" || draft.amount.trim() === "" || (!draft.isPrivate && draft.consumerIds.length === 0)}
+            loading={busy}
+            disabled={draft.description.trim() === "" || draft.amount.trim() === "" || (!draft.isPrivate && draft.consumerIds.length === 0)}
           >
-            {busy ? "Working" : "Add expense"}
+            Add expense
           </Button>
         </DialogFooter>
       </DialogContent>

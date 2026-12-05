@@ -28,7 +28,7 @@ function TripPhotoPicker({ tripId, onPick }: { tripId: string; onPick: (photo: P
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="flex h-8 shrink-0 items-center gap-2 rounded-control px-3 font-medium text-ink-secondary transition-colors duration-100 hover:bg-tint-hover hover:text-ink [&_svg]:size-4">
+        <button type="button" className="flex h-8 shrink-0 items-center gap-2 rounded-control px-3 font-medium text-ink-secondary transition-colors duration-(--duration-fast) hover:bg-tint-hover hover:text-ink [&_svg]:size-4">
           <Images />
           From this trip
         </button>
@@ -49,7 +49,7 @@ function TripPhotoPicker({ tripId, onPick }: { tripId: string; onPick: (photo: P
                     setOpen(false);
                     onPick(photo);
                   }}
-                  className="block aspect-square w-full overflow-hidden rounded-control bg-tint-hover transition-transform duration-150 hover:scale-[1.04]"
+                  className="block aspect-square w-full overflow-hidden rounded-control bg-tint-hover transition-transform duration-(--duration-base) hover:scale-[1.04]"
                 >
                   <img src={photoUrl(tripId, photo.id, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
                 </button>

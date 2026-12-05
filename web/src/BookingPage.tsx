@@ -1,12 +1,11 @@
-import { useState } from "react";
 import { CalendarDays, ChevronLeft, CircleDot, Clock, Hash, MoreHorizontal, Shapes, Store, Trash2 } from "lucide-react";
 import { api, type BookingStatus, type NewBooking, type Participant } from "./api.ts";
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, DateTimePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Property, PropertyList, quietField, QuietInput } from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, DateTimePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState, Property, PropertyList, QuietInput, SelectMenu } from "@kujoforall/paper-ui";
 import { BOOKING_KINDS, bookingKind, nightsBooked, toLocalInput } from "@/components/booking-kinds.ts";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
 import { TripDocument } from "@/editor/trip-document.tsx";
 import { dayLabel } from "@/components/day-parts.tsx";
@@ -43,7 +42,7 @@ export function BookingPage({
   onChange: () => void;
 }) {
   const { data, error, setError, reload } = useItinerary(tripId, version);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
   const booking = data?.bookings.find((b) => b.id === bookingId);
 
   useCrumbs([
@@ -64,7 +63,7 @@ export function BookingPage({
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   };
 
-  if (data === null) return error === null ? <PagePlaceholder /> : <p className="text-danger">{error}</p>;
+  if (data === null) return error === null ? <PagePlaceholder /> : <ErrorState title="This page could not be loaded" detail={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
 
   if (booking === undefined) {
     return (
@@ -103,7 +102,7 @@ export function BookingPage({
         <IconTile key={kind.value} icon={kind.icon} color={kind.color} size="lg" className={cn("animate-pop", booking.status === "cancelled" && "opacity-40 saturate-0")} />
         <div className="min-w-0 flex-1">
           {/* Keyed by the saved title, so a save from elsewhere replaces what is shown. */}
-          <input
+          <QuietInput
             key={booking.title}
             aria-label="Title"
             defaultValue={booking.title}
@@ -114,7 +113,7 @@ export function BookingPage({
             }}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             // The colour sits outside cn: tailwind-merge takes text-title for a colour and would keep only one.
-            className={`${cn("w-full bg-transparent text-title outline-none", booking.status === "cancelled" && "line-through decoration-2")} text-accent-text`}
+            className={`${cn("-ml-1.5 h-auto px-1.5 text-title sm:text-title", booking.status === "cancelled" && "line-through decoration-2")} text-accent-text`}
           />
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
             {kind.label}
@@ -131,7 +130,7 @@ export function BookingPage({
             <DropdownMenuItem
               danger
               onSelect={() =>
-                setConfirming({
+                void ask({
                   title: `Delete ${booking.title}?`,
                   description:
                     usedOn.length > 0
@@ -155,40 +154,16 @@ export function BookingPage({
 
       <PropertyList className="mt-7">
         <Property icon={Shapes} label="Kind">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={cn(quietField, "w-auto")}>
-                {kind.label}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup value={booking.kind} onValueChange={(value) => save({ kind: value as NewBooking["kind"] })}>
-                {BOOKING_KINDS.map((k) => (
-                  <DropdownMenuRadioItem key={k.value} value={k.value}>
-                    {k.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SelectMenu
+            label="Kind"
+            value={booking.kind}
+            options={BOOKING_KINDS.map((k) => k.value)}
+            render={(value) => BOOKING_KINDS.find((k) => k.value === value)?.label ?? value}
+            onChange={(value) => save({ kind: value as NewBooking["kind"] })}
+          />
         </Property>
         <Property icon={CircleDot} label="Status">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={cn(quietField, "w-auto capitalize")}>
-                {booking.status}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup value={booking.status} onValueChange={(value) => save({ status: value as BookingStatus })}>
-                {STATUSES.map((status) => (
-                  <DropdownMenuRadioItem key={status} value={status} className="capitalize">
-                    {status}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SelectMenu label="Status" value={booking.status} options={STATUSES} render={(status) => <span className="capitalize">{status}</span>} onChange={(value) => save({ status: value as BookingStatus })} />
         </Property>
         <Property icon={Clock} label={lodging ? "Check in" : "Departs"}>
           <DateTimePicker
@@ -253,9 +228,11 @@ export function BookingPage({
         <Costs tripId={tripId} participants={participants} myParticipantId={myParticipantId} against={{ label: booking.title, bookingId: booking.id }} version={version} onChange={onChange} />
       </section>
 
-      {error !== null && <p className="mt-6 text-sm text-danger">{error}</p>}
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
+      {error !== null && (
+        <Callout tone="danger" role="alert" className="mt-6">
+          {error}
+        </Callout>
+      )}
     </article>
   );
 }

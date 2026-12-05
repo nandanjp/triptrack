@@ -3,13 +3,12 @@ import { Check, ImageOff, ImagePlus } from "lucide-react";
 import { TRIP_COLORS, TRIP_COVERS, TRIP_ICONS, type TripCover as Cover } from "../../src/trips/look.ts";
 import { api, photoUrl, type Photo, type TripDetail } from "./api.ts";
 import { CoverArt } from "@/components/cover-art.tsx";
-import { Field } from "@/components/field.tsx";
 import { TripCover } from "@/components/trip-cover.tsx";
 import { pickFiles } from "@kujoforall/paper-ui/lib/files";
 import { uploadPhoto } from "@/lib/photo-prep.ts";
 import { TRIP_ICON, tripLook, type TripLook } from "@/lib/trip-look.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kujoforall/paper-ui";
+import { Button, Callout, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field } from "@kujoforall/paper-ui";
 
 const COVER_NAMES: Record<Cover, string> = {
   route: "Route",
@@ -143,7 +142,7 @@ export function TripLookDialog({
                   aria-label={color}
                   title={color}
                   onClick={() => setLook({ ...look, color })}
-                  className={cn("flex size-7 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-95", look.color === color && RING)}
+                  className={cn("flex size-7 items-center justify-center rounded-full transition-transform duration-(--duration-base) hover:scale-110 active:scale-95", look.color === color && RING)}
                   style={{ backgroundColor: `var(--tag-${color}-ink)` }}
                 >
                   {look.color === color && <Check className="size-3.5 animate-pop text-surface" strokeWidth={3} />}
@@ -167,7 +166,7 @@ export function TripLookDialog({
                     title={icon}
                     onClick={() => setLook({ ...look, icon })}
                     className={cn(
-                      "flex aspect-square items-center justify-center rounded-control text-ink-secondary transition-[background-color,color,transform] duration-150 hover:bg-tint-hover hover:text-ink active:scale-90 [&_svg]:size-[1.125rem]",
+                      "flex aspect-square items-center justify-center rounded-control text-ink-secondary transition-[background-color,color,transform] duration-(--duration-base) hover:bg-tint-hover hover:text-ink active:scale-90 [&_svg]:size-[1.125rem]",
                       on && "shadow-[inset_0_0_0_1.5px_var(--accent)]",
                     )}
                     style={on ? { backgroundColor: `var(--tag-${look.color}-bg)`, color: `var(--tag-${look.color}-ink)` } : undefined}
@@ -204,14 +203,18 @@ export function TripLookDialog({
             </Field>
           )}
 
-          {error !== null && <p className="text-sm text-danger">{error}</p>}
+          {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={busy} onClick={() => void save()}>
-            {busy ? "Working" : "Save"}
+          <Button variant="primary" loading={busy} onClick={() => void save()}>
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>

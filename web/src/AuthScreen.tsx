@@ -1,9 +1,8 @@
 import { RouteArt } from "@/components/route-art.tsx";
 import { useState } from "react";
 import { api, type Account } from "./api.ts";
-import { navigate } from "./routing.ts";
-import { Button, Input } from "@kujoforall/paper-ui";
-import { Field } from "@/components/field.tsx";
+import { Link } from "./routing.ts";
+import { Button, Callout, Field, FocusShell, Input } from "@kujoforall/paper-ui";
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -31,14 +30,22 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
   };
 
   return (
-    <main className="grid min-h-dvh animate-rise-in place-items-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <button type="button" onClick={() => navigate("/")} className="flex size-9 shrink-0 items-center justify-center rounded-control bg-accent text-lg font-bold text-accent-ink" aria-label="Back to the front page">
-            T
-          </button>
-          <RouteArt color="blue" className="h-12 w-48" />
-        </div>
+    // The kit's FocusShell: the mark, a way back to the front page, and the one task.
+    <FocusShell
+      brand={
+        <Link href="/" className="flex items-center gap-2 rounded-control font-semibold">
+          <span className="flex size-6 items-center justify-center rounded-control bg-accent-solid text-sm font-bold text-accent-ink">T</span>
+          triptrack
+        </Link>
+      }
+      exit={
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/">Back</Link>
+        </Button>
+      }
+    >
+      <div className="animate-rise-in">
+        <RouteArt color="blue" className="mb-5 h-12 w-48" />
         <h1 className="text-title text-ink">{creating ? "Start a trip" : "Welcome back"}</h1>
         <p className="mt-1 mb-7 text-ink-secondary">
           Plan a trip, live it, and keep the record in one place.
@@ -71,11 +78,15 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
           </Field>
 
           {/* The button says what happens, and keeps that name through the flow. */}
-          <Button type="submit" variant="primary" size="lg" disabled={busy}>
-            {busy ? "Working" : creating ? "Create account" : "Sign in"}
+          <Button type="submit" variant="primary" size="lg" loading={busy}>
+            {creating ? "Create account" : "Sign in"}
           </Button>
 
-          {error !== null && <p className="text-sm text-danger">{error}</p>}
+          {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
         </form>
 
         <Button
@@ -90,6 +101,6 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
           {creating ? "I already have an account" : "Create an account"}
         </Button>
       </div>
-    </main>
+    </FocusShell>
   );
 }

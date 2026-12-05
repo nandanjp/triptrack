@@ -2,12 +2,11 @@ import { useEffect, useState } from "react";
 import { EyeOff, Plus, Receipt, Trash2, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type CurrencyTotal, type Expense, type ExpenseSummary, type Participant } from "./api.ts";
-import { Avatar } from "@/components/avatar.tsx";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
-import { Badge, Button, type TagColor } from "@kujoforall/paper-ui";
+import { Avatar, Badge, Button, Callout, EmptyState, type TagColor } from "@kujoforall/paper-ui";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
-import { Empty, Panel, PanelHeader } from "@/components/section.tsx";
+import { Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
 
 /** One figure per currency. Converting would let a rate change the past. */
@@ -46,7 +45,7 @@ export function Expenses({
   const [summary, setSummary] = useState<ExpenseSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
 
   const load = () => {
     Promise.all([api.expenses(tripId), api.expenseSummary(tripId)])
@@ -99,10 +98,7 @@ export function Expenses({
         />
 
         {expenses.length === 0 ? (
-          <Empty icon={Receipt} color="green">
-            Nothing recorded yet. Add what you spend as you go and the split works itself out at
-            the end.
-          </Empty>
+          <EmptyState compact icon={Receipt} title="Nothing recorded yet" description="Add what you spend as you go and the split works itself out at the end." />
         ) : (
           <ul className="divide-y divide-hairline">
             {expenses.map((expense) => (
@@ -110,7 +106,7 @@ export function Expenses({
                 key={expense.id}
                 className="group flex animate-rise-in flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-tint-hover"
               >
-                <Avatar name={expense.paidByName} size="lg" />
+                <Avatar name={expense.paidByName} size="md" />
                 <span className="min-w-0 flex-1">
                   <span className="text-ink">{expense.description}</span>
                   {expense.isPrivate && (
@@ -138,7 +134,7 @@ export function Expenses({
                   aria-label={`Delete ${expense.description}`}
                   className="shrink-0 opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
                   onClick={() =>
-                    setConfirming({
+                    void ask({
                       title: `Delete ${expense.description}?`,
                       description: `${formatMinor(expense.amountMinor, expense.currency)} comes out of the totals and out of what everyone owes.`,
                       label: "Delete expense",
@@ -154,9 +150,11 @@ export function Expenses({
         )}
       </Panel>
 
-      {error !== null && <p className="text-sm text-danger">{error}</p>}
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
+      {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
 
       <ExpenseDialog
         tripId={tripId}

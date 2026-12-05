@@ -7,12 +7,12 @@ import { dayLabel, tint } from "@/components/day-parts.tsx";
 import { PhotoStrip } from "@/components/photo-strip.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { ListPlaceholder } from "@/components/placeholders.tsx";
-import { Empty, Panel } from "@/components/section.tsx";
+import { Panel } from "@/components/section.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { carriesFiles, filesFromDrop } from "@kujoforall/paper-ui/lib/files";
 import { bento } from "@kujoforall/paper-ui/lib/bento";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Button, Image, Segmented } from "@kujoforall/paper-ui";
+import { Button, Callout, EmptyState, Image, Segmented } from "@kujoforall/paper-ui";
 
 const LAYOUTS = [
   { value: "bento", label: "Bento" },
@@ -85,7 +85,7 @@ export function Photos({ tripId, version, onChange }: { tripId: string; version:
 
   return (
     <div
-      className={cn("grid animate-rise-in gap-6 rounded-overlay transition-shadow duration-150", dropping && "shadow-[0_0_0_2px_var(--accent)]")}
+      className={cn("grid animate-rise-in gap-6 rounded-overlay transition-shadow duration-(--duration-base)", dropping && "shadow-[0_0_0_2px_var(--accent)]")}
       onDragOver={(event) => {
         if (!carriesFiles(event)) return;
         event.preventDefault();
@@ -115,9 +115,7 @@ export function Photos({ tripId, version, onChange }: { tripId: string; version:
 
       {photos.length === 0 ? (
         <Panel>
-          <Empty icon={Camera} color="pink">
-            No photos yet. Add some and each one goes to the day it was taken, by the time the camera wrote into it.
-          </Empty>
+          <EmptyState compact icon={Camera} title="No photos yet" description="Add some and each one goes to the day it was taken, by the time the camera wrote into it." />
         </Panel>
       ) : layout === "bento" ? (
         <div className="grid gap-10">
@@ -138,7 +136,11 @@ export function Photos({ tripId, version, onChange }: { tripId: string; version:
         </Panel>
       )}
 
-      {error !== null && <p className="text-sm text-danger">{error}</p>}
+      {error !== null && (
+        <Callout tone="danger" role="alert">
+          {error}
+        </Callout>
+      )}
 
       <PhotoUploader tripId={tripId} open={adding} onOpenChange={setAdding} dropped={dropped} onAdded={load} />
 
@@ -262,7 +264,7 @@ function Tile({ tripId, photo, onOpen, className, caption }: { tripId: string; p
       type="button"
       onClick={() => onOpen(photo.id)}
       aria-label={photo.takenAt === null ? "Open photo" : `Open photo taken at ${photo.takenAt.slice(11, 16)}`}
-      className={cn("group/tile relative block overflow-hidden rounded-surface bg-tint-hover shadow-xs transition-[transform,box-shadow] duration-200 ease-out-notion hover:shadow-md active:scale-[0.99]", className)}
+      className={cn("group/tile relative block overflow-hidden rounded-surface bg-tint-hover shadow-xs transition-[transform,box-shadow] duration-(--duration-slow) ease-out-notion hover:shadow-md active:scale-[0.99]", className)}
     >
       <Image
         src={photoUrl(tripId, photo.id, "display")}
@@ -270,11 +272,11 @@ function Tile({ tripId, photo, onOpen, className, caption }: { tripId: string; p
         alt=""
         loading="lazy"
         className="size-full"
-        imgClassName="transition-transform duration-500 ease-out-notion group-hover/tile:scale-[1.04]"
+        imgClassName="transition-transform duration-(--duration-reveal) ease-out-notion group-hover/tile:scale-[1.04]"
       />
       {(caption !== undefined || photo.takenAt !== null) && (
         // A scrim, so white text reads on any photo.
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/55 to-transparent px-2.5 pt-6 pb-2 text-left text-caption font-medium text-white opacity-0 transition-opacity duration-150 group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/55 to-transparent px-2.5 pt-6 pb-2 text-left text-caption font-medium text-white opacity-0 transition-opacity duration-(--duration-base) group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
           <span className="truncate">{caption}</span>
           {photo.takenAt !== null && <span className="tabular-nums shrink-0">{photo.takenAt.slice(11, 16)}</span>}
         </span>

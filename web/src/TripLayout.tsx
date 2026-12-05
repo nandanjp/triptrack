@@ -14,12 +14,11 @@ import { Settlement } from "./Settlement.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Link, navigate, tripPath, useCrumbs, type Crumb, type TripRoute, type TripSection } from "./routing.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@kujoforall/paper-ui";
+import { AvatarStack, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@kujoforall/paper-ui";
 import { tripLook } from "@/lib/trip-look.ts";
 import { TripCover } from "@/components/trip-cover.tsx";
 import { TripLookDialog } from "./TripLookDialog.tsx";
-import { AvatarStack } from "@/components/avatar.tsx";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { PagePlaceholder } from "@/components/placeholders.tsx";
 
 const longDate = (iso: string): string =>
@@ -48,7 +47,7 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
 
   // Sections used to be tabs named in the hash. A link saved then still lands on the same one.
   useEffect(() => {
@@ -136,7 +135,7 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
               <Coins className="size-4 text-tag-green-ink" />
               {trip.homeCurrency}
             </span>
-            <AvatarStack names={trip.participants.map((p) => p.displayName)} size="sm" />
+            <AvatarStack people={trip.participants.map((p) => ({ name: p.displayName }))} size="xs" />
             {trip.status !== "planning" && <Badge color="gray">{trip.status}</Badge>}
             {trip.share !== null && (
               <Badge color="blue">
@@ -171,7 +170,7 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
               <DropdownMenuItem
                 danger
                 onSelect={() =>
-                  setConfirming({
+                  void ask({
                     title: `Delete ${trip.name}?`,
                     description: "Its days, plans, bookings and expenses go with it, for everyone on the trip. This cannot be undone.",
                     label: "Delete trip",
@@ -211,8 +210,6 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
           onTripChanged();
         }}
       />
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
 
       <SectionNav
         className="mt-7"
@@ -289,7 +286,7 @@ function SectionNav({
             href={link.href}
             aria-current={chosen ? "page" : undefined}
             className={cn(
-              "relative flex shrink-0 items-center gap-1.5 rounded-control text-sm font-medium transition-colors duration-100 [&_svg]:size-4",
+              "relative flex shrink-0 items-center gap-1.5 rounded-control text-sm font-medium transition-colors duration-(--duration-fast) [&_svg]:size-4",
               quiet ? "h-7 px-2.5" : "h-9 px-2.5",
               chosen ? (quiet ? "bg-tint-active text-ink" : "text-ink") : "text-ink-secondary hover:bg-tint-hover hover:text-ink",
             )}

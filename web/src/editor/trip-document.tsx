@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isSafeUrl, type Block } from "../../../src/documents/model.ts";
 import { photoUrl } from "../api.ts";
 import { uploadPhoto } from "@/lib/photo-prep.ts";
-import { Button } from "@kujoforall/paper-ui";
+import { Button, Callout, ErrorState, SaveStatus, Skeleton } from "@kujoforall/paper-ui";
 import { type CheckLink, DocumentEditor, type UploadImage } from "@kujoforall/paper-ui/editor";
 import { documentSaver, type SaveState } from "./document-saver.ts";
 import { fromKit, toKit } from "./trip-blocks.ts";
@@ -32,6 +32,9 @@ export function TripDocument({ owner }: { owner: DocumentOwner }) {
   const [doc, setDoc] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<SaveState>({ kind: "saved" });
+  // Whether anything has been sent yet, so the status says nothing on a page just opened.
+  const edited = useRef(false);
+  if (state.kind === "saving") edited.current = true;
 
   useEffect(() => {
     fetch(documentUrl(owner))
@@ -43,8 +46,8 @@ export function TripDocument({ owner }: { owner: DocumentOwner }) {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [owner.tripId, owner.kind, owner.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error !== null) return <p className="text-sm text-danger">{error}</p>;
-  if (doc === null) return <div className="h-24 animate-pulse rounded-control bg-tint-hover" />;
+  if (error !== null) return <ErrorState compact title="The notes could not be loaded" detail={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
+  if (doc === null) return <Skeleton className="h-24" />;
 
   return (
     <div className="relative">
@@ -64,14 +67,13 @@ export function TripDocument({ owner }: { owner: DocumentOwner }) {
         </div>
       )}
       {state.kind === "failed" && (
-        <p role="alert" className="mb-3 ml-12 rounded-surface bg-danger-tint px-3 py-2 text-sm max-sm:ml-0">
+        <Callout tone="danger" role="alert" className="mb-3 ml-12 max-sm:ml-0">
           A change could not be saved ({state.message}). It will be tried again with your next edit.
-        </p>
+        </Callout>
       )}
       <Editing key={doc.generation} owner={owner} doc={doc} onState={setState} />
-      <span aria-live="polite" className="absolute top-0 right-0 text-caption text-ink-tertiary">
-        {state.kind === "saving" && "Saving…"}
-      </span>
+      {/* The kit's save status: quiet until the first edit is sent, then saving and saved. */}
+      <SaveStatus state={state.kind === "saving" ? "saving" : state.kind === "failed" ? "error" : edited.current ? "saved" : "idle"} className="absolute top-0 right-0" />
     </div>
   );
 }

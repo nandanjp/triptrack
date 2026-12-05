@@ -4,8 +4,8 @@ import { api, type Participant } from "./api.ts";
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kujoforall/paper-ui";
-import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog.tsx";
+import { Badge, Button, Callout, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState } from "@kujoforall/paper-ui";
+import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
 import { TripDocument } from "@/editor/trip-document.tsx";
 import { AddEntry, DayDate, DayFacts, EntryRow, dayLabel, tint, today } from "@/components/day-parts.tsx";
@@ -41,7 +41,7 @@ export function DayPage({
   const [viewing, setViewing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const ask = useConfirmed();
 
   const index = data?.days.findIndex((d) => d.id === dayId) ?? -1;
   const day = data?.days[index];
@@ -66,7 +66,7 @@ export function DayPage({
     }
   };
 
-  if (data === null) return error === null ? <PagePlaceholder /> : <p className="text-danger">{error}</p>;
+  if (data === null) return error === null ? <PagePlaceholder /> : <ErrorState title="This page could not be loaded" detail={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
 
   if (day === undefined) {
     return (
@@ -146,7 +146,7 @@ export function DayPage({
             <DropdownMenuItem
               danger
               onSelect={() =>
-                setConfirming({
+                void ask({
                   title: `Delete ${dayLabel(day)}?`,
                   description: day.entries.length === 0 ? "The days after it move up one." : `Its ${day.entries.length === 1 ? "plan goes" : `${day.entries.length} plans go`} with it, and the days after it move up one.`,
                   label: "Delete day",
@@ -213,7 +213,11 @@ export function DayPage({
         <Costs tripId={tripId} participants={participants} myParticipantId={myParticipantId} against={{ label: dayLabel(day), dayId: day.id }} version={version} onChange={onChange} />
       </section>
 
-      {error !== null && <p className="mt-6 text-sm text-danger">{error}</p>}
+      {error !== null && (
+        <Callout tone="danger" role="alert" className="mt-6">
+          {error}
+        </Callout>
+      )}
 
       <PhotoUploader
         key={day.id}
@@ -250,8 +254,6 @@ export function DayPage({
           onChange();
         }}
       />
-
-      <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />
     </article>
   );
 }
