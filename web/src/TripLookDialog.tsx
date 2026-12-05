@@ -8,7 +8,7 @@ import { pickFiles } from "@kujoforall/paper-ui/lib/files";
 import { uploadPhoto } from "@/lib/photo-prep.ts";
 import { TRIP_ICON, tripLook, type TripLook } from "@/lib/trip-look.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Button, Callout, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field } from "@kujoforall/paper-ui";
+import { Button, Callout, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Image } from "@kujoforall/paper-ui";
 
 const COVER_NAMES: Record<Cover, string> = {
   route: "Route",
@@ -20,7 +20,7 @@ const COVER_NAMES: Record<Cover, string> = {
 
 const RING = "outline-2 outline-offset-2 outline-accent";
 const TILE =
-  "flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-control text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-tint-hover hover:text-ink [&_svg]:size-4";
+  "flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-control text-ink-secondary shadow-edge transition-colors hover:bg-tint-hover hover:text-ink [&_svg]:size-4";
 
 /**
  * The cover's picture while it is being chosen. A new file is only uploaded on
@@ -54,7 +54,10 @@ export function TripLookDialog({
     setLook(tripLook(trip));
     setPicture(pictureOf(trip));
     setError(null);
-    api.photos(trip.id).then(setPhotos, () => setPhotos([]));
+    api.photos(trip.id).then(setPhotos, (e: unknown) => {
+      setPhotos([]);
+      setError(`The trip's photos could not be loaded: ${e instanceof Error ? e.message : String(e)}`);
+    });
   }, [open, trip]);
 
   // A picked file is shown from memory until it is saved or replaced.
@@ -109,10 +112,13 @@ export function TripLookDialog({
               </button>
               <button
                 type="button"
+                role="radio"
+                aria-checked={picture.kind === "file"}
+                aria-label="Upload a picture"
                 onClick={() => pickFiles(([file]) => file !== undefined && setPicture({ kind: "file", file, url: URL.createObjectURL(file) }), { accept: "image/*" })}
                 className={cn(TILE, "flex-col gap-0.5 text-caption", picture.kind === "file" && RING)}
               >
-                {picture.kind === "file" ? <img src={picture.url} alt="" className="size-full object-cover" /> : <ImagePlus />}
+                {picture.kind === "file" ? <Image src={picture.url} alt="" className="size-full rounded-none" /> : <ImagePlus />}
                 {picture.kind !== "file" && "Upload"}
               </button>
               {choices.map((id) => (
@@ -125,7 +131,7 @@ export function TripLookDialog({
                   onClick={() => setPicture({ kind: "photo", id })}
                   className={cn(TILE, picture.kind === "photo" && picture.id === id && RING)}
                 >
-                  <img src={photoUrl(trip.id, id, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
+                  <Image src={photoUrl(trip.id, id, "thumb")} alt="" loading="lazy" className="size-full rounded-none" />
                 </button>
               ))}
             </div>
@@ -140,7 +146,6 @@ export function TripLookDialog({
                   role="radio"
                   aria-checked={look.color === color}
                   aria-label={color}
-                  title={color}
                   onClick={() => setLook({ ...look, color })}
                   className={cn("flex size-7 items-center justify-center rounded-full transition-transform duration-(--duration-base) hover:scale-110 active:scale-95", look.color === color && RING)}
                   style={{ backgroundColor: `var(--tag-${color}-ink)` }}
@@ -163,10 +168,9 @@ export function TripLookDialog({
                     role="radio"
                     aria-checked={on}
                     aria-label={icon}
-                    title={icon}
                     onClick={() => setLook({ ...look, icon })}
                     className={cn(
-                      "flex aspect-square items-center justify-center rounded-control text-ink-secondary transition-[background-color,color,transform] duration-(--duration-base) hover:bg-tint-hover hover:text-ink active:scale-90 [&_svg]:size-[1.125rem]",
+                      "flex aspect-square items-center justify-center rounded-control text-ink-secondary transition-[background-color,color,transform] duration-(--duration-base) hover:bg-tint-hover hover:text-ink active:scale-90 [&_svg]:size-4.5",
                       on && "shadow-[inset_0_0_0_1.5px_var(--accent)]",
                     )}
                     style={on ? { backgroundColor: `var(--tag-${look.color}-bg)`, color: `var(--tag-${look.color}-ink)` } : undefined}
@@ -193,7 +197,7 @@ export function TripLookDialog({
                       look.cover === cover && "bg-tint-hover text-ink shadow-[inset_0_0_0_1.5px_var(--accent)]",
                     )}
                   >
-                    <span className="relative block h-10 overflow-hidden rounded-[0.1875rem]" style={{ backgroundColor: `var(--tag-${look.color}-bg)` }}>
+                    <span className="relative block h-10 overflow-hidden rounded-small" style={{ backgroundColor: `var(--tag-${look.color}-bg)` }}>
                       <CoverArt cover={cover} color={look.color} className="absolute right-0 bottom-0 h-9 w-[125%]" />
                     </span>
                     {COVER_NAMES[cover]}

@@ -4,21 +4,20 @@ import { photoUrl } from "../api.ts";
 import { uploadPhoto } from "@/lib/photo-prep.ts";
 import { Button, Callout, ErrorState, SaveStatus, Skeleton } from "@kujoforall/paper-ui";
 import { type CheckLink, DocumentEditor, type UploadImage } from "@kujoforall/paper-ui/editor";
-import { documentSaver, type SaveState } from "./document-saver.ts";
+import { documentSaver, type DocumentSaveState } from "./document-saver.ts";
 import { fromKit, toKit } from "./trip-blocks.ts";
 import { tripImageExtras } from "./trip-picture.tsx";
+import { Deferred } from "@/components/loading.tsx";
 
 /** What the document is about: it decides where pictures are kept and where saves go. */
-export type DocumentOwner = { tripId: string; kind: "days" | "bookings"; id: string };
+type DocumentOwner = { tripId: string; kind: "days" | "bookings"; id: string };
 
 type Loaded = { blocks: Block[]; revision: number; generation: number };
 
 const documentUrl = (owner: DocumentOwner) => `/api/trips/${owner.tripId}/${owner.kind}/${owner.id}/document`;
 
-/** A picture here is usually one of the trip's photos, so the "/" menu says so. The
-    kit's toggle, callout, code and table are not offered: the server stores only the
-    blocks in src/documents/schema.ts, and would refuse a day holding one. */
-const kinds = { hide: ["toggle", "callout", "code", "table"], hints: { image: "A photo, or a picture from the web" } };
+/** A picture here is usually one of the trip's photos, so the "/" menu says so. */
+const kinds = { hints: { image: "A photo, or a picture from the web" } };
 
 /** The server takes web and mail addresses only (src/documents/schema.ts); refused here, it is said why. */
 const checkLink: CheckLink = (url) => (isSafeUrl(url) ? null : "That needs to be a web address, starting http:// or https://.");
@@ -31,7 +30,7 @@ const checkLink: CheckLink = (url) => (isSafeUrl(url) ? null : "That needs to be
 export function TripDocument({ owner }: { owner: DocumentOwner }) {
   const [doc, setDoc] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [state, setState] = useState<SaveState>({ kind: "saved" });
+  const [state, setState] = useState<DocumentSaveState>({ kind: "saved" });
   // Whether anything has been sent yet, so the status says nothing on a page just opened.
   const edited = useRef(false);
   if (state.kind === "saving") edited.current = true;
@@ -47,24 +46,31 @@ export function TripDocument({ owner }: { owner: DocumentOwner }) {
   }, [owner.tripId, owner.kind, owner.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error !== null) return <ErrorState compact title="The notes could not be loaded" detail={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
-  if (doc === null) return <Skeleton className="h-24" />;
+  if (doc === null)
+    return (
+      <Deferred>
+        <Skeleton className="h-24" />
+      </Deferred>
+    );
 
   return (
     <div className="relative">
       {state.kind === "conflict" && (
-        <div role="alert" className="mb-3 ml-12 flex flex-wrap items-center gap-3 rounded-surface bg-tag-orange-bg px-3 py-2 text-sm text-tag-orange-ink max-sm:ml-0">
-          <span className="min-w-0 flex-1">Someone else on the trip changed this page while you were writing, so your latest changes were not saved.</span>
-          <Button
-            size="sm"
-            onClick={() => {
-              // Their version replaces this one; a new generation remounts the editor on it.
-              setDoc({ blocks: state.blocks, revision: state.revision, generation: doc.generation + 1 });
-              setState({ kind: "saved" });
-            }}
-          >
-            Show their version
-          </Button>
-        </div>
+        <Callout tone="warning" role="alert" className="mb-3 ml-12 max-sm:ml-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="min-w-0 flex-1">Someone else on the trip changed this page while you were writing, so your latest changes were not saved.</span>
+            <Button
+              size="sm"
+              onClick={() => {
+                // Their version replaces this one; a new generation remounts the editor on it.
+                setDoc({ blocks: state.blocks, revision: state.revision, generation: doc.generation + 1 });
+                setState({ kind: "saved" });
+              }}
+            >
+              Show their version
+            </Button>
+          </div>
+        </Callout>
       )}
       {state.kind === "failed" && (
         <Callout tone="danger" role="alert" className="mb-3 ml-12 max-sm:ml-0">
@@ -79,19 +85,23 @@ export function TripDocument({ owner }: { owner: DocumentOwner }) {
 }
 
 /** One version of the document being edited; replaced whole when the owner takes someone else's. */
-function Editing({ owner, doc, onState }: { owner: DocumentOwner; doc: Loaded; onState: (state: SaveState) => void }) {
+function Editing({ owner, doc, onState }: { owner: DocumentOwner; doc: Loaded; onState: (state: DocumentSaveState) => void }) {
   const { tripId, kind, id } = owner;
   // Fixed for the life of this version: the editor reads its initial blocks and extensions once.
   const [saver] = useState(() => documentSaver({ url: documentUrl(owner), revision: doc.revision, onState }));
   const [initial] = useState(() => toKit(doc.blocks, (photoId) => photoUrl(tripId, photoId, "display")));
   const [imageExtras] = useState(() => tripImageExtras(tripId));
 
-  // Typing that has not been saved yet must not be lost to a closed tab or a new page.
+  // Typing that has not been saved yet must not be lost to a closed tab or a new page,
+  // nor to a phone putting the tab away: it may never fire pagehide after that.
   useEffect(() => {
     const flush = () => void saver.flush(true);
+    const onHidden = () => document.visibilityState === "hidden" && flush();
     window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHidden);
     return () => {
       window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHidden);
       flush();
     };
   }, [saver]);

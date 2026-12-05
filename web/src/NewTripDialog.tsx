@@ -111,7 +111,7 @@ export function NewTripDialog({
         {step === 0 && (
           <>
             <Field label="Name">
-              <Input value={name} onChange={(e) => setName(e.target.value)} required autoFocus={finePointer()} placeholder="Korea" className="h-11 text-lg" />
+              <Input value={name} onChange={(e) => setName(e.target.value)} required autoFocus={finePointer()} placeholder="Korea" size="lg" />
             </Field>
             <Field label="Home currency" hint="What you think in. Spending abroad is still recorded in its own currency.">
               <OptionSelect value={homeCurrency} onValueChange={setHomeCurrency} options={CURRENCY_OPTIONS} />

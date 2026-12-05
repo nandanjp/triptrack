@@ -98,6 +98,47 @@ test("deleting a day takes its document with it", needsDb, async () => {
   assert.equal((await send(me.cookie, "GET", path)).status, 404);
 });
 
+test("the kit's toggle, callout, code and table are stored and read back", needsDb, async () => {
+  const { me, path } = await tripWithDay();
+  const blocks = [
+    { id: 1, type: "toggle", text: [{ text: "Packing" }], children: [para(2, "Adapter"), { id: 3, type: "toggle", text: [{ text: "Inside" }], children: [] }] },
+    { id: 4, type: "callout", text: [{ text: "Closed on Mondays" }], icon: "💡", color: "yellow" },
+    { id: 5, type: "code", code: "T-money: 1234 5678", language: "Plain text" },
+    // A cell is rich text; one saved before that is a plain string, and is still kept.
+    { id: 6, type: "table", header: true, rows: [[[{ text: "Day" }], [{ text: "Where", bold: true }]], ["1", [{ text: "Seoul", href: "https://example.com" }]]] },
+  ];
+  assert.equal((await send(me.cookie, "PUT", path, { revision: 0, blocks })).status, 200);
+  assert.deepEqual((await read(await send(me.cookie, "GET", path))).blocks, blocks);
+});
+
+test("a callout in a colour the kit does not have, a table with no rows or a toggle without its children is refused", needsDb, async () => {
+  const { me, path } = await tripWithDay();
+  for (const bad of [
+    { id: 1, type: "callout", text: [], icon: "💡", color: "teal" },
+    { id: 1, type: "table", header: true, rows: [] },
+    { id: 1, type: "toggle", text: [] },
+    { id: 1, type: "code", code: "x", language: "" },
+  ]) {
+    assert.equal((await send(me.cookie, "PUT", path, { revision: 0, blocks: [bad] })).status, 400, JSON.stringify(bad));
+  }
+});
+
+test("a public link shows a toggle's words, a callout, code and a table, and still no pictures", async () => {
+  const { wordsOnly } = await import("../src/documents/model.ts");
+  const picture = { id: 3, type: "image" as const, url: "https://example.com/a.jpg", caption: [], width: 1 };
+  const shown = wordsOnly([
+    { id: 1, type: "toggle", text: [{ text: "Packing" }], children: [para(2, "Adapter") as never, picture] },
+    { id: 4, type: "callout", text: [{ text: "Closed on Mondays" }], icon: "💡", color: "yellow" },
+    { id: 5, type: "code", code: "x", language: "Plain text" },
+    { id: 6, type: "table", header: false, rows: [["a"]] },
+  ]);
+  assert.deepEqual(
+    shown.map((b) => b.type),
+    ["toggle", "callout", "code", "table"],
+  );
+  assert.deepEqual((shown[0] as { children: { type: string }[] }).children.map((c) => c.type), ["paragraph"]);
+});
+
 test("video links embed from YouTube and Vimeo, and nothing else", () => {
   assert.equal(videoEmbed("https://youtu.be/dQw4w9WgXcQ?t=1m30s"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90");
   assert.equal(videoEmbed("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");

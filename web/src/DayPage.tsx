@@ -4,7 +4,7 @@ import { api, type Participant } from "./api.ts";
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, Callout, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState } from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState, NotFound, useToast } from "@kujoforall/paper-ui";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
 import { TripDocument } from "@/editor/trip-document.tsx";
@@ -37,7 +37,7 @@ export function DayPage({
   version: number;
   onChange: () => void;
 }) {
-  const { data, error, setError, reload } = useItinerary(tripId, version);
+  const { data, error, reload } = useItinerary(tripId, version);
   const [viewing, setViewing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -47,21 +47,22 @@ export function DayPage({
   const day = data?.days[index];
 
   useCrumbs([
-    { label: "Trips", href: "/" },
-    { label: tripName, href: tripPath(tripId) },
-    { label: "Days", href: tripPath(tripId) },
-    { label: day === undefined ? "Day" : dayLabel(day) },
+    { title: "Trips", href: "/" },
+    { title: tripName, href: tripPath(tripId) },
+    { title: "Days", href: tripPath(tripId) },
+    { title: day === undefined ? "Day" : dayLabel(day) },
   ]);
 
+  const toast = useToast();
+  // An action that fails says so beside you, in the kit's toast, not at the foot of the page.
   const act = async (fn: () => Promise<unknown>) => {
-    setError(null);
     try {
       await fn();
       reload();
       onChange();
       return true;
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      toast({ tone: "error", message: e instanceof Error ? e.message : String(e) });
       return false;
     }
   };
@@ -70,16 +71,18 @@ export function DayPage({
 
   if (day === undefined) {
     return (
-      <div className="max-w-prose">
-        <h1 className="text-h1 text-ink">This day is not on the trip any more</h1>
-        <p className="mt-2 text-ink-secondary">It may have been deleted by someone else on the trip.</p>
-        <Button variant="secondary" className="mt-5" asChild>
-          <Link href={tripPath(tripId)}>
-            <ChevronLeft />
-            All days
-          </Link>
-        </Button>
-      </div>
+      <NotFound
+        title="This day is not on the trip any more"
+        description="It may have been deleted by someone else on the trip."
+        action={
+          <Button variant="secondary" asChild>
+            <Link href={tripPath(tripId)}>
+              <ChevronLeft />
+              All days
+            </Link>
+          </Button>
+        }
+      />
     );
   }
 
@@ -115,8 +118,8 @@ export function DayPage({
       <header className="flex items-start gap-4">
         <span
           className={cn(
-            "tabular-nums grid size-12 shrink-0 animate-pop place-items-center rounded-full text-lg font-semibold",
-            area === undefined && "bg-surface text-ink-secondary shadow-[inset_0_0_0_1px_var(--hairline-strong)]",
+            "tabular-nums grid size-12 shrink-0 animate-pop place-items-center rounded-full text-lead font-semibold",
+            area === undefined && "bg-surface text-ink-secondary inset-shadow-field",
             day.date === today() && "outline-2 outline-offset-2 outline-accent",
           )}
           style={area === undefined ? undefined : tint(area.name)}
@@ -199,7 +202,7 @@ export function DayPage({
             // Next to photos it is a square slot of their height; alone, a plain button.
             className={cn(
               "flex items-center justify-center gap-1.5 rounded-control text-sm text-ink-tertiary transition-colors hover:bg-tint-hover hover:text-ink",
-              dayPhotos.length === 0 ? "h-9 px-3 shadow-[inset_0_0_0_1px_var(--hairline)]" : `${STRIP_SIZES.lg} aspect-square flex-col border border-dashed border-hairline-strong`,
+              dayPhotos.length === 0 ? "h-9 px-3 shadow-edge" : `${STRIP_SIZES.lg} aspect-square flex-col border border-dashed border-hairline-strong`,
             )}
           >
             <ImagePlus className="size-5" />

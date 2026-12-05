@@ -1,7 +1,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kujoforall/paper-ui";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
 
-export type Option = { value: string; label: string };
+type Option = { value: string; label: string };
 
 /** The kit's select for a flat list of options, which is every select this app has. */
 export function OptionSelect({

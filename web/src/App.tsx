@@ -11,7 +11,8 @@ import { TripLayout } from "./TripLayout.tsx";
 import { TripsHome } from "./TripsHome.tsx";
 import { CrumbsContext, Link, navigate, parseTripPath, tripPath, usePath, type Crumb } from "./routing.ts";
 import { JumpTo } from "@/components/jump-to.tsx";
-import { Breadcrumbs, Button, HeaderBar, SidebarInset, SidebarProvider, SidebarTrigger, ThemeToggle, Tooltip, useSpotlightShortcut } from "@kujoforall/paper-ui";
+import { Breadcrumbs, Button, HeaderBar, SidebarInset, SidebarProvider, SidebarTrigger, Spinner, ThemeToggle, Tooltip, useSpotlightShortcut, useToast } from "@kujoforall/paper-ui";
+import { Deferred } from "@/components/loading.tsx";
 
 export function App() {
   const [account, setAccount] = useState<Account | null>(null);
@@ -35,12 +36,13 @@ export function App() {
     window.scrollTo(0, 0);
   }, [path]);
 
+  const toast = useToast();
   const loadTrips = useCallback(() => {
     api
       .trips()
       .then(setTrips)
-      .catch(() => setTrips([]));
-  }, []);
+      .catch(() => toast({ tone: "error", message: "Your trips could not be loaded.", action: { label: "Try again", onAction: () => loadTrips() } }));
+  }, [toast]);
 
   useEffect(() => {
     // A 401 here is the ordinary signed-out case, not an error to surface.
@@ -70,8 +72,14 @@ export function App() {
   }
 
   if (!checked) {
-    // Nothing at all until the session check is slow enough to notice.
-    return null;
+    // Nothing at all until the session check is slow enough to notice; then the kit's spinner.
+    return (
+      <Deferred>
+        <div className="grid min-h-dvh place-items-center">
+          <Spinner label="Opening triptrack" />
+        </div>
+      </Deferred>
+    );
   }
 
   if (account === null) {
@@ -103,8 +111,8 @@ export function App() {
     trail !== null && trail.path === path
       ? trail.crumbs
       : tripId === null
-        ? [{ label: "Trips" }]
-        : [{ label: "Trips", href: "/" }, { label: current?.name ?? "Trip", href: tripPath(tripId) }];
+        ? [{ title: "Trips" }]
+        : [{ title: "Trips", href: "/" }, { title: current?.name ?? "Trip", href: tripPath(tripId) }];
   return (
     <SidebarProvider storageKey="triptrack-sidebar">
       <Sidebar account={account} trips={trips} route={route} onNewTrip={() => setNewTripOpen(true)} onSignOut={signOut} />
@@ -115,7 +123,7 @@ export function App() {
         <HeaderBar
           end={
             <>
-              <Tooltip content="Jump to" shortcut="⌘K" side="bottom">
+              <Tooltip content="Jump to" shortcut="mod+k" side="bottom">
                 <Button variant="ghost" size="icon-sm" aria-label="Jump to" onClick={() => setJumpOpen(true)}>
                   <Search />
                 </Button>
@@ -129,7 +137,7 @@ export function App() {
           }
         >
           <SidebarTrigger />
-          <Breadcrumbs crumbs={crumbs.map((c) => ({ title: c.label, href: c.href }))} link={Link} />
+          <Breadcrumbs crumbs={crumbs} link={Link} />
         </HeaderBar>
         {/* Keyed by trip: each one rises in as it is opened, and moving between
             a trip's own pages keeps the trip loaded. */}

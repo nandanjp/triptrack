@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Check, Copy, Link2, Pencil, Trash2, UserPlus } from "lucide-react";
+import { Link2, Pencil, Trash2, UserPlus } from "lucide-react";
 import { api, type Participant } from "./api.ts";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
-import { Avatar, Badge, Button, Callout, Input } from "@kujoforall/paper-ui";
+import { Avatar, Badge, Button, CopyButton, Input, useToast } from "@kujoforall/paper-ui";
 import { Panel, PanelBody, PanelHeader } from "@/components/section.tsx";
 
 export function People({
@@ -18,34 +18,22 @@ export function People({
   isOwner: boolean;
   onChange: () => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   /** Keyed by seat. The token is shown once and cannot be fetched again. */
   const [links, setLinks] = useState<Record<string, string>>({});
-  const [copied, setCopied] = useState<string | null>(null);
   const ask = useConfirmed();
 
+  const toast = useToast();
+  // An action that fails says so beside you, in the kit's toast, not at the foot of the page.
   const act = async (fn: () => Promise<unknown>) => {
-    setError(null);
     try {
       await fn();
       onChange();
       return true;
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      toast({ tone: "error", message: e instanceof Error ? e.message : String(e) });
       return false;
-    }
-  };
-
-  const copy = async (seatId: string, url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(seatId);
-      window.setTimeout(() => setCopied(null), 2000);
-    } catch {
-      // Clipboard access can be refused; the field is selectable either way.
-      setError("Could not copy. Select the link and copy it manually.");
     }
   };
 
@@ -77,7 +65,7 @@ export function People({
                       value={renaming.value}
                       onChange={(e) => setRenaming({ id: person.id, value: e.target.value })}
                       autoFocus
-                      className="h-8 max-w-56"
+                      className="max-w-56"
                     />
                     <Button type="submit" size="sm" variant="primary">
                       Save
@@ -157,12 +145,11 @@ export function People({
                       readOnly
                       value={links[person.id]}
                       onFocus={(e) => e.currentTarget.select()}
-                      className="h-8 flex-1 font-mono text-caption"
+                      className="flex-1 font-mono"
                     />
-                    <Button variant="secondary" size="sm" onClick={() => copy(person.id, links[person.id] ?? "")}>
-                      {copied === person.id ? <Check /> : <Copy />}
-                      {copied === person.id ? "Copied" : "Copy"}
-                    </Button>
+                    <CopyButton variant="secondary" value={links[person.id] ?? ""}>
+                      Copy
+                    </CopyButton>
                   </div>
                   <p className="mt-2 text-sm text-ink-secondary">
                     Copy this now — it is shown once. Anyone holding it can join as{" "}
@@ -191,7 +178,7 @@ export function People({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Add someone by name"
-                className="h-8 max-w-56 flex-1"
+                className="max-w-56 flex-1"
               />
               <Button variant="secondary" type="submit" size="sm" disabled={newName.trim() === ""}>
                 <UserPlus />
@@ -203,12 +190,6 @@ export function People({
           <p className="px-4 py-3 text-sm text-ink-secondary">Only an owner can add or remove people.</p>
         )}
       </Panel>
-
-      {error !== null && (
-        <Callout tone="danger" role="alert">
-          {error}
-        </Callout>
-      )}
     </div>
   );
 }

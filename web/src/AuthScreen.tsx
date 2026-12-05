@@ -1,8 +1,10 @@
 import { RouteArt } from "@/components/route-art.tsx";
+import { SignInScene } from "@/components/sign-in-scene.tsx";
 import { useState } from "react";
 import { api, type Account } from "./api.ts";
 import { Link } from "./routing.ts";
 import { Button, Callout, Field, FocusShell, Input } from "@kujoforall/paper-ui";
+import { Wordmark } from "@/components/wordmark.tsx";
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -33,9 +35,8 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
     // The kit's FocusShell: the mark, a way back to the front page, and the one task.
     <FocusShell
       brand={
-        <Link href="/" className="flex items-center gap-2 rounded-control font-semibold">
-          <span className="flex size-6 items-center justify-center rounded-control bg-accent-solid text-sm font-bold text-accent-ink">T</span>
-          triptrack
+        <Link href="/" className="rounded-control">
+          <Wordmark />
         </Link>
       }
       exit={
@@ -43,6 +44,8 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
           <Link href="/">Back</Link>
         </Button>
       }
+      // From 64rem: the globe and a piece of the app beside the form.
+      aside={<SignInScene />}
     >
       <div className="animate-rise-in">
         <RouteArt color="blue" className="mb-5 h-12 w-48" />

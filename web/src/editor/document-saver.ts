@@ -11,11 +11,11 @@ import type { Block } from "../../../src/documents/model.ts";
 export const TYPING_DELAY_MS = 700;
 export const CHANGE_DELAY_MS = 150;
 /** A browser sends a keepalive request only up to 64 KB, so a bigger last save is not attempted on close. */
-export const KEEPALIVE_LIMIT = 60_000;
+const KEEPALIVE_LIMIT = 60_000;
 
-export type SaveState = { kind: "saved" } | { kind: "saving" } | { kind: "failed"; message: string } | { kind: "conflict"; blocks: Block[]; revision: number };
+export type DocumentSaveState = { kind: "saved" } | { kind: "saving" } | { kind: "failed"; message: string } | { kind: "conflict"; blocks: Block[]; revision: number };
 
-export type DocumentSaver = {
+type DocumentSaver = {
   /** The document as it now stands, and whether it was typing (save after a pause) or a change of structure (save soon). */
   change: (blocks: Block[], cause: "typing" | "change") => void;
   /** Saves now if anything is unsaved. `keepalive` lets the request outlive a closing page. */
@@ -30,7 +30,7 @@ export function documentSaver({
 }: {
   url: string;
   revision: number;
-  onState: (state: SaveState) => void;
+  onState: (state: DocumentSaveState) => void;
   send?: typeof fetch;
 }): DocumentSaver {
   let latest: Block[] = [];

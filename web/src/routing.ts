@@ -43,7 +43,7 @@ export function Link({ href, onClick, ...props }: AnchorHTMLAttributes<HTMLAncho
   });
 }
 
-export const TRIP_SECTIONS = ["days", "bookings", "money", "photos", "people"] as const;
+const TRIP_SECTIONS = ["days", "bookings", "money", "photos", "people"] as const;
 export type TripSection = (typeof TRIP_SECTIONS)[number];
 
 /** Where in a trip a path points. `item` is a day or booking id, or the money view. */
@@ -64,8 +64,8 @@ export function parseTripPath(path: string): TripRoute | null {
 export const tripPath = (tripId: string, section: TripSection = "days", item?: string): string =>
   section === "days" && item === undefined ? `/trips/${tripId}` : `/trips/${tripId}/${section}${item === undefined ? "" : `/${item}`}`;
 
-/** One step of the trail in the top bar. Without `href` it is where you are. */
-export type Crumb = { label: string; href?: string };
+import type { Crumb } from "@kujoforall/paper-ui";
+export type { Crumb };
 
 export const CrumbsContext = createContext<(crumbs: Crumb[]) => void>(() => {});
 

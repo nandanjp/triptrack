@@ -1,14 +1,24 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { themeInitScript } from "@kujoforall/paper-ui/lib/theme";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   root: "web",
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      // The kit's theme script, run before first paint so a dark-mode reload does not
+      // flash white. Written by the kit, with this app's key, so it cannot drift.
+      name: "theme-init",
+      transformIndexHtml: (html) => html.replace("<!-- theme-init: the kit's themeInitScript, put here by vite.config.ts before first paint. -->", `<script>${themeInitScript("triptrack-theme")}</script>`),
+    },
+  ],
   resolve: {
     alias: {
-      // Matches the tsconfig path, so components import as @/ui/button.
+      // Matches the tsconfig path, so this app's own files import as @/components/….
       "@": fileURLToPath(new URL("./web/src", import.meta.url)),
     },
   },

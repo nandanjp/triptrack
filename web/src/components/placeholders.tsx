@@ -1,4 +1,4 @@
-import { Skeleton as Bone } from "@kujoforall/paper-ui";
+import { Button, ErrorState, Skeleton as Bone } from "@kujoforall/paper-ui";
 import { Deferred } from "./loading.tsx";
 
 /**
@@ -30,4 +30,9 @@ export const PagePlaceholder = () => (
       </div>
     </div>
   </Deferred>
+);
+
+/** What a page shows when its data could not be loaded: the kit's ErrorState, and a retry. */
+export const LoadFailed = ({ what, error, retry }: { what: string; error: string; retry: () => void }) => (
+  <ErrorState title={`${what} could not be loaded`} description="It may be a moment's trouble on the server. Try again." detail={error} action={<Button onClick={retry}>Try again</Button>} />
 );

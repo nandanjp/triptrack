@@ -14,19 +14,16 @@ import { Settlement } from "./Settlement.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Link, navigate, tripPath, useCrumbs, type Crumb, type TripRoute, type TripSection } from "./routing.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { AvatarStack, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@kujoforall/paper-ui";
+import { AvatarStack, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, NotFound } from "@kujoforall/paper-ui";
 import { tripLook } from "@/lib/trip-look.ts";
 import { TripCover } from "@/components/trip-cover.tsx";
 import { TripLookDialog } from "./TripLookDialog.tsx";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { PagePlaceholder } from "@/components/placeholders.tsx";
+import { formatShortDay, fromISODate } from "@kujoforall/paper-ui/lib/dates";
 
-const longDate = (iso: string): string =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+/** "14 Dec 2026" */
+const longDate = (iso: string): string => formatShortDay(fromISODate(iso)!);
 
 /** Settling up is a view of Money with an address of its own. */
 const SETTLE = "settle";
@@ -66,14 +63,16 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
 
   if (error !== null && trip === null) {
     return (
-      <div className="max-w-prose">
-        <h1 className="text-h1 text-ink">This trip is not available</h1>
-        <p className="mt-2 text-ink-secondary">{error}</p>
-        <Button variant="secondary" className="mt-5" onClick={() => navigate("/")}>
-          <ChevronLeft />
-          All trips
-        </Button>
-      </div>
+      <NotFound
+        title="This trip is not available"
+        description={error}
+        action={
+          <Button variant="secondary" onClick={() => navigate("/")}>
+            <ChevronLeft />
+            All trips
+          </Button>
+        }
+      />
     );
   }
 
@@ -99,23 +98,20 @@ export function TripLayout({ route, fresh, onTripChanged }: { route: TripRoute; 
     <div>
       <Crumbs
         crumbs={[
-          { label: "Trips", href: "/" },
-          { label: trip.name, href: tripPath(trip.id) },
-          ...(section === "money" && item === SETTLE ? [{ label: "Money", href: tripPath(trip.id, "money") }, { label: "Settle up" }] : [{ label: here.label }]),
+          { title: "Trips", href: "/" },
+          { title: trip.name, href: tripPath(trip.id) },
+          ...(section === "money" && item === SETTLE ? [{ title: "Money", href: tripPath(trip.id, "money") }, { title: "Settle up" }] : [{ title: here.label }]),
         ]}
       />
       <TripCover look={tripLook(trip)} photo={trip.coverPhotoId === null ? undefined : photoUrl(trip.id, trip.coverPhotoId, "display")} className="group/cover -mt-4">
         {isOwner && (
           <Button
-            variant="ghost"
+            variant={trip.coverPhotoId !== null ? "on-media" : "ghost"}
             size="sm"
             onClick={() => setLookOpen(true)}
-            // A finger cannot hover, so on a phone it is always there. Over a picture it
-            // sits on a backing of its own, to be read whatever the picture is.
-            className={cn(
-              "opacity-0 transition-opacity group-hover/cover:opacity-100 focus-visible:opacity-100 max-md:opacity-100",
-              trip.coverPhotoId !== null && "bg-surface/85 backdrop-blur-sm hover:bg-surface",
-            )}
+            // A finger cannot hover, so on a phone it is always there. Over a picture it is
+            // the kit's on-media button, to be read whatever the picture is.
+            className="opacity-0 transition-opacity group-hover/cover:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
           >
             <Palette />
             Change look
@@ -277,7 +273,7 @@ function SectionNav({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={cn("flex gap-1 overflow-x-auto [scrollbar-width:none]", !quiet && "shadow-[inset_0_-1px_0_var(--hairline)] max-sm:[&_svg]:hidden", className)}>
+    <nav aria-label={label} className={cn("flex gap-1 overflow-x-auto [scrollbar-width:none]", !quiet && "shadow-edge-b max-sm:[&_svg]:hidden", className)}>
       {links.map((link) => {
         const chosen = link.value === current;
         return (

@@ -3,13 +3,13 @@ import { ArrowLeft, Plus, Ticket, Trash2 } from "lucide-react";
 import { api, type Booking, type NewBooking } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, Callout, DateTimePicker, EmptyState, Field, Input, StepDialog } from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, DateTimePicker, EmptyState, Field, Input, StepDialog, useToast } from "@kujoforall/paper-ui";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { BOOKING_KINDS, nightsBooked, when } from "@/components/booking-kinds.ts";
 import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { Panel, PanelHeader } from "@/components/section.tsx";
-import { ListPlaceholder } from "@/components/placeholders.tsx";
+import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
 
 const STEPS = ["Kind", "Details"] as const;
 
@@ -44,18 +44,19 @@ export function Bookings({
 
   useEffect(load, [tripId, version]);
 
+  const toast = useToast();
+  // An action that fails says so beside you, in the kit's toast, not at the foot of the page.
   const act = async (fn: () => Promise<unknown>) => {
-    setError(null);
     try {
       await fn();
       load();
       onChange();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      toast({ tone: "error", message: e instanceof Error ? e.message : String(e) });
     }
   };
 
-  if (bookings === null) return <ListPlaceholder />;
+  if (bookings === null) return error === null ? <ListPlaceholder /> : <LoadFailed what="The bookings" error={error} retry={() => { setError(null); load(); }} />;
 
   const lodging = draft.kind === "lodging";
   const chosen = BOOKING_KINDS.find((kind) => kind.value === draft.kind) ?? BOOKING_KINDS[0]!;
@@ -125,7 +126,9 @@ export function Bookings({
                               <span>{when(booking)}</span>
                               {booking.provider !== null && <span>{booking.provider}</span>}
                               {booking.confirmationCode !== null && (
-                                <span className="rounded-[0.1875rem] bg-tint-hover px-1.5 py-px font-mono text-caption text-ink">{booking.confirmationCode}</span>
+                                <Badge color="gray" className="font-mono">
+                                  {booking.confirmationCode}
+                                </Badge>
                               )}
                             </span>
                             {partlyUsed && (
@@ -220,7 +223,7 @@ export function Bookings({
                   setDraft({ ...draft, kind: kind.value });
                   setStep(1);
                 }}
-                className="group flex animate-rise-in items-center gap-3 rounded-surface p-3 text-left font-medium shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background-color,transform] duration-(--duration-base) ease-out-notion hover:bg-tint-hover active:scale-[0.98] sm:flex-col sm:items-start sm:py-5"
+                className="group flex animate-rise-in items-center gap-3 rounded-surface p-3 text-left font-medium shadow-edge transition-[background-color,transform] duration-(--duration-base) ease-out-notion hover:bg-tint-hover active:scale-[0.98] sm:flex-col sm:items-start sm:py-5"
                 style={{ animationDelay: `${i * 50}ms`, animationFillMode: "both" }}
               >
                 <IconTile icon={kind.icon} color={kind.color} size="lg" className="transition-transform duration-(--duration-slow) ease-out-notion group-hover:scale-110 group-hover:-rotate-6" />
@@ -287,7 +290,7 @@ export function Bookings({
                   onChange={(e) =>
                     setDraft({ ...draft, confirmationCode: e.target.value === "" ? null : e.target.value })
                   }
-                  className="font-mono text-sm"
+                  className="font-mono"
                 />
               </Field>
             </div>

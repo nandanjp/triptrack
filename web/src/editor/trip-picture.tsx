@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Images } from "lucide-react";
 import { api, photoUrl, type Photo } from "../api.ts";
-import { Popover, PopoverContent, PopoverTrigger } from "@kujoforall/paper-ui";
+import { Button, EmptyState, ErrorState, Image, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@kujoforall/paper-ui";
 import { type ImageExtras } from "@kujoforall/paper-ui/editor";
 
 /*
@@ -20,24 +20,33 @@ export function tripImageExtras(tripId: string): ImageExtras {
 function TripPhotoPicker({ tripId, onPick }: { tripId: string; onPick: (photo: Photo) => void }) {
   const [open, setOpen] = useState(false);
   const [photos, setPhotos] = useState<Photo[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open && photos === null) void api.photos(tripId).then(setPhotos, () => setPhotos([]));
-  }, [open, photos, tripId]);
+    if (open && photos === null && failed === null) void api.photos(tripId).then(setPhotos, (e: unknown) => setFailed(e instanceof Error ? e.message : String(e)));
+  }, [open, photos, failed, tripId]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="flex h-8 shrink-0 items-center gap-2 rounded-control px-3 font-medium text-ink-secondary transition-colors duration-(--duration-fast) hover:bg-tint-hover hover:text-ink [&_svg]:size-4">
+        <Button variant="ghost" className="shrink-0 text-ink-secondary">
           <Images />
           From this trip
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-2">
-        {photos === null ? (
-          <p className="p-2 text-sm text-ink-tertiary">Looking…</p>
+        {failed !== null ? (
+          <ErrorState compact title="The trip's photos could not be loaded" detail={failed} action={<Button size="sm" onClick={() => setFailed(null)}>Try again</Button>} />
+        ) : photos === null ? (
+          <ul aria-label="Loading" className="grid grid-cols-3 gap-1.5">
+            {Array.from({ length: 6 }, (_, i) => (
+              <li key={i}>
+                <Skeleton className="aspect-square" />
+              </li>
+            ))}
+          </ul>
         ) : photos.length === 0 ? (
-          <p className="p-2 text-sm text-ink-tertiary">This trip has no photos yet.</p>
+          <EmptyState compact icon={Images} title="No photos on this trip yet" description="Add some from the trip's Photos, or upload one here." />
         ) : (
           <ul className="grid max-h-72 grid-cols-3 gap-1.5 overflow-y-auto">
             {photos.map((photo) => (
@@ -49,9 +58,9 @@ function TripPhotoPicker({ tripId, onPick }: { tripId: string; onPick: (photo: P
                     setOpen(false);
                     onPick(photo);
                   }}
-                  className="block aspect-square w-full overflow-hidden rounded-control bg-tint-hover transition-transform duration-(--duration-base) hover:scale-[1.04]"
+                  className="group block w-full overflow-hidden rounded-control"
                 >
-                  <img src={photoUrl(tripId, photo.id, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
+                  <Image src={photoUrl(tripId, photo.id, "thumb")} alt="" ratio="square" loading="lazy" className="rounded-control" imgClassName="transition-transform duration-(--duration-base) group-hover:scale-[1.04]" />
                 </button>
               </li>
             ))}

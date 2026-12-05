@@ -3,16 +3,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Camera, ImagePlus } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
-import { dayLabel, tint } from "@/components/day-parts.tsx";
+import { dayLabel } from "@/components/day-parts.tsx";
 import { PhotoStrip } from "@/components/photo-strip.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
-import { ListPlaceholder } from "@/components/placeholders.tsx";
+import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
 import { Panel } from "@/components/section.tsx";
 import { PhotoUploader } from "@/components/photo-uploader.tsx";
 import { carriesFiles, filesFromDrop } from "@kujoforall/paper-ui/lib/files";
 import { bento } from "@kujoforall/paper-ui/lib/bento";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Button, Callout, EmptyState, Image, Segmented } from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, EmptyState, Image, Segmented, tagColorFor } from "@kujoforall/paper-ui";
 
 const LAYOUTS = [
   { value: "bento", label: "Bento" },
@@ -63,7 +63,7 @@ export function Photos({ tripId, version, onChange }: { tripId: string; version:
 
   useEffect(load, [load, version]);
 
-  if (photos === null) return <ListPlaceholder rows={3} />;
+  if (photos === null) return error === null ? <ListPlaceholder rows={3} /> : <LoadFailed what="The photos" error={error} retry={() => { setError(null); load(); }} />;
 
   const groups: Group[] = [
     ...days.map((day) => ({ key: day.id, day, photos: photos.filter((p) => p.dayId === day.id) })),
@@ -171,9 +171,7 @@ function GroupHeading({ tripId, group }: { tripId: string; group: Group }) {
         </Link>
       )}
       {area !== undefined && (
-        <span className="rounded-[0.1875rem] px-1.5 text-caption font-medium" style={tint(area.name)}>
-          {area.name}
-        </span>
+        <Badge color={tagColorFor(area.name)}>{area.name}</Badge>
       )}
       <span className="text-caption font-normal text-ink-tertiary">{group.photos.length}</span>
     </h3>
@@ -276,7 +274,7 @@ function Tile({ tripId, photo, onOpen, className, caption }: { tripId: string; p
       />
       {(caption !== undefined || photo.takenAt !== null) && (
         // A scrim, so white text reads on any photo.
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/55 to-transparent px-2.5 pt-6 pb-2 text-left text-caption font-medium text-white opacity-0 transition-opacity duration-(--duration-base) group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-on-media-strong to-transparent px-2.5 pt-6 pb-2 text-left text-caption font-medium text-on-media-ink opacity-0 transition-opacity duration-(--duration-base) group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
           <span className="truncate">{caption}</span>
           {photo.takenAt !== null && <span className="tabular-nums shrink-0">{photo.takenAt.slice(11, 16)}</span>}
         </span>

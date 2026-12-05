@@ -6,20 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Plan a trip, live it and log it in one place." />
     <title>TripTrack</title>
-    <script>
-      // Applied before first paint so a dark-mode reload does not flash white.
-      try {
-        var stored = localStorage.getItem("triptrack-theme");
-        var dark =
-          stored === "dark" ||
-          ((stored === null || stored === "system") &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
-        if (dark) document.documentElement.classList.add("dark");
-        // The colour theme, kept separately from light and dark.
-        var accent = localStorage.getItem("accent");
-        if (accent && accent !== "paper") document.documentElement.dataset.accent = accent;
-      } catch (e) {}
-    </script>
+    <!-- theme-init: the kit's themeInitScript, put here by vite.config.ts before first paint. -->
   </head>
   <body>
     <div id="root"></div>
