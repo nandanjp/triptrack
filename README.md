@@ -72,6 +72,8 @@ watched working.
       patterns: the trip's look, the plan kinds, the route art and the front page.
 - [x] **11 — The kit's blocks.** Days and bookings take the kit's toggle, callout, code and
       table, stored and shown on a public link like any other words (ADR-0024).
+- [x] **11a — A sign-in with a view.** On a wide screen the sign-in sits beside a drawn globe
+      with a trip's route on it, and a small piece of the app made of its real parts.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

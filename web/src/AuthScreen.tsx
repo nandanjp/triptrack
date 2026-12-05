@@ -1,4 +1,5 @@
 import { RouteArt } from "@/components/route-art.tsx";
+import { SignInScene } from "@/components/sign-in-scene.tsx";
 import { useState } from "react";
 import { api, type Account } from "./api.ts";
 import { Link } from "./routing.ts";
@@ -43,6 +44,8 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
           <Link href="/">Back</Link>
         </Button>
       }
+      // From 64rem: the globe and a piece of the app beside the form.
+      aside={<SignInScene />}
     >
       <div className="animate-rise-in">
         <RouteArt color="blue" className="mb-5 h-12 w-48" />
