@@ -70,6 +70,8 @@ watched working.
       `EmptyState`, loading its `Skeleton`; fields, checkboxes, avatars, selects, progress,
       the save status and the sign-in frame are the kit's. This app keeps only its own
       patterns: the trip's look, the plan kinds, the route art and the front page.
+- [x] **11 — The kit's blocks.** Days and bookings take the kit's toggle, callout, code and
+      table, stored and shown on a public link like any other words (ADR-0024).
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and

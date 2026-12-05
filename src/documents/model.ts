@@ -35,15 +35,27 @@ export type Block = Id &
     | { type: "video"; url: string; caption: Text }
     /** A link to somewhere on the web, as a card. */
     | { type: "bookmark"; url: string; title: string }
+    /** The kit's blocks beyond these (ADR-0024): a line that folds away what is under it, */
+    | { type: "toggle"; text: Text; children: Block[] }
+    /** a note that stands out, with an emoji and one of the nine colours, */
+    | { type: "callout"; text: Text; icon: string; color: CalloutColor }
+    /** a snippet in monospace, */
+    | { type: "code"; code: string; language: string }
+    /** and a simple table. A cell was once a plain string; it is rich text since. */
+    | { type: "table"; rows: (Text | string)[][]; header: boolean }
   );
 
-/** The kinds that hold children: list items nest under list items. */
-export const NESTS = ["bullet", "numbered", "check"] as const;
+/** The kit's nine colours, which a callout takes one of. */
+export const CALLOUT_COLORS = ["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"] as const;
+export type CalloutColor = (typeof CALLOUT_COLORS)[number];
+
+/** The kinds that hold children: list items nest under list items, and a toggle holds anything. */
+export const NESTS = ["bullet", "numbered", "check", "toggle"] as const;
 
 export const nests = (type: Block["type"]): boolean => (NESTS as readonly string[]).includes(type);
 
 /** Kinds that are nothing but words, and so safe to show on a public link. */
-export const TEXT_KINDS = ["paragraph", "heading", "bullet", "numbered", "check", "quote", "divider"] as const;
+export const TEXT_KINDS = ["paragraph", "heading", "bullet", "numbered", "check", "quote", "divider", "toggle", "callout", "code", "table"] as const;
 
 /** A web or mail address. Anything else in a link — `javascript:` above all — is refused. */
 export const isSafeUrl = (value: string): boolean => /^(https?:\/\/|mailto:)/i.test(value);

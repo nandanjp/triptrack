@@ -15,10 +15,8 @@ type Loaded = { blocks: Block[]; revision: number; generation: number };
 
 const documentUrl = (owner: DocumentOwner) => `/api/trips/${owner.tripId}/${owner.kind}/${owner.id}/document`;
 
-/** A picture here is usually one of the trip's photos, so the "/" menu says so. The
-    kit's toggle, callout, code and table are not offered: the server stores only the
-    blocks in src/documents/schema.ts, and would refuse a day holding one. */
-const kinds = { hide: ["toggle", "callout", "code", "table"], hints: { image: "A photo, or a picture from the web" } };
+/** A picture here is usually one of the trip's photos, so the "/" menu says so. */
+const kinds = { hints: { image: "A photo, or a picture from the web" } };
 
 /** The server takes web and mail addresses only (src/documents/schema.ts); refused here, it is said why. */
 const checkLink: CheckLink = (url) => (isSafeUrl(url) ? null : "That needs to be a web address, starting http:// or https://.");

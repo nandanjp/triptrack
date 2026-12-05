@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isSafeUrl, type Block } from "./model.ts";
+import { CALLOUT_COLORS, isSafeUrl, type Block } from "./model.ts";
 
 /** Room for a long day's notes, and a ceiling well short of anything abusive. */
 export const MAX_BLOCKS = 2_000;
@@ -31,6 +31,16 @@ const block: z.ZodType<Block> = z.lazy(() =>
       .refine((b) => b.photoId === undefined || b.url === undefined, "an image is a photo or an address, not both"),
     z.strictObject({ id, type: z.literal("video"), url, caption: text }),
     z.strictObject({ id, type: z.literal("bookmark"), url, title: z.string().max(500) }),
+    z.strictObject({ id, type: z.literal("toggle"), text, children: z.array(block) }),
+    z.strictObject({ id, type: z.literal("callout"), text, icon: z.string().min(1).max(16), color: z.enum(CALLOUT_COLORS) }),
+    // The language is the kit's to list; any short name is kept, so a new one there does not refuse a save here.
+    z.strictObject({ id, type: z.literal("code"), code: z.string().max(50_000), language: z.string().min(1).max(40) }),
+    z.strictObject({
+      id,
+      type: z.literal("table"),
+      rows: z.array(z.array(z.union([text, z.string().max(5_000)])).min(1).max(30)).min(1).max(200),
+      header: z.boolean(),
+    }),
   ]),
 );
 
