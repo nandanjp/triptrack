@@ -29,6 +29,12 @@ export default defineConfig({
   },
   server: {
     // `npm run dev:web` talks to `npm run dev`.
-    proxy: { "/health": "http://localhost:8080", "/api": "http://localhost:8080" },
+    // The browser's own host is passed through (the short form rewrites it to the
+    // target), since the API builds absolute URLs from it: Google's redirect back
+    // after signing in, and invite and share links.
+    proxy: {
+      "/health": { target: "http://localhost:8080", changeOrigin: false },
+      "/api": { target: "http://localhost:8080", changeOrigin: false },
+    },
   },
 });

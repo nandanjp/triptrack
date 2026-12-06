@@ -50,10 +50,17 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     // Stored already normalised; see normaliseEmail.
     email: text("email").notNull(),
-    passwordHash: text("password_hash").notNull(),
+    /**
+     * Google's id for the account (the ID token's `sub`), which outlives a change of
+     * address. Null for an account that signs in with a password, until a Google
+     * sign-in with the same verified address claims it (ADR-0025).
+     */
+    googleSub: text("google_sub"),
+    /** Null for an account that signs in with Google only, and cleared when Google claims a password account (ADR-0025). */
+    passwordHash: text("password_hash"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("users_email_unique").on(table.email)],
+  (table) => [uniqueIndex("users_email_unique").on(table.email), uniqueIndex("users_google_sub_unique").on(table.googleSub)],
 );
 
 /**

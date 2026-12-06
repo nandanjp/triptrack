@@ -104,11 +104,7 @@ export function App() {
     // Signed out, the root is the front page; anywhere else was a link into the
     // app, and what it needs is the sign-in page.
     if (path === "/") return <Landing />;
-    return (
-      <AuthScreen
-        onSignedIn={(me) => enter(me).then(() => navigate("/"))}
-      />
-    );
+    return <AuthScreen onSignedIn={enter} />;
   }
 
   const signOut = () => {

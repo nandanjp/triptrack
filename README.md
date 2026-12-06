@@ -77,6 +77,9 @@ watched working.
 - [x] **11b — A second sweep onto the kit.** Failed loads and actions are said (the kit's
       ErrorState, NotFound and toast), the invite and shared pages use its FocusShell, and
       the last hand-made links, chips, copy buttons, hints, images and tokens are its own.
+- [x] **14 — Sign in with Google.** Beside an email and password. A Google sign-in claims
+      a password account with its verified address and clears the password (ADR-0025).
+      The sign-in page is the kit's `SignInPanel`.
 
 Each step is independently deployable and reviewable. Steps 2 onward are ordered so
 every dependency already exists: attendance needs participants, expenses need days and
@@ -92,9 +95,26 @@ bookings, settlement needs expenses.
 
 ## Local development
 
+Needs Postgres (see Testing). An email and password works as it is; signing in with
+Google needs an OAuth client that lists
+`http://localhost:5173/api/auth/google/callback` (Google takes plain `http` only for
+`localhost`):
+
+`npm run dev` reads `.env.local` (ignored by git) when there is one; anything exported
+in the shell wins over it:
+
 ```bash
-npm run dev
-curl localhost:8080/health
+# .env.local
+DATABASE_URL=postgres://...
+SESSION_SECRET=...
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+```
+
+```bash
+node --env-file=.env.local src/db/migrate.ts
+npm run dev        # the API on :8080
+npm run dev:web    # open http://localhost:5173
 ```
 
 ## Testing
@@ -104,6 +124,15 @@ node --test
 ```
 
 ## Deployment
+
+Sign-in needs two keys in the `triptrack` secret, added once before the deploy that
+first needs them (the pod will not start without them), and the OAuth client must list
+`https://triptrack.nandan-hl.dev/api/auth/google/callback`:
+
+```bash
+kubectl -n triptrack patch secret triptrack --type merge -p \
+  '{"stringData":{"google-client-id":"...","google-client-secret":"..."}}'
+```
 
 Push to `main`. CI builds an immutable `sha-` tagged image and commits that tag into
 the chart; Argo CD syncs it and Kubernetes rolls it out behind readiness probes.

@@ -78,6 +78,13 @@
       "when": 1796330837442,
       "tag": "0010_trip_cover_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796591326202,
+      "tag": "0011_google_sign_in",
+      "breakpoints": true
     }
   ]
 }

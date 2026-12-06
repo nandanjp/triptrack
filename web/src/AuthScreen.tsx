@@ -1,36 +1,35 @@
 import { RouteArt } from "@/components/route-art.tsx";
 import { SignInScene } from "@/components/sign-in-scene.tsx";
 import { useState } from "react";
-import { api, type Account } from "./api.ts";
-import { Link } from "./routing.ts";
-import { Button, Callout, Field, FocusShell, Input } from "@kujoforall/paper-ui";
+import { api, signInUrl, type Account } from "./api.ts";
+import { Link, navigate } from "./routing.ts";
+import { Button, FocusShell, SignInPanel, type SignInMode } from "@kujoforall/paper-ui";
 import { Wordmark } from "@/components/wordmark.tsx";
 
-const MIN_PASSWORD_LENGTH = 12;
+/** What `/api/auth/google/callback` sends back in `?signin=` when it could not sign anyone in. */
+const REASONS: Record<string, string> = {
+  cancelled: "Sign-in was cancelled. Try again whenever you're ready.",
+  expired: "That sign-in took too long or was started in another tab. Please try again.",
+  failed: "Google couldn't confirm who you are. Please try again.",
+  taken: "That Google account's address belongs to another triptrack account.",
+};
 
-/** `onSignedIn` may take a moment (the app loads the trips first); the button stays busy until it is done. */
-export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => void | Promise<void> }) {
-  // "Start a trip" on the front page arrives here asking for a new account.
-  const [mode, setMode] = useState<"signIn" | "create">(window.location.search.includes("new") ? "create" : "signIn");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+/** Where to go once signed in: `?return=` (an invite sends people here with it), else a link into the app that landed here, else home. */
+function destination(): string {
+  const asked = new URLSearchParams(window.location.search).get("return");
+  if (asked !== null && asked.startsWith("/") && !asked.startsWith("//")) return asked;
+  return window.location.pathname === "/login" ? "/" : window.location.pathname;
+}
 
-  const creating = mode === "create";
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      await onSignedIn(await (creating ? api.register : api.login)(email, password));
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+/* Google or an email and password (ADR-0025): the kit's SignInPanel. "Start a trip"
+   on the front page arrives with ?new, asking for a new account. `onSignedIn` may take
+   a moment (the app loads the trips first); the form stays busy until it is done. */
+export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => Promise<void> }) {
+  const params = new URLSearchParams(window.location.search);
+  const startMode: SignInMode = params.has("new") ? "create" : "signIn";
+  const [mode, setMode] = useState<SignInMode>(startMode);
+  const reason = REASONS[params.get("signin") ?? ""];
+  const returnTo = destination();
 
   return (
     // The kit's FocusShell: the mark, a way back to the front page, and the one task.
@@ -50,60 +49,18 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
     >
       <div className="animate-rise-in">
         <RouteArt color="blue" className="mb-5 h-12 w-48" />
-        <h1 className="text-title text-ink">{creating ? "Start a trip" : "Welcome back"}</h1>
-        <p className="mt-1 mb-7 text-ink-secondary">
-          Plan a trip, live it, and keep the record in one place.
-        </p>
-
-        <form onSubmit={submit} className="grid gap-4">
-          <Field label="Email">
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-              placeholder="you@example.com"
-            />
-          </Field>
-
-          <Field
-            label="Password"
-            hint={creating ? `At least ${MIN_PASSWORD_LENGTH} characters.` : undefined}
-          >
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={MIN_PASSWORD_LENGTH}
-              autoComplete={creating ? "new-password" : "current-password"}
-            />
-          </Field>
-
-          {/* The button says what happens, and keeps that name through the flow. */}
-          <Button type="submit" variant="primary" size="lg" loading={busy}>
-            {creating ? "Create account" : "Sign in"}
-          </Button>
-
-          {error !== null && (
-        <Callout tone="danger" role="alert">
-          {error}
-        </Callout>
-      )}
-        </form>
-
-        <Button
-          variant="link"
-          size="sm"
-          className="mt-5 px-0"
-          onClick={() => {
-            setMode(creating ? "signIn" : "create");
-            setError(null);
+        <h1 className="text-title text-ink">{mode === "create" ? "Start a trip" : "Welcome back"}</h1>
+        <p className="mt-1 mb-7 text-ink-secondary">Plan a trip, live it, and keep the record in one place.</p>
+        <SignInPanel
+          providers={[{ provider: "google", href: signInUrl(returnTo) }]}
+          defaultMode={startMode}
+          onModeChange={setMode}
+          error={reason}
+          onPassword={async ({ email, password, creating }) => {
+            await onSignedIn(await (creating ? api.register : api.login)(email, password));
+            navigate(returnTo);
           }}
-        >
-          {creating ? "I already have an account" : "Create an account"}
-        </Button>
+        />
       </div>
     </FocusShell>
   );
