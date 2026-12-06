@@ -69,8 +69,13 @@ function useTurn(): [number, number] {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
-    const start = performance.now();
+    // Timed from the first frame's own timestamp. A frame's timestamp is when the
+    // frame began, which can be before a performance.now() taken in this effect: the
+    // first tick then ran at a negative time, the traveller's place along the route
+    // came out as -1, and the globe threw.
+    let start: number | undefined;
     const tick = (now: number) => {
+      start ??= now;
       const seconds = (now - start) / 1000;
       setState([REST - 40 + ((seconds * SPEED) % 360), (seconds / 9) % 1]);
       frame = requestAnimationFrame(tick);
