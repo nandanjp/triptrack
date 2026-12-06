@@ -10,11 +10,30 @@ import { formatShortDay, fromISODate } from "@kujoforall/paper-ui/lib/dates";
 /** "14 Dec 2026" */
 const longDate = (iso: string): string => formatShortDay(fromISODate(iso)!);
 
+const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short" });
+
+/** The dates, saying the month and year once where they are shared: "12–20 Mar 2027", "28 Oct – 6 Nov 2027". */
 const range = (trip: TripSummary): string => {
   if (trip.startDate === null) return "No dates yet";
   if (trip.endDate === null) return longDate(trip.startDate);
-  return `${longDate(trip.startDate)} – ${longDate(trip.endDate)}`;
+  const [a, b] = [fromISODate(trip.startDate)!, fromISODate(trip.endDate)!];
+  if (a.getFullYear() !== b.getFullYear()) return `${longDate(trip.startDate)} – ${longDate(trip.endDate)}`;
+  if (a.getMonth() !== b.getMonth()) return `${a.getDate()} ${MONTH.format(a)} – ${longDate(trip.endDate)}`;
+  return a.getDate() === b.getDate() ? longDate(trip.endDate) : `${a.getDate()}–${longDate(trip.endDate)}`;
 };
+
+/** What to say about a trip at a glance: how soon, if it is not still being planned, and whether it is someone else's. */
+function Facts({ trip }: { trip: TripSummary }) {
+  const soon = countdown(trip);
+  return (
+    <>
+      {soon !== null && <Badge color={soon.color}>{soon.label}</Badge>}
+      {trip.status !== "planning" && <Badge color="gray">{trip.status}</Badge>}
+      {/* Most trips on the list are yours; the ones that are not are what needs saying. */}
+      {trip.role !== "owner" && <Badge color="purple">shared with you</Badge>}
+    </>
+  );
+}
 
 const nights = (trip: TripSummary): string | null => {
   if (trip.startDate === null || trip.endDate === null) return null;
@@ -72,7 +91,9 @@ export function TripsHome({
         <RouteArt color="blue" className="h-16 w-64 shrink-0 max-md:hidden" />
       </div>
 
-      <ul className="mt-7 grid gap-px overflow-hidden rounded-surface border border-hairline bg-hairline">
+      {/* A container, so a row lays itself out by the room the list has: on a phone the
+          facts go under the dates, from 32rem they sit at the row's end. */}
+      <ul className="@container mt-7 grid gap-px overflow-hidden rounded-surface border border-hairline bg-hairline">
         {trips.map((trip, i) => (
           <li key={trip.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 40}ms`, animationFillMode: "both" }}>
             <Link href={tripPath(trip.id)} className="group flex w-full items-center gap-4 bg-surface-raised px-4 py-3.5 text-left transition-colors hover:bg-tint-hover">
@@ -80,15 +101,17 @@ export function TripsHome({
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{trip.name}</span>
                 <span className="tabular-nums mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-secondary">
-                  <span>{range(trip)}</span>
+                  <span className="whitespace-nowrap">{range(trip)}</span>
                   {nights(trip) !== null && <span>{nights(trip)}</span>}
+                </span>
+                <span className="mt-1.5 flex flex-wrap gap-1.5 empty:hidden @lg:hidden">
+                  <Facts trip={trip} />
                 </span>
               </span>
 
-              {countdown(trip) !== null && <Badge color={countdown(trip)!.color}>{countdown(trip)!.label}</Badge>}
-              {trip.status !== "planning" && <Badge color="gray">{trip.status}</Badge>}
-              {trip.role === "owner" && <Badge color="blue">owner</Badge>}
-
+              <span className="hidden shrink-0 items-center gap-1.5 @lg:flex">
+                <Facts trip={trip} />
+              </span>
               <ArrowRight className="size-4 shrink-0 text-ink-tertiary transition-transform group-hover:translate-x-0.5" />
             </Link>
           </li>
