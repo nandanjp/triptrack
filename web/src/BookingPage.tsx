@@ -3,7 +3,23 @@ import { api, type BookingStatus, type NewBooking, type Participant } from "./ap
 import { Link, navigate, tripPath, useCrumbs } from "./routing.ts";
 import { useItinerary } from "@/hooks/use-itinerary.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, Callout, DateTimePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorState, NotFound, Property, PropertyList, QuietInput, SelectMenu } from "@kujoforall/paper-ui";
+import {
+  Badge,
+  Button,
+  Callout,
+  DateTimePicker,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  ErrorState,
+  NotFound,
+  Property,
+  PropertyList,
+  QuietInput,
+  SelectMenu,
+  TitleField,
+} from "@kujoforall/paper-ui";
 import { BOOKING_KINDS, bookingKind, nightsBooked, toLocalInput } from "@/components/booking-kinds.ts";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { Costs } from "@/components/costs.tsx";
@@ -103,19 +119,12 @@ export function BookingPage({
       <header className="flex items-start gap-4">
         <IconTile key={kind.value} icon={kind.icon} color={kind.color} size="lg" className={cn("animate-pop", booking.status === "cancelled" && "opacity-40 saturate-0")} />
         <div className="min-w-0 flex-1">
-          {/* Keyed by the saved title, so a save from elsewhere replaces what is shown. */}
-          <QuietInput
-            key={booking.title}
-            aria-label="Title"
-            defaultValue={booking.title}
-            onBlur={(e) => {
-              const next = e.target.value.trim();
-              if (next === "") e.target.value = booking.title;
-              else if (next !== booking.title) save({ title: next });
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          {/* The kit's TitleField: it wraps, where a one-line field cut a long name off on a phone. */}
+          <TitleField
+            value={booking.title}
+            onSave={(title) => save({ title })}
             // The colour sits outside cn: tailwind-merge takes text-title for a colour and would keep only one.
-            className={`${cn("-ml-1.5 h-auto px-1.5 text-title sm:text-title", booking.status === "cancelled" && "line-through decoration-2")} text-accent-text`}
+            className={`${cn("text-title sm:text-title", booking.status === "cancelled" && "line-through decoration-2")} text-accent-text`}
           />
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
             {kind.label}

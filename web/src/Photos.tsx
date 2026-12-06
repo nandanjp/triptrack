@@ -1,10 +1,9 @@
-import { masonry } from "@kujoforall/paper-ui/lib/justified";
+import { justify, masonry } from "@kujoforall/paper-ui/lib/justified";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Camera, ImagePlus } from "lucide-react";
 import { api, photoUrl, type Day, type Photo } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
 import { dayLabel } from "@/components/day-parts.tsx";
-import { PhotoStrip } from "@/components/photo-strip.tsx";
 import { PhotoViewer } from "@/components/photo-viewer.tsx";
 import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
 import { Panel } from "@/components/section.tsx";
@@ -130,7 +129,7 @@ export function Photos({ tripId, version, onChange }: { tripId: string; version:
           {groups.map((group) => (
             <section key={group.key} className="px-4 py-3">
               <GroupHeading tripId={tripId} group={group} />
-              <PhotoStrip tripId={tripId} photos={group.photos} onOpen={(photo) => setOpenId(photo.id)} />
+              <DayRows tripId={tripId} photos={group.photos} onOpen={(photo) => setOpenId(photo.id)} />
             </section>
           ))}
         </Panel>
@@ -215,6 +214,37 @@ function useWidth() {
     return () => observer.disconnect();
   }, []);
   return [box, width] as const;
+}
+
+/* A day's photos as rows that each fill the width (the kit's justify), every photo
+   uncropped in its own shape. A strip of one fixed height left a day of portraits
+   as three or four small ones and a ragged gap on a phone. The rows are low, for a
+   glance across many days; a last row that is not full keeps that height. */
+function DayRows({ tripId, photos, onOpen }: { tripId: string; photos: Photo[]; onOpen: (photo: Photo) => void }) {
+  const [box, width] = useWidth();
+  const rows = justify(photos, width, { id: (p) => p.id, aspect, rowHeight: Math.round(Math.min(180, Math.max(110, width / 3.4))), gap: 6 });
+  return (
+    <div ref={box} className="grid gap-1.5">
+      {rows.map((line) =>
+        line.kind !== "row" ? null : (
+          <div key={line.key} className="flex gap-1.5" style={{ height: line.height - 6 }}>
+            {line.cells.map(({ item, width: w }) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onOpen(item)}
+                aria-label={item.takenAt === null ? "Open photo" : `Open photo taken at ${item.takenAt.slice(11, 16)}`}
+                className="block shrink-0 animate-rise-in overflow-hidden rounded-control bg-tint-hover transition-[transform,box-shadow] duration-(--duration-base) ease-out-notion hover:scale-[1.03] hover:shadow-md active:scale-100"
+                style={{ width: w }}
+              >
+                <Image src={photoUrl(tripId, item.id, "thumb")} alt="" loading="lazy" decoding="async" className="size-full rounded-none" />
+              </button>
+            ))}
+          </div>
+        ),
+      )}
+    </div>
+  );
 }
 
 function Bento({ tripId, group, onOpen }: { tripId: string; group: Group; onOpen: (id: string) => void }) {

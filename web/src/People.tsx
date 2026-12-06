@@ -90,7 +90,7 @@ export function People({
                       )}
                     </span>
 
-                    <span className="flex gap-1 opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <span className="affordance flex gap-1 max-md:opacity-100">
                       {(isOwner || person.id === myParticipantId) && (
                         <Button
                           variant="ghost"

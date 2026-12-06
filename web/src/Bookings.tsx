@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Ticket, Trash2 } from "lucide-react";
 import { api, type Booking, type NewBooking } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { Badge, Button, Callout, DateTimePicker, EmptyState, Field, Input, StepDialog, useToast } from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, DateTimePicker, EmptyState, Field, Input, RowActions, StepDialog, useToast } from "@kujoforall/paper-ui";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { BOOKING_KINDS, nightsBooked, when } from "@/components/booking-kinds.ts";
 import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
@@ -100,6 +100,17 @@ export function Bookings({
                       const nights = nightsBooked(booking);
                       const partlyUsed =
                         nights !== null && booking.usedDayCount > 0 && booking.usedDayCount < nights;
+                      const cancel = () => act(() => api.patchBooking(tripId, booking.id, { status: "cancelled" }));
+                      const remove = () =>
+                        void ask({
+                          title: `Delete ${booking.title}?`,
+                          description:
+                            booking.usedDayCount > 0
+                              ? `It comes off the ${booking.usedDayCount === 1 ? "day" : `${booking.usedDayCount} days`} it is assigned to. If it was only called off, "Cancel" keeps the record.`
+                              : "If it was only called off, \"Cancel\" keeps the record.",
+                          label: "Delete booking",
+                          run: () => act(() => api.removeBooking(tripId, booking.id)),
+                        });
 
                       return (
                         <li
@@ -140,35 +151,13 @@ export function Bookings({
                             )}
                           </span>
 
-                          <span className="flex shrink-0 gap-1 opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                            {booking.status === "booked" && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => act(() => api.patchBooking(tripId, booking.id, { status: "cancelled" }))}
-                              >
-                                Cancel
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Delete ${booking.title}`}
-                              onClick={() =>
-                                void ask({
-                                  title: `Delete ${booking.title}?`,
-                                  description:
-                                    booking.usedDayCount > 0
-                                      ? `It comes off the ${booking.usedDayCount === 1 ? "day" : `${booking.usedDayCount} days`} it is assigned to. If it was only called off, "Cancel" keeps the record.`
-                                      : "If it was only called off, \"Cancel\" keeps the record.",
-                                  label: "Delete booking",
-                                  run: () => act(() => api.removeBooking(tripId, booking.id)),
-                                })
-                              }
-                            >
-                              <Trash2 />
-                            </Button>
-                          </span>
+                          <RowActions
+                            name={booking.title}
+                            actions={[
+                              ...(booking.status === "booked" ? [{ label: "Cancel booking", short: "Cancel", onSelect: cancel }] : []),
+                              { label: "Delete", icon: Trash2, danger: true, onSelect: remove },
+                            ]}
+                          />
                         </li>
                       );
                     })}

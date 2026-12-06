@@ -182,7 +182,7 @@ export function Itinerary({
               const page = tripPath(tripId, "days", day.id);
 
               return (
-                <li key={day.id} className="group/day relative grid animate-rise-in grid-cols-[2rem_1fr] gap-x-4 pb-7">
+                <li key={day.id} className="group/day relative grid animate-rise-in grid-cols-[2rem_1fr] gap-x-4 pb-7 max-sm:gap-x-2.5">
                   {/* The spine: a continuous rule that stops at the last day. */}
                   {!last && <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-hairline" aria-hidden />}
 
@@ -198,8 +198,9 @@ export function Itinerary({
                     {day.dayNumber}
                   </span>
 
-                  <div className="min-w-0 pt-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <div className="min-w-0">
+                    {/* The day's line is the circle's height and centred on it, so the date reads level with its number. */}
+                    <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
                       <h3 className="tabular-nums flex items-center gap-2 font-medium text-ink">
                         <Link href={page} className="-mx-1 rounded-control px-1 underline-offset-[3px] transition-colors hover:bg-tint-hover hover:underline hover:decoration-hairline-strong">
                           {dayLabel(day)}
@@ -207,7 +208,7 @@ export function Itinerary({
                         {day.date === now && <Badge color="blue">today</Badge>}
                         {day.date !== null && ((startDate !== null && day.date < startDate) || (endDate !== null && day.date > endDate)) && <Badge color="orange">outside the trip's dates</Badge>}
                       </h3>
-                      <div className="flex items-center opacity-0 transition-opacity group-hover/day:opacity-100 focus-within:opacity-100 max-md:opacity-100">
+                      <div className="flex items-center opacity-0 transition-opacity group-hover/day:opacity-100 has-[:focus-visible]:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100">
                         <DayDate day={day} days={days} startDate={startDate} onPick={(date) => act(() => api.patchDay(tripId, day.id, { date }))} className="flex size-8 items-center justify-center text-ink-secondary">
                           <CalendarDays className="size-4" />
                         </DayDate>

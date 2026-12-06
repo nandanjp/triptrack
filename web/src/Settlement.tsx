@@ -228,7 +228,7 @@ export function Settlement({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+                    className="affordance max-md:opacity-100"
                     onClick={() => act(() => api.unrecordPayment(tripId, payment.id))}
                   >
                     Undo

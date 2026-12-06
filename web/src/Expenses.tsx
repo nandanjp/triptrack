@@ -4,7 +4,7 @@ import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type CurrencyTotal, type Expense, type ExpenseSummary, type Participant } from "./api.ts";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
-import { Avatar, Badge, Button, Callout, EmptyState, type TagColor, useToast } from "@kujoforall/paper-ui";
+import { Avatar, Badge, Button, Callout, EmptyState, RowActions, type TagColor, useToast } from "@kujoforall/paper-ui";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
 import { Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
@@ -69,12 +69,21 @@ export function Expenses({
       toast({ tone: "error", message: err instanceof Error ? err.message : String(err) });
     }
   };
+  const remove = (expense: Expense) =>
+    void ask({
+      title: `Delete ${expense.description}?`,
+      description: `${formatMinor(expense.amountMinor, expense.currency)} comes out of the totals and out of what everyone owes.`,
+      label: "Delete expense",
+      run: () => act(() => api.removeExpense(tripId, expense.id)),
+    });
 
   if (expenses === null || summary === null) return error === null ? <ListPlaceholder rows={4} /> : <LoadFailed what="The spending" error={error} retry={() => { setError(null); load(); }} />;
 
   return (
     <div className="grid animate-rise-in gap-7">
-      <Panel className="flex flex-row flex-wrap divide-x divide-hairline">
+      {/* One total a row on a phone, side by side from 28rem: beside each other on a
+          phone each note wrapped two words a line. */}
+      <Panel className="@container grid divide-y divide-hairline @md:grid-cols-2 @md:divide-x @md:divide-y-0">
         <Total
           icon={Wallet}
           color="green"
@@ -117,7 +126,8 @@ export function Expenses({
                   )}
                   <span className="mt-0.5 block text-sm text-ink-secondary">
                     {expense.paidByName} paid
-                    {expense.shares.length > 0 &&
+                    {/* The split is worth saying only when it reaches someone besides the payer. */}
+                    {expense.shares.some((s) => s.displayName !== expense.paidByName) &&
                       ` — ${expense.shares
                         .map((s) => `${s.displayName} ${formatMinor(s.amountMinor, expense.currency)}`)
                         .join(", ")}`}
@@ -128,22 +138,7 @@ export function Expenses({
                   {formatMinor(expense.amountMinor, expense.currency)}
                 </span>
 
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${expense.description}`}
-                  className="shrink-0 opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
-                  onClick={() =>
-                    void ask({
-                      title: `Delete ${expense.description}?`,
-                      description: `${formatMinor(expense.amountMinor, expense.currency)} comes out of the totals and out of what everyone owes.`,
-                      label: "Delete expense",
-                      run: () => act(() => api.removeExpense(tripId, expense.id)),
-                    })
-                  }
-                >
-                  <Trash2 />
-                </Button>
+                <RowActions name={expense.description} actions={[{ label: "Delete", icon: Trash2, danger: true, onSelect: () => remove(expense) }]} />
               </li>
             ))}
           </ul>
