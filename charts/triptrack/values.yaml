@@ -42,6 +42,8 @@ secrets:
   keys:
     databaseUrl: database-url
     sessionSecret: session-secret
+    googleClientId: google-client-id
+    googleClientSecret: google-client-secret
     postgresPassword: postgres-password
 
 # Photo files, on the data disk (ADR-0018).

@@ -379,3 +379,6 @@ export const api = {
 /** Where a photo's image is served from. Members only; the session cookie goes with it. */
 export const photoUrl = (tripId: string, photoId: string, size: "display" | "thumb"): string =>
   `/api/trips/${tripId}/photos/${photoId}/${size}`;
+
+/** Signing in with Google: a full navigation, not fetch, since the browser has to follow Google's redirects. Comes back to `returnTo`. */
+export const signInUrl = (returnTo: string): string => `/api/auth/google/start?return=${encodeURIComponent(returnTo)}`;

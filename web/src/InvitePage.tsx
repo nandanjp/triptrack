@@ -88,11 +88,10 @@ export function InvitePage({ token, signedIn }: { token: string; signedIn: boole
             </Button>
           ) : (
             <>
+              {/* Either way of signing in comes back to this invite. */}
               <Button variant="primary" size="lg" className="mt-6" asChild>
-                <Link href="/">Sign in to join</Link>
+                <Link href={`/login?return=${encodeURIComponent(`/invite/${token}`)}`}>Sign in to join</Link>
               </Button>
-              {/* The link survives sign-in: this path is still here afterwards. */}
-              <p className="mt-3 text-sm text-ink-secondary">Come back to this link once you are signed in and the invite will still be here.</p>
             </>
           )}
         </div>

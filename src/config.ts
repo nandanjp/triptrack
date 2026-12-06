@@ -46,6 +46,10 @@ export const databaseUrl = (): string => requireEnv("DATABASE_URL");
  */
 export const sessionSecret = (): string => requireEnv("SESSION_SECRET");
 
+/** The OAuth client sign-in goes through (ADR-0025). Its redirect URI is `<origin>/api/auth/google/callback`. */
+export const googleClientId = (): string => requireEnv("GOOGLE_CLIENT_ID");
+export const googleClientSecret = (): string => requireEnv("GOOGLE_CLIENT_SECRET");
+
 /**
  * Fails loudly at boot on missing configuration, which is an operator error.
  * A database that is merely *unreachable* must not stop the pod serving its
@@ -54,4 +58,6 @@ export const sessionSecret = (): string => requireEnv("SESSION_SECRET");
 export function assertRequiredConfig(): void {
   databaseUrl();
   sessionSecret();
+  googleClientId();
+  googleClientSecret();
 }
