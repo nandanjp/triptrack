@@ -198,8 +198,9 @@ export function Itinerary({
                     {day.dayNumber}
                   </span>
 
-                  <div className="min-w-0 pt-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <div className="min-w-0">
+                    {/* The day's line is the circle's height and centred on it, so the date reads level with its number. */}
+                    <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
                       <h3 className="tabular-nums flex items-center gap-2 font-medium text-ink">
                         <Link href={page} className="-mx-1 rounded-control px-1 underline-offset-[3px] transition-colors hover:bg-tint-hover hover:underline hover:decoration-hairline-strong">
                           {dayLabel(day)}
