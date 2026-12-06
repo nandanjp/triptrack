@@ -18,6 +18,9 @@ export function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [checked, setChecked] = useState(false);
   const [trips, setTrips] = useState<TripSummary[]>([]);
+  /** Whether `trips` has been loaded: until then an empty list is not "no trips", and the
+      first-run page would flash before the list arrived. */
+  const [tripsLoaded, setTripsLoaded] = useState(false);
   const [newTripOpen, setNewTripOpen] = useState(false);
   /** The trip made a moment ago in this window: it opens on the first-day walkthrough. */
   const [fresh, setFresh] = useState<string | null>(null);
@@ -40,21 +43,36 @@ export function App() {
   const loadTrips = useCallback(() => {
     api
       .trips()
-      .then(setTrips)
+      .then((list) => {
+        setTrips(list);
+        setTripsLoaded(true);
+      })
       .catch(() => toast({ tone: "error", message: "Your trips could not be loaded.", action: { label: "Try again", onAction: () => loadTrips() } }));
   }, [toast]);
+
+  /** Into the app with the trips already in hand, so it opens on the list rather than
+      on the first-run page for the moment the list took to load. If they cannot be
+      loaded it opens anyway, and loadTrips says so with a way to try again. */
+  const enter = useCallback(
+    async (me: Account) => {
+      const list = await api.trips().catch(() => null);
+      setAccount(me);
+      if (list === null) loadTrips();
+      else {
+        setTrips(list);
+        setTripsLoaded(true);
+      }
+    },
+    [loadTrips],
+  );
 
   useEffect(() => {
     // A 401 here is the ordinary signed-out case, not an error to surface.
     api
       .me()
-      .then((me) => {
-        setAccount(me);
-        loadTrips();
-      })
-      .catch(() => setAccount(null))
+      .then(enter, () => setAccount(null))
       .finally(() => setChecked(true));
-  }, [loadTrips]);
+  }, [enter]);
 
   const shareToken = path.startsWith("/s/") ? path.slice("/s/".length) : null;
   const inviteToken = path.startsWith("/invite/") ? path.slice("/invite/".length) : null;
@@ -88,11 +106,7 @@ export function App() {
     if (path === "/") return <Landing />;
     return (
       <AuthScreen
-        onSignedIn={(me) => {
-          setAccount(me);
-          loadTrips();
-          navigate("/");
-        }}
+        onSignedIn={(me) => enter(me).then(() => navigate("/"))}
       />
     );
   }
@@ -101,6 +115,7 @@ export function App() {
     void api.logout().then(() => {
       setAccount(null);
       setTrips([]);
+      setTripsLoaded(false);
       navigate("/");
     });
   };
@@ -115,7 +130,7 @@ export function App() {
         : [{ title: "Trips", href: "/" }, { title: current?.name ?? "Trip", href: tripPath(tripId) }];
   return (
     <SidebarProvider storageKey="triptrack-sidebar">
-      <Sidebar account={account} trips={trips} route={route} onNewTrip={() => setNewTripOpen(true)} onSignOut={signOut} />
+      <Sidebar account={account} trips={trips} loaded={tripsLoaded} route={route} onNewTrip={() => setNewTripOpen(true)} onSignOut={signOut} />
 
       {/* The kit's inset is a container, so a page sizes itself to the room it really
           has: the window less the sidebar, whether that is open or not. */}
@@ -143,7 +158,7 @@ export function App() {
             a trip's own pages keeps the trip loaded. */}
         <div key={tripId ?? "home"} className="mx-auto w-full max-w-[63.75rem] animate-rise-in @6xl:max-w-[68rem] @7xl:max-w-[74rem] px-5 pt-10 pb-24 sm:px-12 md:pt-14">
           <CrumbsContext value={setCrumbs}>
-            {route !== null ? <TripLayout route={route} fresh={fresh === route.tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} onNewTrip={() => setNewTripOpen(true)} />}
+            {route !== null ? <TripLayout route={route} fresh={fresh === route.tripId} onTripChanged={loadTrips} /> : <TripsHome trips={trips} loaded={tripsLoaded} onNewTrip={() => setNewTripOpen(true)} />}
           </CrumbsContext>
         </div>
       </SidebarInset>
