@@ -208,7 +208,7 @@ export function Itinerary({
                         {day.date === now && <Badge color="blue">today</Badge>}
                         {day.date !== null && ((startDate !== null && day.date < startDate) || (endDate !== null && day.date > endDate)) && <Badge color="orange">outside the trip's dates</Badge>}
                       </h3>
-                      <div className="flex items-center opacity-0 transition-opacity group-hover/day:opacity-100 focus-within:opacity-100 max-md:opacity-100">
+                      <div className="flex items-center opacity-0 transition-opacity group-hover/day:opacity-100 has-[:focus-visible]:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100">
                         <DayDate day={day} days={days} startDate={startDate} onPick={(date) => act(() => api.patchDay(tripId, day.id, { date }))} className="flex size-8 items-center justify-center text-ink-secondary">
                           <CalendarDays className="size-4" />
                         </DayDate>
