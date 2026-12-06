@@ -11,12 +11,12 @@ export const Panel = ({ className, ...props }: ComponentProps<typeof Card>) => <
 
 export function PanelHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <header className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <h2 className="text-body font-semibold">{title}</h2>
-        {description !== undefined && <p className="mt-0.5 max-w-prose text-sm text-ink-secondary">{description}</p>}
-      </div>
+    // The title and its action share the first line; the description runs the full
+    // width under them. Beside the action, on a phone, it was squeezed to seven lines.
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-hairline px-4 py-3">
+      <h2 className="text-body font-semibold">{title}</h2>
       {action !== undefined && <div className="shrink-0">{action}</div>}
+      {description !== undefined && <p className="col-span-full mt-0.5 max-w-prose text-sm text-ink-secondary">{description}</p>}
     </header>
   );
 }
