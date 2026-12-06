@@ -5,21 +5,16 @@ import { Badge, Button } from "@kujoforall/paper-ui";
 import { TRIP_ICON, tripLook } from "@/lib/trip-look.ts";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { RouteArt } from "@/components/route-art.tsx";
-import { formatShortDay, fromISODate } from "@kujoforall/paper-ui/lib/dates";
+import { formatDateRange, formatShortDay, fromISODate } from "@kujoforall/paper-ui/lib/dates";
 
 /** "14 Dec 2026" */
 const longDate = (iso: string): string => formatShortDay(fromISODate(iso)!);
 
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short" });
-
-/** The dates, saying the month and year once where they are shared: "12–20 Mar 2027", "28 Oct – 6 Nov 2027". */
+/** The dates, the month and year said once where they are shared (the kit's formatDateRange). */
 const range = (trip: TripSummary): string => {
   if (trip.startDate === null) return "No dates yet";
   if (trip.endDate === null) return longDate(trip.startDate);
-  const [a, b] = [fromISODate(trip.startDate)!, fromISODate(trip.endDate)!];
-  if (a.getFullYear() !== b.getFullYear()) return `${longDate(trip.startDate)} – ${longDate(trip.endDate)}`;
-  if (a.getMonth() !== b.getMonth()) return `${a.getDate()} ${MONTH.format(a)} – ${longDate(trip.endDate)}`;
-  return a.getDate() === b.getDate() ? longDate(trip.endDate) : `${a.getDate()}–${longDate(trip.endDate)}`;
+  return formatDateRange(trip.startDate, trip.endDate);
 };
 
 /** What to say about a trip at a glance: how soon, if it is not still being planned, and whether it is someone else's. */

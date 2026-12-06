@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { CalendarDays, ChevronLeft, Coins, Link2, MoreHorizontal, Palette, Pencil } from "lucide-react";
 import { SECTIONS } from "@/components/trip-sections.ts";
 import { api, photoUrl, type TripDetail as Trip } from "./api.ts";
 import { BookingPage } from "./BookingPage.tsx";
@@ -13,8 +13,18 @@ import { Photos } from "./Photos.tsx";
 import { Settlement } from "./Settlement.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { Link, navigate, tripPath, useCrumbs, type Crumb, type TripRoute, type TripSection } from "./routing.ts";
-import { cn } from "@kujoforall/paper-ui/lib/utils";
-import { AvatarStack, Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, NotFound } from "@kujoforall/paper-ui";
+import {
+  AvatarStack,
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  NotFound,
+  TabNav,
+} from "@kujoforall/paper-ui";
 import { tripLook } from "@/lib/trip-look.ts";
 import { TripCover } from "@/components/trip-cover.tsx";
 import { TripLookDialog } from "./TripLookDialog.tsx";
@@ -254,46 +264,8 @@ function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
   return null;
 }
 
-/**
- * The row of a trip's sections, or of the views inside one, as links: each is
- * an address of its own, so it can be opened in a new tab or sent to someone.
- * Quiet, it is a smaller row of words for the views inside a section.
- */
-function SectionNav({
-  links,
-  current,
-  label,
-  quiet = false,
-  className,
-}: {
-  links: { value: string; label: string; href: string; icon?: LucideIcon }[];
-  current: string;
-  label: string;
-  quiet?: boolean;
-  className?: string;
-}) {
-  return (
-    <nav aria-label={label} className={cn("flex gap-1 overflow-x-auto [scrollbar-width:none]", !quiet && "shadow-edge-b max-sm:[&_svg]:hidden", className)}>
-      {links.map((link) => {
-        const chosen = link.value === current;
-        return (
-          <Link
-            key={link.value}
-            href={link.href}
-            aria-current={chosen ? "page" : undefined}
-            className={cn(
-              "relative flex shrink-0 items-center gap-1.5 rounded-control text-sm font-medium transition-colors duration-(--duration-fast) [&_svg]:size-4",
-              // On a phone a trip's sections share the width, so all five are in sight; the quieter row inside a section still scrolls.
-              quiet ? "h-7 px-2.5" : "h-9 px-2.5 max-sm:flex-1 max-sm:justify-center max-sm:px-1",
-              chosen ? (quiet ? "bg-tint-active text-ink" : "text-ink") : "text-ink-secondary hover:bg-tint-hover hover:text-ink",
-            )}
-          >
-            {link.icon !== undefined && <link.icon />}
-            {link.label}
-            {chosen && !quiet && <span aria-hidden className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-accent" />}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+/** The row of a trip's sections, or of the views inside one: the kit's TabNav, each an address of its own. */
+function SectionNav(props: Omit<ComponentProps<typeof TabNav>, "link" | "items"> & { links: ComponentProps<typeof TabNav>["items"] }) {
+  const { links, ...rest } = props;
+  return <TabNav items={links} link={Link} {...rest} />;
 }

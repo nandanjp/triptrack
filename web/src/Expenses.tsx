@@ -1,22 +1,10 @@
 import { useEffect, useState } from "react";
-import { EyeOff, MoreHorizontal, Plus, Receipt, Trash2, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { EyeOff, Plus, Receipt, Trash2, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { formatMinor } from "../../src/expenses/money.ts";
 import { api, type CurrencyTotal, type Expense, type ExpenseSummary, type Participant } from "./api.ts";
 import { useConfirmed } from "@/components/confirm-dialog.tsx";
 import { IconTile } from "@/components/icon-tile.tsx";
-import {
-  Avatar,
-  Badge,
-  Button,
-  Callout,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  EmptyState,
-  type TagColor,
-  useToast,
-} from "@kujoforall/paper-ui";
+import { Avatar, Badge, Button, Callout, EmptyState, RowActions, type TagColor, useToast } from "@kujoforall/paper-ui";
 import { ExpenseDialog } from "@/components/expense-dialog.tsx";
 import { Panel, PanelHeader } from "@/components/section.tsx";
 import { ListPlaceholder, LoadFailed } from "@/components/placeholders.tsx";
@@ -150,28 +138,7 @@ export function Expenses({
                   {formatMinor(expense.amountMinor, expense.currency)}
                 </span>
 
-                {/* With a mouse the bin appears on the row; on a phone it is behind one button, as for bookings. */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${expense.description}`} className="shrink-0 text-ink-tertiary md:hidden">
-                      <MoreHorizontal />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem danger onSelect={() => remove(expense)}>
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${expense.description}`}
-                  className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-md:hidden"
-                  onClick={() => remove(expense)}
-                >
-                  <Trash2 />
-                </Button>
+                <RowActions name={expense.description} actions={[{ label: "Delete", icon: Trash2, danger: true, onSelect: () => remove(expense) }]} />
               </li>
             ))}
           </ul>

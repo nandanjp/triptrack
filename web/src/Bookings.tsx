@@ -1,23 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, MoreHorizontal, Plus, Ticket, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Ticket, Trash2 } from "lucide-react";
 import { api, type Booking, type NewBooking } from "./api.ts";
 import { Link, tripPath } from "./routing.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
-import {
-  Badge,
-  Button,
-  Callout,
-  DateTimePicker,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  EmptyState,
-  Field,
-  Input,
-  StepDialog,
-  useToast,
-} from "@kujoforall/paper-ui";
+import { Badge, Button, Callout, DateTimePicker, EmptyState, Field, Input, RowActions, StepDialog, useToast } from "@kujoforall/paper-ui";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { BOOKING_KINDS, nightsBooked, when } from "@/components/booking-kinds.ts";
 import { finePointer } from "@kujoforall/paper-ui/lib/pointer";
@@ -165,41 +151,13 @@ export function Bookings({
                             )}
                           </span>
 
-                          {/* With a mouse the actions appear on the row. On a phone they took a
-                              quarter of the width from the title, so there they are behind one button,
-                              as in the day plan. */}
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${booking.title}`} className="shrink-0 text-ink-tertiary md:hidden">
-                                <MoreHorizontal />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {booking.status === "booked" && <DropdownMenuItem onSelect={cancel}>Cancel booking</DropdownMenuItem>}
-                              <DropdownMenuItem danger onSelect={remove}>
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                          <span className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-md:hidden">
-                            {booking.status === "booked" && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={cancel}
-                              >
-                                Cancel
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Delete ${booking.title}`}
-                              onClick={remove}
-                            >
-                              <Trash2 />
-                            </Button>
-                          </span>
+                          <RowActions
+                            name={booking.title}
+                            actions={[
+                              ...(booking.status === "booked" ? [{ label: "Cancel booking", short: "Cancel", onSelect: cancel }] : []),
+                              { label: "Delete", icon: Trash2, danger: true, onSelect: remove },
+                            ]}
+                          />
                         </li>
                       );
                     })}

@@ -1,9 +1,28 @@
 import { useState, type ReactNode } from "react";
-import { Ban, BedDouble, Camera, Check, CornerDownRight, MapPin, MoreHorizontal, Plane, Trash2 } from "lucide-react";
+import { Ban, BedDouble, Camera, Check, CornerDownRight, MapPin, Plane, Trash2 } from "lucide-react";
 import { api, type Booking, type Day, type Entry, type EntryKind, type ItineraryLocation } from "../api.ts";
 import { cn } from "@kujoforall/paper-ui/lib/utils";
 import { fromISODate, toISODate } from "@kujoforall/paper-ui/lib/dates";
-import { Badge, Button, Calendar, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, focusCalendarDay, Input, Popover, PopoverContent, PopoverTrigger, tagColorFor, TimePicker } from "@kujoforall/paper-ui";
+import {
+  Badge,
+  Button,
+  Calendar,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  RowActions,
+  TimePicker,
+  focusCalendarDay,
+  tagColorFor,
+} from "@kujoforall/paper-ui";
 import { IconTile } from "@/components/icon-tile.tsx";
 import { ENTRY_KINDS, KindPicker } from "@/components/kind-picker.tsx";
 
@@ -270,7 +289,7 @@ export function EntryRow({
   const partial = entry.attendees.length > 0 && entry.attendees.length < participantCount;
 
   return (
-    <li className="group/entry flex min-h-9 animate-rise-in items-center gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-tint-hover">
+    <li className="group group/entry flex min-h-9 animate-rise-in items-center gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-tint-hover">
       {/* The tick: an empty circle to press while it is still to come, filled once
           it has happened. */}
       {entry.status === "planned" ? (
@@ -319,41 +338,17 @@ export function EntryRow({
         )}
       </span>
 
-      {/* With a mouse the actions appear on the row. A finger cannot hover, and held
-          in reserve they took a third of a phone's width from the title, so there
-          they live behind one button. */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${entry.title}`} className="shrink-0 self-center text-ink-tertiary md:hidden">
-            <MoreHorizontal />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {entry.status !== "done" && <DropdownMenuItem onSelect={onDone}>Done</DropdownMenuItem>}
-          {entry.status === "planned" && <DropdownMenuItem onSelect={onSkip}>Skip</DropdownMenuItem>}
-          <DropdownMenuItem danger onSelect={onDelete}>
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Centred, and the bin the same height as the words beside it: a taller icon
-          button in a row that stretches its children sat a pixel or two off. */}
-      <span className="hidden shrink-0 items-center opacity-0 transition-opacity group-hover/entry:opacity-100 focus-within:opacity-100 md:flex">
-        {entry.status !== "done" && (
-          <Button variant="ghost" size="sm" onClick={onDone}>
-            Done
-          </Button>
-        )}
-        {entry.status === "planned" && (
-          <Button variant="ghost" size="sm" onClick={onSkip}>
-            Skip
-          </Button>
-        )}
-        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${entry.title}`} onClick={onDelete}>
-          <Trash2 />
-        </Button>
-      </span>
+      {/* The kit's row actions: on the row with a mouse, behind one button on a phone,
+          where held in reserve they took a third of the width from the title. */}
+      <RowActions
+        name={entry.title}
+        className="self-center"
+        actions={[
+          ...(entry.status !== "done" ? [{ label: "Done", onSelect: onDone }] : []),
+          ...(entry.status === "planned" ? [{ label: "Skip", onSelect: onSkip }] : []),
+          { label: "Delete", icon: Trash2, danger: true, onSelect: onDelete },
+        ]}
+      />
     </li>
   );
 }
