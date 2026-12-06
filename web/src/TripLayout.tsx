@@ -283,7 +283,8 @@ function SectionNav({
             aria-current={chosen ? "page" : undefined}
             className={cn(
               "relative flex shrink-0 items-center gap-1.5 rounded-control text-sm font-medium transition-colors duration-(--duration-fast) [&_svg]:size-4",
-              quiet ? "h-7 px-2.5" : "h-9 px-2.5",
+              // On a phone a trip's sections share the width, so all five are in sight; the quieter row inside a section still scrolls.
+              quiet ? "h-7 px-2.5" : "h-9 px-2.5 max-sm:flex-1 max-sm:justify-center max-sm:px-1",
               chosen ? (quiet ? "bg-tint-active text-ink" : "text-ink") : "text-ink-secondary hover:bg-tint-hover hover:text-ink",
             )}
           >

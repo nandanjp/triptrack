@@ -182,7 +182,7 @@ export function Itinerary({
               const page = tripPath(tripId, "days", day.id);
 
               return (
-                <li key={day.id} className="group/day relative grid animate-rise-in grid-cols-[2rem_1fr] gap-x-4 pb-7">
+                <li key={day.id} className="group/day relative grid animate-rise-in grid-cols-[2rem_1fr] gap-x-4 pb-7 max-sm:gap-x-2.5">
                   {/* The spine: a continuous rule that stops at the last day. */}
                   {!last && <span className="absolute top-8 bottom-0 left-4 -ml-px w-px bg-hairline" aria-hidden />}
 

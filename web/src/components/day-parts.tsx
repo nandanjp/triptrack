@@ -292,11 +292,17 @@ export function EntryRow({
         </span>
       )}
 
-      <IconTile icon={kind.icon} color={kind.color} size="sm" className={cn("transition-[opacity,filter] duration-(--duration-slow)", entry.status !== "planned" && "opacity-60", struck && "saturate-0")} />
+      <IconTile icon={kind.icon} color={kind.color} size="sm" className={cn("transition-[opacity,filter] duration-(--duration-slow) max-sm:hidden", entry.status !== "planned" && "opacity-60", struck && "saturate-0")} />
 
-      {entry.startsAt !== null && <span className="tabular-nums shrink-0 text-sm text-ink-secondary">{entry.startsAt.slice(0, 5)}</span>}
+      {entry.startsAt !== null && <span className="tabular-nums shrink-0 text-sm text-ink-secondary max-sm:hidden">{entry.startsAt.slice(0, 5)}</span>}
 
       <span className="min-w-0 flex-1">
+        {/* On a phone the kind and the time are a line of their own above the title, which
+            then has the row's width: beside them, a long title wrapped five lines deep. */}
+        <span className="tabular-nums flex items-center gap-1.5 text-caption text-ink-secondary sm:hidden">
+          <kind.icon className={cn("size-3.5", `text-tag-${kind.color}-ink`)} aria-hidden />
+          {entry.startsAt?.slice(0, 5)}
+        </span>
         <span className={cn("text-ink transition-colors duration-(--duration-slow)", struck && "text-ink-tertiary line-through", entry.status === "done" && "text-ink-secondary")}>{entry.title}</span>
         {entry.placeName !== null && <span className="ml-2 text-sm text-ink-secondary">{entry.placeName}</span>}
         {partial && <span className="ml-2 text-sm text-ink-secondary">{entry.attendees.map((a) => a.displayName).join(", ")}</span>}
