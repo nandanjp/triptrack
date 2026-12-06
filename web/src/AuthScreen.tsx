@@ -8,7 +8,8 @@ import { Wordmark } from "@/components/wordmark.tsx";
 
 const MIN_PASSWORD_LENGTH = 12;
 
-export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => void }) {
+/** `onSignedIn` may take a moment (the app loads the trips first); the button stays busy until it is done. */
+export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => void | Promise<void> }) {
   // "Start a trip" on the front page arrives here asking for a new account.
   const [mode, setMode] = useState<"signIn" | "create">(window.location.search.includes("new") ? "create" : "signIn");
   const [email, setEmail] = useState("");
@@ -23,7 +24,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (account: Account) => v
     setError(null);
     setBusy(true);
     try {
-      onSignedIn(await (creating ? api.register : api.login)(email, password));
+      await onSignedIn(await (creating ? api.register : api.login)(email, password));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

@@ -54,11 +54,15 @@ const countdown = (trip: TripSummary): { label: string; color: "green" | "blue" 
 
 export function TripsHome({
   trips,
+  loaded,
   onNewTrip,
 }: {
   trips: TripSummary[];
+  /** Not yet (or they could not be loaded): nothing, rather than the first-run page. */
+  loaded: boolean;
   onNewTrip: () => void;
 }) {
+  if (!loaded) return null;
   if (trips.length === 0) {
     return (
       <div className="max-w-prose">

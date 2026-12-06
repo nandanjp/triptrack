@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Calendar,
+  Composer,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -19,12 +20,18 @@ import {
   PopoverContent,
   PopoverTrigger,
   RowActions,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   TimePicker,
   focusCalendarDay,
   tagColorFor,
 } from "@kujoforall/paper-ui";
+import { useMediaQuery } from "@kujoforall/paper-ui/hooks/use-media-query";
 import { IconTile } from "@/components/icon-tile.tsx";
-import { ENTRY_KINDS, KindPicker } from "@/components/kind-picker.tsx";
+import { ENTRY_KINDS } from "@/components/kind-picker.tsx";
 
 /* The pieces a day is drawn from, shared by the itinerary and a day's own page. */
 
@@ -230,40 +237,61 @@ export function DayFacts({
   );
 }
 
-type Draft = { title: string; kind: EntryKind; startsAt: string };
-const emptyDraft: Draft = { title: "", kind: "activity", startsAt: "" };
-
 /**
- * The line that adds a plan. It empties before the request rather than after,
- * so the next thing typed while it is in flight is not glued to it, and puts the
- * text back if the request fails.
+ * The way to add a plan to a day: the kit's Composer, a quiet "Add a plan" line that
+ * opens into a card. What it is comes first; its kind and a time are optional chips
+ * under it. The kind is kept from one plan to the next, as a run of meals or sights
+ * tends to come together; the time is not.
  */
 export function AddEntry({ onAdd, className }: { onAdd: (entry: { kind: EntryKind; title: string; startsAt: string | null }) => Promise<boolean>; className?: string }) {
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [kind, setKind] = useState<EntryKind>("activity");
+  const [startsAt, setStartsAt] = useState<string | null>(null);
+  const shown = ENTRY_KINDS[kind];
+  // Finger-sized chips on a touch screen, as the composer's own buttons are there.
+  const chip = useMediaQuery("(pointer: coarse)") ? "lg" : "sm";
   return (
-    <form
-      className={cn("flex flex-wrap items-center gap-1.5", className)}
-      onSubmit={(e) => {
-        e.preventDefault();
-        const sent = draft;
-        setDraft({ ...emptyDraft, kind: sent.kind });
-        void onAdd({ kind: sent.kind, title: sent.title, startsAt: sent.startsAt === "" ? null : sent.startsAt }).then((ok) => !ok && setDraft(sent));
+    <Composer
+      label="Add a plan"
+      placeholder="What are you doing?"
+      className={className}
+      onSubmit={async (title) => {
+        const ok = await onAdd({ kind, title, startsAt });
+        if (ok) setStartsAt(null);
+        return ok;
       }}
-    >
-      <KindPicker value={draft.kind} onChange={(kind) => setDraft({ ...draft, kind })} />
-      <TimePicker
-        value={draft.startsAt === "" ? null : draft.startsAt}
-        onChange={(next) => setDraft({ ...draft, startsAt: next ?? "" })}
-        placeholder="Time"
-        aria-label="Time"
-        size="sm"
-        className="w-28"
-      />
-      <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="What are you doing?" size="sm" className="min-w-44 flex-1" />
-      <Button type="submit" size="sm" variant="ghost" disabled={draft.title.trim() === ""}>
-        Add
-      </Button>
-    </form>
+      onClose={() => {
+        setKind("activity");
+        setStartsAt(null);
+      }}
+      extras={
+        <>
+          <Select value={kind} onValueChange={(value) => setKind(value as EntryKind)}>
+            <SelectTrigger size={chip} aria-label="Kind" className="w-auto gap-1.5">
+              <SelectValue>
+                <span className="flex items-center gap-1.5">
+                  <shown.icon className="size-3.5 shrink-0" style={{ color: `var(--tag-${shown.color}-ink)` }} />
+                  {shown.label}
+                </span>
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(ENTRY_KINDS) as EntryKind[]).map((k) => {
+                const { label, icon: Icon, color } = ENTRY_KINDS[k];
+                return (
+                  <SelectItem key={k} value={k}>
+                    <span className="flex items-center gap-2">
+                      <Icon className="size-3.5 shrink-0" style={{ color: `var(--tag-${color}-ink)` }} />
+                      {label}
+                    </span>
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+          <TimePicker value={startsAt} onChange={setStartsAt} placeholder="Add time" aria-label="Time" size={chip} className="w-32" />
+        </>
+      }
+    />
   );
 }
 

@@ -28,7 +28,7 @@ const shortDate = (iso: string): string => new Date(`${iso}T00:00:00`).toLocaleD
 /* The kit's sidebar: the trips, each in the colour and icon its owner chose, and the
    open trip's sections nested under it as a page's sub-pages are. A column on a wide
    screen that ⌘\ folds away, a drawer on a phone that closes once a page is chosen. */
-export function Sidebar({ account, trips, route, onNewTrip, onSignOut }: { account: Account; trips: TripSummary[]; route: TripRoute | null; onNewTrip: () => void; onSignOut: () => void }) {
+export function Sidebar({ account, trips, loaded, route, onNewTrip, onSignOut }: { account: Account; trips: TripSummary[]; loaded: boolean; route: TripRoute | null; onNewTrip: () => void; onSignOut: () => void }) {
   return (
     <KitSidebar label="Trips">
       <SidebarHeader>
@@ -51,7 +51,7 @@ export function Sidebar({ account, trips, route, onNewTrip, onSignOut }: { accou
             <Plus />
           </SidebarGroupAction>
           <SidebarGroupContent>
-            {trips.length === 0 ? (
+            {!loaded ? null : trips.length === 0 ? (
               <p className="px-2 py-1 font-hand text-lg text-ink-tertiary">no trips yet</p>
             ) : (
               <SidebarMenu>
